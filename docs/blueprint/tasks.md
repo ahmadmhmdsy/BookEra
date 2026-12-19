@@ -366,6 +366,7 @@ Implement SpeechController with android.speech.tts.TextToSpeech, used while the 
 - fit: ai-studio=no (local build); dsh=yes
 - size: M
 - split: T21a build + identity clean-up; T21b device verification of open items
+- progress: T21a done 2026-12-19 (claude-code): verify passes, launch + Arabic RTL on Small_Phone, no FATAL (docs/evidence/T21a/); T21b open
 - loop-safe: no
 - done-in:
 
