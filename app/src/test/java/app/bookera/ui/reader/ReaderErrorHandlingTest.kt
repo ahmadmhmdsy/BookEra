@@ -1,0 +1,365 @@
+package app.bookera.ui.reader
+
+import android.content.Context
+import android.graphics.Typeface
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import app.bookera.core.contracts.BookFormat
+import app.bookera.core.contracts.BookSource
+import app.bookera.core.contracts.LayoutKind
+import app.bookera.core.contracts.Locator
+import app.bookera.data.local.BookEraDatabase
+import app.bookera.data.repository.AnnotationRepository
+import app.bookera.data.repository.DefaultEngineRegistry
+import app.bookera.data.repository.LibraryRepository
+import app.bookera.data.repository.SettingsRepository
+import app.bookera.domain.model.LibraryBook
+import app.bookera.domain.reader.ReaderTextUtils
+import app.bookera.engines.comic.CbzDocumentEngine
+import app.bookera.engines.common.BookCorruptedException
+import app.bookera.engines.docx.DocxDocumentEngine
+import app.bookera.engines.epub.EpubDocumentEngine
+import app.bookera.engines.fb2.Fb2DocumentEngine
+import app.bookera.engines.pdf.PdfDocumentEngine
+import app.bookera.engines.text.TxtDocumentEngine
+import app.bookera.reader.reflow.ReflowPaginator
+import app.bookera.ui.screens.about.AboutScreen
+import app.bookera.ui.screens.reader.ReaderContentState
+import app.bookera.ui.screens.reader.ReaderErrorKind
+import app.bookera.ui.screens.reader.ReaderScreen
+import app.bookera.ui.screens.reader.ReaderViewModel
+import app.bookera.ui.theme.BookEraTheme
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class ReaderErrorHandlingTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val testDispatcher = StandardTestDispatcher()
+    private val viewModelStore = ViewModelStore()
+    private lateinit var context: Context
+    private lateinit var database: BookEraDatabase
+    private lateinit var libraryRepository: LibraryRepository
+    private lateinit var annotationRepository: AnnotationRepository
+    private lateinit var settingsRepository: SettingsRepository
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+        context = ApplicationProvider.getApplicationContext()
+        database = Room.inMemoryDatabaseBuilder(context, BookEraDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        libraryRepository = LibraryRepository(
+            bookDao = database.bookDao(),
+            readingProgressDao = database.readingProgressDao(),
+            collectionDao = database.collectionDao(),
+            watchedFolderDao = database.watchedFolderDao()
+        )
+        annotationRepository = AnnotationRepository(database.annotationDao())
+        val prefsFile = File(tempFolder.newFolder(), "error_handling_prefs.preferences_pb")
+        settingsRepository = SettingsRepository(
+            PreferenceDataStoreFactory.create(produceFile = { prefsFile })
+        )
+    }
+
+    @After
+    fun tearDown() {
+        viewModelStore.clear()
+        testDispatcher.scheduler.advanceUntilIdle()
+        Thread.sleep(60)
+        database.close()
+        Dispatchers.resetMain()
+    }
+
+    private fun createVm(
+        key: String,
+        fileHash: String,
+        registry: DefaultEngineRegistry
+    ): ReaderViewModel {
+        val factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                return ReaderViewModel(
+                    fileHash = fileHash,
+                    initialLocatorJson = null,
+                    libraryRepository = libraryRepository,
+                    engineRegistry = registry,
+                    settingsRepository = settingsRepository,
+                    annotationRepository = annotationRepository,
+                    typefaceProvider = { Typeface.SERIF },
+                    paginator = ReflowPaginator(),
+                    debounceSaveDelayMs = 1_000L
+                ) as T
+            }
+        }
+        return ViewModelProvider(viewModelStore, factory)[key, ReaderViewModel::class.java]
+    }
+
+    @Test
+    fun `engines reject corrupted files cleanly with BookCorruptedException`() = runTest(testDispatcher) {
+        val dir = tempFolder.newFolder("corrupted")
+        val junkBytes = "NOT A VALID ARCHIVE OR DOCUMENT 1234567890".toByteArray()
+
+        val epubFile = File(dir, "broken.epub").apply { writeBytes(junkBytes) }
+        val fb2File = File(dir, "broken.fb2").apply { writeText("<<< not xml at all") }
+        val docxFile = File(dir, "broken.docx").apply { writeBytes(junkBytes) }
+        val pdfFile = File(dir, "broken.pdf").apply { writeBytes(junkBytes) }
+        val cbzFile = File(dir, "broken.cbz").apply { writeBytes(junkBytes) }
+        val emptyZipTxt = File(dir, "corrupt_txt.txt").apply { writeBytes(ByteArray(0)) }
+
+        suspend fun assertCorrupted(block: suspend () -> Unit) {
+            try {
+                block()
+                fail("Expected BookCorruptedException")
+            } catch (_: BookCorruptedException) {
+                // Expected
+            }
+        }
+
+        assertCorrupted {
+            EpubDocumentEngine(context).open(BookSource(epubFile.toURI().toString(), "h1", BookFormat.EPUB, "broken.epub"))
+        }
+        assertCorrupted {
+            Fb2DocumentEngine(context).open(BookSource(fb2File.toURI().toString(), "h2", BookFormat.FB2, "broken.fb2"))
+        }
+        assertCorrupted {
+            DocxDocumentEngine(context).open(BookSource(docxFile.toURI().toString(), "h3", BookFormat.DOCX, "broken.docx"))
+        }
+        assertCorrupted {
+            PdfDocumentEngine(context).open(BookSource(pdfFile.toURI().toString(), "h4", BookFormat.PDF, "broken.pdf"))
+        }
+        assertCorrupted {
+            CbzDocumentEngine(context).open(BookSource(cbzFile.toURI().toString(), "h5", BookFormat.CBZ, "broken.cbz"))
+        }
+        // Empty TXT also opens cleanly -> verify ReaderViewModel maps corrupted EPUB to CORRUPTED_FILE UI error
+        libraryRepository.insertBook(
+            LibraryBook(
+                uri = epubFile.toURI().toString(),
+                fileHash = "hash_broken_epub",
+                displayName = "broken.epub",
+                title = "Broken EPUB",
+                format = BookFormat.EPUB,
+                fileSizeBytes = epubFile.length(),
+                isAvailable = true
+            )
+        )
+        assertTrue(emptyZipTxt.exists())
+
+        val vm = createVm(
+            "vm_corrupted",
+            "hash_broken_epub",
+            DefaultEngineRegistry(listOf(EpubDocumentEngine(context)))
+        )
+        val deadline = System.currentTimeMillis() + 5_000L
+        while (System.currentTimeMillis() < deadline) {
+            testDispatcher.scheduler.advanceUntilIdle()
+            if (vm.uiState.value.contentState is ReaderContentState.Error) break
+            Thread.sleep(15)
+        }
+        val errState = vm.uiState.value.contentState as ReaderContentState.Error
+        assertEquals(ReaderErrorKind.CORRUPTED_FILE, errState.kind)
+
+        composeRule.setContent {
+            BookEraTheme {
+                ReaderScreen(viewModel = vm, onNavigateBack = {})
+            }
+        }
+        composeRule.waitUntil(5_000L) {
+            composeRule.onAllNodes(hasTestTag("reader_error_card")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("reader_error_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_error_back_button").assertIsDisplayed()
+    }
+
+    @Test
+    fun `deleting open book file mid-session triggers FILE_DISAPPEARED error and marks unavailable`() = runTest(testDispatcher) {
+        val epubFile = File(tempFolder.newFolder(), "disappearing.epub")
+        ZipOutputStream(epubFile.outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry("META-INF/container.xml"))
+            zip.write(
+                """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+                  <rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles>
+                </container>
+                """.trimIndent().toByteArray()
+            )
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("OEBPS/content.opf"))
+            zip.write(
+                """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid">
+                  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+                    <dc:title>Vanishing Book</dc:title>
+                  </metadata>
+                  <manifest>
+                    <item id="c1" href="ch1.xhtml" media-type="application/xhtml+xml"/>
+                    <item id="c2" href="ch2.xhtml" media-type="application/xhtml+xml"/>
+                  </manifest>
+                  <spine><itemref idref="c1"/><itemref idref="c2"/></spine>
+                </package>
+                """.trimIndent().toByteArray()
+            )
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("OEBPS/ch1.xhtml"))
+            zip.write("<html xmlns=\"http://www.w3.org/1999/xhtml\"><body><p>Chapter one readable text.</p></body></html>".toByteArray())
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("OEBPS/ch2.xhtml"))
+            zip.write("<html xmlns=\"http://www.w3.org/1999/xhtml\"><body><p>Chapter two text.</p></body></html>".toByteArray())
+            zip.closeEntry()
+        }
+
+        libraryRepository.insertBook(
+            LibraryBook(
+                uri = epubFile.toURI().toString(),
+                fileHash = "hash_vanish",
+                displayName = "disappearing.epub",
+                title = "Vanishing Book",
+                format = BookFormat.EPUB,
+                fileSizeBytes = epubFile.length(),
+                isAvailable = true
+            )
+        )
+
+        val vm = createVm(
+            "vm_vanish",
+            "hash_vanish",
+            DefaultEngineRegistry(listOf(EpubDocumentEngine(context)))
+        )
+        vm.updateViewport(720, 960, 2f, 2f)
+
+        val deadline = System.currentTimeMillis() + 5_000L
+        while (System.currentTimeMillis() < deadline) {
+            testDispatcher.scheduler.advanceUntilIdle()
+            val s = vm.uiState.value.contentState
+            if (s is ReaderContentState.Ready && !s.isLoadingUnit) break
+            Thread.sleep(15)
+        }
+        assertTrue(vm.uiState.value.contentState is ReaderContentState.Ready)
+
+        // Delete the file while open, then try verifying / moving to chapter 2
+        assertTrue(epubFile.delete())
+        vm.verifySourceWhileOpen()
+
+        val errDeadline = System.currentTimeMillis() + 5_000L
+        while (System.currentTimeMillis() < errDeadline) {
+            testDispatcher.scheduler.advanceUntilIdle()
+            if (vm.uiState.value.contentState is ReaderContentState.Error) break
+            Thread.sleep(15)
+        }
+
+        val err = vm.uiState.value.contentState as ReaderContentState.Error
+        assertEquals(ReaderErrorKind.FILE_DISAPPEARED, err.kind)
+        val dbBook = database.bookDao().getByFileHash("hash_vanish").single()
+        assertFalse(dbBook.isAvailable)
+    }
+
+    @Test
+    fun `OpenedDocument resolve shifts Locator offset accurately after text edits and detects deletions`() = runTest {
+        val original = "Chapter 1\n\nIntro words before the unique silver compass phrase and trailing words after."
+        val target = "unique silver compass phrase"
+        val origStart = original.indexOf(target)
+        val origEnd = origStart + target.length
+        val locator = Locator(
+            fileHash = "hash_resolve",
+            href = "unit_0",
+            charOffset = origStart,
+            textBefore = original.substring(origStart - 20, origStart),
+            highlight = target,
+            textAfter = original.substring(origEnd, origEnd + 20)
+        )
+
+        // 1. Text inserted earlier (> 2500 chars shift, beyond nearbyRadius, caught by whole-unit search)
+        val longPrologue = "Editorial preface line. ".repeat(140)
+        val editedInserted = longPrologue + original
+        val fileInserted = File(tempFolder.newFolder(), "edited_insert.txt").apply {
+            writeText(editedInserted, Charsets.UTF_8)
+        }
+        val expectedOffset = editedInserted.indexOf(target)
+        assertTrue(expectedOffset > origStart + 2000)
+
+        TxtDocumentEngine(context).open(
+            BookSource(fileInserted.toURI().toString(), "hash_resolve", BookFormat.TXT, "edited_insert.txt")
+        ).use { doc ->
+            val resolved = doc.resolve(locator)
+            assertEquals(expectedOffset, resolved.charOffset)
+            assertEquals(LayoutKind.REFLOWABLE, doc.layoutKind)
+            assertTrue(ReaderTextUtils.isHighlightAnchored(doc.unitText(0), resolved))
+        }
+
+        // 2. Highlighted passage deleted completely -> isHighlightAnchored is false
+        val deletedContent = "Chapter 1\n\nIntro words before something completely rewritten and trailing words after."
+        val fileDeleted = File(tempFolder.newFolder(), "edited_delete.txt").apply {
+            writeText(deletedContent, Charsets.UTF_8)
+        }
+        TxtDocumentEngine(context).open(
+            BookSource(fileDeleted.toURI().toString(), "hash_resolve", BookFormat.TXT, "edited_delete.txt")
+        ).use { doc ->
+            val resolved = doc.resolve(locator)
+            assertFalse(ReaderTextUtils.isHighlightAnchored(doc.unitText(0), resolved))
+        }
+    }
+
+    @Test
+    fun `AboutScreen shows GPLv3 license dialog from assets and open-source libraries list`() {
+        composeRule.setContent {
+            BookEraTheme {
+                AboutScreen(onNavigateBack = {})
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("about_version_text").assertIsDisplayed()
+        composeRule.onNodeWithTag("about_gplv3_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("about_libraries_card")
+            .performScrollTo()
+            .assertIsDisplayed()
+
+        composeRule.onNodeWithTag("about_view_gpl_button")
+            .performScrollTo()
+            .performClick()
+        composeRule.waitUntil(5_000L) {
+            composeRule.onAllNodes(hasTestTag("about_gpl_full_text")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("about_gpl_dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("about_gpl_full_text").assertIsDisplayed()
+        composeRule.onNodeWithTag("about_gpl_close_button").performClick()
+    }
+}

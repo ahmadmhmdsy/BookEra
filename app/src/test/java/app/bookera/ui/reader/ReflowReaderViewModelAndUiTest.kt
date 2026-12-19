@@ -1,0 +1,457 @@
+package app.bookera.ui.reader
+
+import android.content.Context
+import android.graphics.Typeface
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import app.bookera.core.contracts.BookFormat
+import app.bookera.data.local.BookEraDatabase
+import app.bookera.data.repository.AnnotationRepository
+import app.bookera.data.repository.DefaultEngineRegistry
+import app.bookera.data.repository.LibraryRepository
+import app.bookera.data.repository.SettingsRepository
+import app.bookera.domain.model.LibraryBook
+import app.bookera.domain.model.PageTurnDirection
+import app.bookera.engines.text.TxtDocumentEngine
+import app.bookera.reader.reflow.ReflowPaginator
+import app.bookera.ui.screens.reader.ReaderContentState
+import app.bookera.ui.screens.reader.ReaderScreen
+import app.bookera.ui.screens.reader.ReaderViewModel
+import app.bookera.ui.screens.reader.TapZone
+import app.bookera.ui.theme.BookEraTheme
+import java.io.File
+import androidx.lifecycle.ViewModelStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class ReflowReaderViewModelAndUiTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val testDispatcher = StandardTestDispatcher()
+    private val viewModelStore = ViewModelStore()
+    private lateinit var context: Context
+    private lateinit var database: BookEraDatabase
+    private lateinit var libraryRepository: LibraryRepository
+    private lateinit var annotationRepository: AnnotationRepository
+    private lateinit var settingsRepository: SettingsRepository
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+        context = ApplicationProvider.getApplicationContext()
+        database = Room.inMemoryDatabaseBuilder(context, BookEraDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        libraryRepository = LibraryRepository(
+            bookDao = database.bookDao(),
+            readingProgressDao = database.readingProgressDao(),
+            collectionDao = database.collectionDao(),
+            watchedFolderDao = database.watchedFolderDao()
+        )
+        annotationRepository = AnnotationRepository(database.annotationDao())
+        val prefsFile = File(tempFolder.newFolder(), "reader_test.preferences_pb")
+        settingsRepository = SettingsRepository(
+            PreferenceDataStoreFactory.create(produceFile = { prefsFile })
+        )
+    }
+
+    @After
+    fun tearDown() {
+        viewModelStore.clear()
+        testDispatcher.scheduler.advanceUntilIdle()
+        Thread.sleep(100)
+        database.close()
+        Dispatchers.resetMain()
+    }
+
+    private suspend fun seedTxtBook(name: String, content: String, language: String? = null): LibraryBook {
+        val file = File(tempFolder.newFolder(), name).apply { writeText(content, Charsets.UTF_8) }
+        val hash = "hash_$name"
+        val book = LibraryBook(
+            uri = file.toURI().toString(),
+            fileHash = hash,
+            displayName = name,
+            title = name.substringBeforeLast('.'),
+            language = language,
+            format = BookFormat.TXT,
+            fileSizeBytes = file.length()
+        )
+        libraryRepository.insertBook(book)
+        return book
+    }
+
+    private suspend fun awaitReady(
+        vm: ReaderViewModel,
+        predicate: (ReaderContentState.Ready) -> Boolean = { true }
+    ): ReaderContentState.Ready {
+        val deadline = System.currentTimeMillis() + 5_000L
+        while (System.currentTimeMillis() < deadline) {
+            testDispatcher.scheduler.advanceUntilIdle()
+            val state = vm.uiState.value.contentState
+            if (state is ReaderContentState.Ready && !state.isLoadingUnit && predicate(state)) {
+                return state
+            }
+            Thread.sleep(15)
+        }
+        throw AssertionError("Timed out waiting for ReaderContentState.Ready; current=${vm.uiState.value.contentState}")
+    }
+
+    private suspend fun <T> awaitCondition(
+        timeoutMs: Long = 5_000L,
+        block: suspend () -> T?
+    ): T {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            testDispatcher.scheduler.advanceUntilIdle()
+            val value = block()
+            if (value != null) return value
+            Thread.sleep(15)
+        }
+        throw AssertionError("Timed out waiting for non-null condition")
+    }
+
+    private fun createVm(
+        key: String,
+        fileHash: String,
+        registry: DefaultEngineRegistry,
+        debounceSaveDelayMs: Long = 1_000L
+    ): ReaderViewModel {
+        val factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                return ReaderViewModel(
+                    fileHash = fileHash,
+                    initialLocatorJson = null,
+                    libraryRepository = libraryRepository,
+                    engineRegistry = registry,
+                    settingsRepository = settingsRepository,
+                    annotationRepository = annotationRepository,
+                    typefaceProvider = { Typeface.SERIF },
+                    paginator = ReflowPaginator(),
+                    debounceSaveDelayMs = debounceSaveDelayMs
+                ) as T
+            }
+        }
+        return androidx.lifecycle.ViewModelProvider(viewModelStore, factory)[key, ReaderViewModel::class.java]
+    }
+
+    @Test
+    fun `tap zones follow book language RTL or LTR, debounces progress save by 1s, saves on pause, and preserves charOffset across font size change`() = runTest(testDispatcher) {
+        val longBody = (1..30).joinToString("\n\n") { idx ->
+            "Paragraph $idx: Careful reading requires steady margins and reliable locators that survive font changes across sessions."
+        }
+        val book = seedTxtBook("english_story.txt", "Chapter 1: Start\n\n$longBody", language = "en")
+        val registry = DefaultEngineRegistry(listOf(TxtDocumentEngine(context)))
+
+        val vm = createVm("vm_1", book.fileHash, registry)
+        vm.updateViewport(720, 960, 2f, 2f)
+
+        val initialReady = awaitReady(vm) { it.totalPagesInUnit >= 3 }
+        assertFalse(initialReady.isRtlPageTurn)
+        assertTrue(initialReady.totalPagesInUnit >= 3)
+        assertTrue(vm.uiState.value.areBarsVisible)
+
+        // Center tap toggles bars
+        vm.onTapZone(TapZone.CENTER)
+        assertFalse(vm.uiState.value.areBarsVisible)
+        vm.onTapZone(TapZone.CENTER)
+        assertTrue(vm.uiState.value.areBarsVisible)
+
+        // LTR right tap advances page; progress is NOT saved before 1000ms
+        vm.onTapZone(TapZone.RIGHT)
+        advanceTimeBy(500)
+        assertEquals(
+            null,
+            kotlinx.coroutines.runBlocking { libraryRepository.getReadingProgress(book.fileHash) }
+        )
+
+        // After 1000ms debounce, Locator with ~32 chars before and after is saved
+        advanceTimeBy(600)
+        val savedAfterTap = awaitCondition { libraryRepository.getReadingProgress(book.fileHash) }
+        val savedCharOffset = savedAfterTap.locator.charOffset ?: 0
+        assertTrue(savedCharOffset > 0)
+        assertTrue((savedAfterTap.locator.textBefore?.length ?: 0) in 1..32)
+        assertTrue((savedAfterTap.locator.textAfter?.length ?: 0) in 1..32)
+
+        // Advance another page and pause immediately -> saves without waiting 1s
+        vm.onTapZone(TapZone.RIGHT)
+        vm.onPause()
+        val savedOnPause = awaitCondition {
+            libraryRepository.getReadingProgress(book.fileHash)
+                ?.takeIf { (it.locator.charOffset ?: 0) > savedCharOffset }
+        }
+        val pauseOffset = savedOnPause.locator.charOffset ?: 0
+        assertTrue(pauseOffset > savedCharOffset)
+
+        // Change font size dramatically and re-open book: same charOffset must stay on screen
+        settingsRepository.setFontSizeSp(28f)
+        awaitCondition {
+            if (vm.uiState.value.settings.fontSizeSp == 28f) Unit else null
+        }
+
+        val reopenedVm = createVm("vm_2", book.fileHash, registry)
+        reopenedVm.updateViewport(720, 960, 2f, 2f)
+
+        val reopenedReady = awaitReady(reopenedVm)
+        val activePage = reopenedReady.paginatedUnit!!.pages[reopenedReady.currentPageInUnit]
+        assertTrue(
+            "Restored charOffset $pauseOffset must stay on screen [${activePage.startCharOffset}, ${activePage.endCharOffset}]",
+            pauseOffset in activePage.startCharOffset..activePage.endCharOffset
+        )
+
+        // Also test RTL override: from current page (> 0), RIGHT goes backward and LEFT goes forward
+        reopenedVm.setPageTurnDirection(PageTurnDirection.RTL)
+        val rtlReady = awaitReady(reopenedVm) { it.isRtlPageTurn }
+        assertTrue(rtlReady.isRtlPageTurn)
+        val initialRtlPage = rtlReady.currentPageInUnit
+        assertTrue("Expected reopened page > 0 to test RTL turn", initialRtlPage > 0)
+        reopenedVm.onTapZone(TapZone.RIGHT) // In RTL, right tap turns backward
+        val afterRightTap = awaitReady(reopenedVm) { it.currentPageInUnit == initialRtlPage - 1 }
+        assertEquals(initialRtlPage - 1, afterRightTap.currentPageInUnit)
+        reopenedVm.onTapZone(TapZone.LEFT) // In RTL, left tap turns forward
+        val afterLeftTap = awaitReady(reopenedVm) { it.currentPageInUnit == initialRtlPage }
+        assertEquals(initialRtlPage, afterLeftTap.currentPageInUnit)
+
+        // Flush pending debounced save and clear ViewModels cleanly before database closes
+        advanceTimeBy(1_100)
+        viewModelStore.clear()
+        advanceUntilIdle()
+        Thread.sleep(100)
+    }
+
+    @Test
+    fun `reader screen displays bottom bar chapter title, page X of Y in chapter, total percent, slider, and top bar actions`() = runTest(testDispatcher) {
+        val body = (1..12).joinToString("\n\n") { idx ->
+            "Paragraph $idx: Calm serif typography on warm paper surfaces makes extended reading comfortable."
+        }
+        val book = seedTxtBook("ui_book.txt", "Chapter 1: Opening\n\n$body", language = "en")
+        val registry = DefaultEngineRegistry(listOf(TxtDocumentEngine(context)))
+        val vm = createVm("vm_ui", book.fileHash, registry)
+        vm.updateViewport(720, 960, 2f, 2f)
+        awaitReady(vm)
+
+        composeRule.setContent {
+            BookEraTheme {
+                ReaderScreen(
+                    viewModel = vm,
+                    onNavigateBack = {}
+                )
+            }
+        }
+        composeRule.waitUntil(5_000L) {
+            vm.uiState.value.contentState is ReaderContentState.Ready
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("reader_back_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_toc_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_search_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_bookmarks_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_settings_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_bottom_bar").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_progress_slider").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_total_percent").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_chapter_title").assertIsDisplayed()
+    }
+
+    @Test
+    fun `closing and immediately reopening preserves chapter, page, and charOffset in both paged and continuous scroll modes`() = runTest(testDispatcher) {
+        val chapter1Body = (1..20).joinToString("\n\n") { idx ->
+            "Opening chapter paragraph $idx: Quiet steady margins and reliable locators across sessions."
+        }
+        val chapter2Body = (1..25).joinToString("\n\n") { idx ->
+            "Second chapter paragraph $idx: Returning to the exact same page after closing the book."
+        }
+        val book = seedTxtBook(
+            name = "two_chapters.txt",
+            content = "Chapter 1: First\n\n$chapter1Body\n\nChapter 2: Second\n\n$chapter2Body",
+            language = "en"
+        )
+        val registry = DefaultEngineRegistry(listOf(TxtDocumentEngine(context)))
+
+        // Open, jump to Chapter 2 and advance one page, then close immediately via onPause without waiting 1s
+        val vm1 = createVm("close_reopen_1", book.fileHash, registry)
+        vm1.updateViewport(720, 960, 2f, 2f)
+        awaitReady(vm1)
+
+        vm1.selectUnit(1)
+        val ch2Initial = awaitReady(vm1) { it.currentUnitIndex == 1 && it.totalPagesInUnit >= 2 }
+        assertEquals(0, ch2Initial.currentPageInUnit)
+
+        vm1.onTapZone(TapZone.RIGHT)
+        val ch2Page1 = awaitReady(vm1) { it.currentUnitIndex == 1 && it.currentPageInUnit == 1 }
+        val savedOffset = ch2Page1.currentCharOffset
+        assertTrue(savedOffset > 0)
+
+        // Immediate pause & reopen (simulating quick Back -> reopen)
+        vm1.onPause()
+        val vm2 = createVm("close_reopen_2", book.fileHash, registry)
+        vm2.updateViewport(720, 960, 2f, 2f)
+        val reopenedPaged = awaitReady(vm2) { it.currentUnitIndex == 1 }
+        assertEquals(1, reopenedPaged.currentUnitIndex)
+        assertEquals(1, reopenedPaged.currentPageInUnit)
+        assertEquals(savedOffset, reopenedPaged.currentCharOffset)
+
+        // Now enable continuous scroll mode, close & reopen inside ReaderScreen, and ensure scroll viewer does NOT reset to 0
+        settingsRepository.setContinuousScroll(true)
+        awaitCondition { if (vm2.uiState.value.settings.continuousScroll) Unit else null }
+        vm2.onPause()
+
+        val vm3 = createVm("close_reopen_scroll", book.fileHash, registry)
+        vm3.updateViewport(720, 960, 2f, 2f)
+        awaitReady(vm3) { it.currentUnitIndex == 1 && it.currentPageInUnit == 1 }
+
+        composeRule.setContent {
+            BookEraTheme {
+                ReaderScreen(
+                    viewModel = vm3,
+                    onNavigateBack = {}
+                )
+            }
+        }
+        composeRule.waitForIdle()
+        advanceTimeBy(1_200)
+        advanceUntilIdle()
+
+        val afterScrollMount = awaitReady(vm3)
+        assertEquals(1, afterScrollMount.currentUnitIndex)
+        assertEquals(1, afterScrollMount.currentPageInUnit)
+        assertEquals(savedOffset, afterScrollMount.currentCharOffset)
+
+        viewModelStore.clear()
+        advanceUntilIdle()
+        Thread.sleep(100)
+    }
+
+    @Test
+    fun `tapping footnote opens bottom sheet without leaving page, Go to note and TOC push history and show Back chip for 10s`() = runTest(testDispatcher) {
+        val fb2File = File(tempFolder.newFolder(), "notes_and_toc.fb2").apply {
+            writeBytes(app.bookera.data.debug.SampleDocumentGenerator.generateFb2Bytes())
+        }
+        val book = LibraryBook(
+            uri = fb2File.toURI().toString(),
+            fileHash = "hash_fb2_notes_history",
+            displayName = fb2File.name,
+            title = "FB2 Notes Book",
+            language = "en",
+            format = BookFormat.FB2,
+            fileSizeBytes = fb2File.length()
+        )
+        libraryRepository.insertBook(book)
+        val registry = DefaultEngineRegistry(
+            listOf(app.bookera.engines.fb2.Fb2DocumentEngine(context))
+        )
+
+        val vm = createVm("vm_footnotes_history", book.fileHash, registry)
+        vm.updateViewport(720, 960, 2f, 2f)
+        val startReady = awaitReady(vm) { it.toc.size >= 2 }
+
+        composeRule.setContent {
+            BookEraTheme {
+                ReaderScreen(
+                    viewModel = vm,
+                    onNavigateBack = {}
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        // 1. Tap footnote reference -> opens bottom sheet without jumping away from current page
+        vm.onInteractiveSpanTap(app.bookera.reader.reflow.BookSpanTarget(footnoteRefId = "note1"))
+        advanceUntilIdle()
+        composeRule.waitForIdle()
+
+        val activeFootnote = vm.uiState.value.activeFootnote
+        assertNotNull(activeFootnote)
+        assertEquals("note1", activeFootnote!!.id)
+        assertEquals(startReady.currentUnitIndex, (vm.uiState.value.contentState as ReaderContentState.Ready).currentUnitIndex)
+        assertEquals(startReady.currentCharOffset, (vm.uiState.value.contentState as ReaderContentState.Ready).currentCharOffset)
+        composeRule.onNodeWithTag("reader_footnote_sheet").assertIsDisplayed()
+        composeRule.onNodeWithTag("footnote_go_to_note_button").assertIsDisplayed()
+
+        // 2. Tap "Go to note" -> jumps to note and shows Back chip for 10 seconds
+        vm.goToFootnote()
+        testDispatcher.scheduler.runCurrent()
+        val atNoteReady = vm.uiState.value.contentState as ReaderContentState.Ready
+        assertTrue(atNoteReady.currentCharOffset != startReady.currentCharOffset || atNoteReady.currentUnitIndex != startReady.currentUnitIndex)
+        assertTrue(vm.uiState.value.canNavigateBackInHistory)
+        assertTrue(vm.uiState.value.isBackChipVisible)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_history_back_chip").assertIsDisplayed()
+
+        // Chip remains visible at 9s and auto-hides after 10s
+        advanceTimeBy(9_000)
+        testDispatcher.scheduler.runCurrent()
+        assertTrue(vm.uiState.value.isBackChipVisible)
+
+        advanceTimeBy(1_500)
+        testDispatcher.scheduler.runCurrent()
+        assertFalse(vm.uiState.value.isBackChipVisible)
+        assertTrue(vm.uiState.value.canNavigateBackInHistory)
+
+        // Back navigates back to exact prior position and clears history stack
+        assertTrue(vm.navigateBackInHistory())
+        val restoredFromNote = awaitReady(vm) {
+            it.currentUnitIndex == startReady.currentUnitIndex && it.currentCharOffset == startReady.currentCharOffset
+        }
+        assertEquals(startReady.currentCharOffset, restoredFromNote.currentCharOffset)
+        assertFalse(vm.uiState.value.canNavigateBackInHistory)
+
+        // 3. Follow a TOC entry (unit 1) -> pushes history and shows Back chip again
+        val secondToc = atNoteReady.toc[1]
+        vm.selectTocEntry(secondToc)
+        val deadline = System.currentTimeMillis() + 5_000L
+        while (System.currentTimeMillis() < deadline) {
+            testDispatcher.scheduler.runCurrent()
+            val cur = vm.uiState.value.contentState
+            if (cur is ReaderContentState.Ready && !cur.isLoadingUnit && cur.currentUnitIndex == 1) {
+                break
+            }
+            Thread.sleep(15)
+        }
+        val atSecondChapter = vm.uiState.value.contentState as ReaderContentState.Ready
+        assertEquals(1, atSecondChapter.currentUnitIndex)
+        assertTrue(vm.uiState.value.canNavigateBackInHistory)
+        assertTrue(vm.uiState.value.isBackChipVisible)
+
+        // Return via history
+        assertTrue(vm.navigateBackInHistory())
+        awaitReady(vm) { it.currentUnitIndex == startReady.currentUnitIndex && it.currentCharOffset == startReady.currentCharOffset }
+        assertFalse(vm.uiState.value.canNavigateBackInHistory)
+
+        viewModelStore.clear()
+        advanceUntilIdle()
+        Thread.sleep(100)
+    }
+}

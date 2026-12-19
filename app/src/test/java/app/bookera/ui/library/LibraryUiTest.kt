@@ -1,0 +1,361 @@
+package app.bookera.ui.library
+
+import android.content.Context
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import app.bookera.core.contracts.BookFormat
+import app.bookera.core.contracts.EngineRegistry
+import app.bookera.data.cache.CoverCacheManager
+import app.bookera.data.diagnostics.RingBufferLogger
+import app.bookera.data.diagnostics.ScanStatsTracker
+import app.bookera.data.local.BookEraDatabase
+import app.bookera.data.local.entity.BookEntity
+import app.bookera.data.repository.AnnotationRepository
+import app.bookera.data.repository.DefaultEngineRegistry
+import app.bookera.data.repository.LibraryRepository
+import app.bookera.data.repository.SettingsRepository
+import app.bookera.data.scan.LibraryScanCoordinator
+import app.bookera.data.scan.MetadataExtractionCoordinator
+import app.bookera.domain.model.ReadingStatus
+import app.bookera.domain.model.StorageAccessTier
+import app.bookera.domain.usecase.ObserveLibraryUseCase
+import app.bookera.ui.theme.BookEraTheme
+import app.bookera.ui.theme.ClassicTealWarmPaperTokens
+import app.bookera.ui.theme.SlateDarkTokens
+import java.io.File
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class LibraryUiTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private lateinit var context: Context
+    private lateinit var database: BookEraDatabase
+    private lateinit var libraryRepository: LibraryRepository
+    private lateinit var annotationRepository: AnnotationRepository
+    private lateinit var settingsRepository: SettingsRepository
+    private lateinit var viewModel: LibraryViewModel
+    private lateinit var dataStoreDir: File
+    private val testDispatcher = UnconfinedTestDispatcher()
+    private val bgScope = TestScope(testDispatcher)
+
+    @Before
+    fun setUp() {
+        context = ApplicationProvider.getApplicationContext()
+        database = Room.inMemoryDatabaseBuilder(context, BookEraDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        libraryRepository = LibraryRepository(
+            bookDao = database.bookDao(),
+            readingProgressDao = database.readingProgressDao(),
+            collectionDao = database.collectionDao(),
+            watchedFolderDao = database.watchedFolderDao()
+        )
+        annotationRepository = AnnotationRepository(database.annotationDao())
+        dataStoreDir = File(context.cacheDir, "test_prefs_${System.nanoTime()}").apply { mkdirs() }
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = bgScope,
+            produceFile = { File(dataStoreDir, "settings.preferences_pb") }
+        )
+        settingsRepository = SettingsRepository(dataStore)
+        val registry: EngineRegistry = DefaultEngineRegistry(emptyList())
+        val logger = RingBufferLogger(50)
+        val coverCache = CoverCacheManager(context)
+        val metadataExtractor = MetadataExtractionCoordinator(
+            appContext = context,
+            bookDao = database.bookDao(),
+            engineRegistry = registry,
+            coverCacheManager = coverCache,
+            logger = logger
+        )
+        val scanCoordinator = LibraryScanCoordinator(
+            appContext = context,
+            bookDao = database.bookDao(),
+            watchedFolderDao = database.watchedFolderDao(),
+            settingsRepository = settingsRepository,
+            engineRegistry = registry,
+            logger = logger,
+            scanStatsTracker = ScanStatsTracker(),
+            coverCacheManager = coverCache,
+            metadataExtractor = metadataExtractor
+        )
+
+        viewModel = LibraryViewModel(
+            observeLibraryUseCase = ObserveLibraryUseCase(libraryRepository),
+            libraryRepository = libraryRepository,
+            annotationRepository = annotationRepository,
+            settingsRepository = settingsRepository,
+            scanCoordinator = scanCoordinator
+        )
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
+        dataStoreDir.deleteRecursively()
+    }
+
+    @Test
+    fun `formatBadgePalette provides distinct container colors per format`() {
+        val lightPalette = ClassicTealWarmPaperTokens.formatBadgePalette
+        val darkPalette = SlateDarkTokens.formatBadgePalette
+
+        assertNotEquals(lightPalette.colorsFor(BookFormat.EPUB), lightPalette.colorsFor(BookFormat.PDF))
+        assertNotEquals(lightPalette.colorsFor(BookFormat.TXT), lightPalette.colorsFor(BookFormat.FB2))
+        assertNotEquals(lightPalette.colorsFor(BookFormat.DOCX), lightPalette.colorsFor(BookFormat.CBZ))
+        assertEquals(lightPalette.comingSoon, lightPalette.colorsFor(BookFormat.MOBI))
+        assertNotEquals(lightPalette.colorsFor(BookFormat.EPUB), darkPalette.colorsFor(BookFormat.EPUB))
+    }
+
+    @Test
+    fun `library displays unavailable badge, duplicate chip, view toggle, and invokes open callback`() = runTest {
+        settingsRepository.setStorageAccessTier(StorageAccessTier.ALL_FILES)
+
+        val dupFile = File(dataStoreDir, "dup.epub").apply { writeText("hello") }
+        val b1Id = database.bookDao().insert(
+            BookEntity(
+                uri = dupFile.toURI().toString(),
+                treeUri = null,
+                fileHash = "hash-dup",
+                displayName = "BookOne.epub",
+                title = "Book One",
+                author = "Author A",
+                format = BookFormat.EPUB,
+                fileSizeBytes = 1024L,
+                isAvailable = true,
+                readingStatus = ReadingStatus.READING_NOW
+            )
+        )
+        val b2Id = database.bookDao().insert(
+            BookEntity(
+                uri = "file:///missing/copy.epub",
+                treeUri = null,
+                fileHash = "hash-dup",
+                displayName = "BookOneCopy.pdf",
+                title = "Missing Copy",
+                author = "Author A",
+                format = BookFormat.PDF,
+                fileSizeBytes = 2048L,
+                isAvailable = false
+            )
+        )
+
+        var openedHash: String? = null
+        composeRule.setContent {
+            BookEraTheme {
+                LibraryScreen(
+                    viewModel = viewModel,
+                    isExpandedNavigation = false,
+                    onOpenDrawer = {},
+                    onOpenAllFilesExplanation = {},
+                    onOpenBook = { hash, _ -> openedHash = hash }
+                )
+            }
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodes(hasTestTag("book_item_$b1Id")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("book_item_$b1Id").assertIsDisplayed()
+        composeRule.onNodeWithTag("library_books_list").performScrollToNode(hasTestTag("book_item_$b2Id"))
+        composeRule.onNodeWithText("File not found").assertIsDisplayed()
+        composeRule.onNodeWithTag("filter_show_duplicates_chip").assertIsDisplayed()
+
+        // Tapping a book triggers onOpenBook with its fileHash
+        composeRule.onNodeWithTag("library_books_list").performScrollToNode(hasTestTag("book_item_$b1Id"))
+        composeRule.onNodeWithTag("book_item_$b1Id").performClick()
+        assertEquals("hash-dup", openedHash)
+
+        // Toggling grid view renders the grid container
+        composeRule.onNodeWithTag("library_view_toggle_button").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodes(hasTestTag("library_books_grid")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("library_books_grid").assertIsDisplayed()
+    }
+
+    @Test
+    fun `trash hides book from library without deleting underlying file and restores cleanly`() = runTest {
+        val realFile = File(dataStoreDir, "real_book.txt").apply { writeText("keep me") }
+        val bookId = database.bookDao().insert(
+            BookEntity(
+                uri = realFile.toURI().toString(),
+                treeUri = null,
+                fileHash = "hash-real",
+                displayName = "real_book.txt",
+                title = "Real Book",
+                author = "Author R",
+                format = BookFormat.TXT,
+                fileSizeBytes = 7L,
+                isAvailable = true
+            )
+        )
+
+        libraryRepository.setInTrash(bookId, true)
+        val trashedRow = database.bookDao().getById(bookId)!!
+        assertTrue(trashedRow.isInTrash)
+        assertTrue("Trash must never delete the real file", realFile.exists())
+
+        libraryRepository.setInTrash(bookId, false)
+        val restoredRow = database.bookDao().getById(bookId)!!
+        assertFalse(restoredRow.isInTrash)
+    }
+
+    @Test
+    fun `collections support create, rename, multi-collection membership, and delete`() = runTest {
+        val c1 = libraryRepository.createCollection("Philosophy")
+        val c2 = libraryRepository.createCollection("Arabic Classics")
+        libraryRepository.addBookToCollection(c1, "hash-x")
+        libraryRepository.addBookToCollection(c2, "hash-x")
+
+        val collections = libraryRepository.observeCollections().first()
+        assertEquals(2, collections.size)
+
+        val assignedIds = libraryRepository.observeCollectionIdsForBook("hash-x").first()
+        assertEquals(2, assignedIds.size)
+
+        libraryRepository.renameCollection(c1, "Renamed Shelf")
+        val updated = libraryRepository.observeCollections().first()
+        assertTrue(updated.any { it.name == "Renamed Shelf" })
+
+        libraryRepository.deleteCollection(c1)
+        assertEquals(1, libraryRepository.observeCollections().first().size)
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "ar")
+    fun `empty states render cleanly in Arabic across sections`() = runTest {
+        settingsRepository.setStorageAccessTier(StorageAccessTier.ALL_FILES)
+
+        composeRule.setContent {
+            BookEraTheme {
+                LibraryScreen(
+                    viewModel = viewModel,
+                    isExpandedNavigation = true,
+                    onOpenDrawer = {},
+                    onOpenAllFilesExplanation = {},
+                    onOpenBook = { _, _ -> }
+                )
+            }
+        }
+
+        LibrarySection.entries.forEach { section ->
+            viewModel.selectSection(section)
+            val tag = "section_empty_state_${section.name.lowercase()}"
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `quotes and notes section groups by book, filters by kind and color, and opens book at locator`() = runTest {
+        settingsRepository.setStorageAccessTier(StorageAccessTier.ALL_FILES)
+
+        val loc1 = app.bookera.core.contracts.Locator(
+            fileHash = "hash_q1",
+            href = "ch1.xhtml",
+            charOffset = 120,
+            totalProgression = 0.25,
+            highlight = "Important quote one"
+        )
+        val a1Id = annotationRepository.saveAnnotation(
+            app.bookera.domain.model.BookAnnotation(
+                fileHash = "hash_q1",
+                kind = app.bookera.domain.model.AnnotationKind.HIGHLIGHT,
+                locator = loc1,
+                quotedText = "Important quote one",
+                colorKey = app.bookera.domain.model.AnnotationColorKey.YELLOW,
+                bookTitleSnapshot = "Alpha Book"
+            )
+        )
+        val a2Id = annotationRepository.saveAnnotation(
+            app.bookera.domain.model.BookAnnotation(
+                fileHash = "hash_q2",
+                kind = app.bookera.domain.model.AnnotationKind.NOTE,
+                locator = app.bookera.core.contracts.Locator("hash_q2", href = "ch2.xhtml", charOffset = 40),
+                quotedText = "Second book quote",
+                noteText = "Study note",
+                colorKey = app.bookera.domain.model.AnnotationColorKey.BLUE,
+                bookTitleSnapshot = "Beta Book"
+            )
+        )
+
+        var openedHash: String? = null
+        var openedLocator: app.bookera.core.contracts.Locator? = null
+        composeRule.setContent {
+            BookEraTheme {
+                LibraryScreen(
+                    viewModel = viewModel,
+                    isExpandedNavigation = false,
+                    onOpenDrawer = {},
+                    onOpenAllFilesExplanation = {},
+                    onOpenBook = { hash, loc ->
+                        openedHash = hash
+                        openedLocator = loc
+                    }
+                )
+            }
+        }
+
+        viewModel.selectSection(LibrarySection.QUOTES_AND_NOTES)
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodes(hasTestTag("annotation_card_$a1Id")).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeRule.onNodeWithTag("annotation_book_header_hash_q1").assertIsDisplayed()
+        composeRule.onNodeWithTag("quotes_notes_list")
+            .performScrollToNode(hasTestTag("annotation_book_header_hash_q2"))
+        composeRule.onNodeWithTag("annotation_book_header_hash_q2").assertIsDisplayed()
+        composeRule.onNodeWithTag("quotes_share_all_button").performScrollTo().assertIsDisplayed()
+
+        // Filter by BLUE color -> only Beta Book note remains
+        composeRule.onNodeWithTag("filter_color_blue").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodes(hasTestTag("annotation_card_$a1Id")).fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.onNodeWithTag("annotation_card_$a2Id").assertIsDisplayed()
+
+        // Clear BLUE filter and filter by HIGHLIGHT kind -> only Alpha Book highlight remains
+        composeRule.onNodeWithTag("filter_color_blue").performScrollTo().performClick()
+        composeRule.onNodeWithTag("filter_kind_highlight").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodes(hasTestTag("annotation_card_$a1Id")).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertTrue(composeRule.onAllNodes(hasTestTag("annotation_card_$a2Id")).fetchSemanticsNodes().isEmpty())
+
+        // Tapping the annotation opens the book at that locator
+        composeRule.onNodeWithTag("annotation_card_$a1Id").performClick()
+        assertEquals("hash_q1", openedHash)
+        assertEquals(loc1, openedLocator)
+    }
+}

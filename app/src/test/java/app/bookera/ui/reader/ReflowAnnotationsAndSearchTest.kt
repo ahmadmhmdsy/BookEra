@@ -1,0 +1,434 @@
+package app.bookera.ui.reader
+
+import android.content.Context
+import android.graphics.Typeface
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import app.bookera.core.contracts.BookFormat
+import app.bookera.core.contracts.Locator
+import app.bookera.data.local.BookEraDatabase
+import app.bookera.data.repository.AnnotationRepository
+import app.bookera.data.repository.DefaultEngineRegistry
+import app.bookera.data.repository.LibraryRepository
+import app.bookera.data.repository.SettingsRepository
+import app.bookera.domain.model.AnnotationColorKey
+import app.bookera.domain.model.AnnotationKind
+import app.bookera.domain.model.BookAnnotation
+import app.bookera.domain.model.LibraryBook
+import app.bookera.domain.reader.ReaderTextUtils
+import app.bookera.engines.text.TxtDocumentEngine
+import app.bookera.reader.reflow.ReflowPaginator
+import app.bookera.ui.screens.reader.ExternalTextActions
+import app.bookera.ui.screens.reader.ReaderContentState
+import app.bookera.ui.screens.reader.ReaderScreen
+import app.bookera.ui.screens.reader.ReaderViewModel
+import app.bookera.ui.theme.BookEraTheme
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class ReflowAnnotationsAndSearchTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val testDispatcher = StandardTestDispatcher()
+    private val viewModelStore = ViewModelStore()
+    private lateinit var context: Context
+    private lateinit var database: BookEraDatabase
+    private lateinit var libraryRepository: LibraryRepository
+    private lateinit var annotationRepository: AnnotationRepository
+    private lateinit var settingsRepository: SettingsRepository
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+        context = ApplicationProvider.getApplicationContext()
+        database = Room.inMemoryDatabaseBuilder(context, BookEraDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        libraryRepository = LibraryRepository(
+            bookDao = database.bookDao(),
+            readingProgressDao = database.readingProgressDao(),
+            collectionDao = database.collectionDao(),
+            watchedFolderDao = database.watchedFolderDao()
+        )
+        annotationRepository = AnnotationRepository(database.annotationDao())
+        val prefsFile = File(tempFolder.newFolder(), "annotations_test.preferences_pb")
+        settingsRepository = SettingsRepository(
+            PreferenceDataStoreFactory.create(produceFile = { prefsFile })
+        )
+    }
+
+    @After
+    fun tearDown() {
+        viewModelStore.clear()
+        testDispatcher.scheduler.advanceUntilIdle()
+        Thread.sleep(80)
+        database.close()
+        Dispatchers.resetMain()
+    }
+
+    private suspend fun seedTxtBook(
+        file: File,
+        hash: String,
+        title: String,
+        language: String? = "en"
+    ): LibraryBook {
+        val book = LibraryBook(
+            uri = file.toURI().toString(),
+            fileHash = hash,
+            displayName = file.name,
+            title = title,
+            language = language,
+            format = BookFormat.TXT,
+            fileSizeBytes = file.length()
+        )
+        libraryRepository.insertBook(book)
+        return book
+    }
+
+    private fun createVm(
+        key: String,
+        fileHash: String,
+        registry: DefaultEngineRegistry
+    ): ReaderViewModel {
+        val factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                return ReaderViewModel(
+                    fileHash = fileHash,
+                    initialLocatorJson = null,
+                    libraryRepository = libraryRepository,
+                    engineRegistry = registry,
+                    settingsRepository = settingsRepository,
+                    annotationRepository = annotationRepository,
+                    typefaceProvider = { Typeface.SERIF },
+                    paginator = ReflowPaginator(),
+                    debounceSaveDelayMs = 1_000L
+                ) as T
+            }
+        }
+        return ViewModelProvider(viewModelStore, factory)[key, ReaderViewModel::class.java]
+    }
+
+    private suspend fun awaitReady(
+        vm: ReaderViewModel,
+        predicate: (ReaderContentState.Ready) -> Boolean = { true }
+    ): ReaderContentState.Ready {
+        val deadline = System.currentTimeMillis() + 5_000L
+        while (System.currentTimeMillis() < deadline) {
+            testDispatcher.scheduler.advanceUntilIdle()
+            val state = vm.uiState.value.contentState
+            if (state is ReaderContentState.Ready && !state.isLoadingUnit && predicate(state)) {
+                return state
+            }
+            Thread.sleep(15)
+        }
+        throw AssertionError("Timed out waiting for ReaderContentState.Ready")
+    }
+
+    private suspend fun <T> awaitCondition(
+        timeoutMs: Long = 5_000L,
+        block: suspend () -> T?
+    ): T {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            testDispatcher.scheduler.advanceUntilIdle()
+            val value = block()
+            if (value != null) return value
+            Thread.sleep(15)
+        }
+        throw AssertionError("Timed out waiting for condition")
+    }
+
+    @Test
+    fun `word selection, handle expansion, highlight with note, edit, and delete work cleanly`() = runTest(testDispatcher) {
+        val text = "Chapter 1: Craft\n\nDeep focus illuminates quiet passages in classic literature across ages."
+        val file = File(tempFolder.newFolder(), "craft.txt").apply { writeText(text, Charsets.UTF_8) }
+        val book = seedTxtBook(file, "hash_craft", "Craft")
+        val registry = DefaultEngineRegistry(listOf(TxtDocumentEngine(context)))
+        val vm = createVm("vm_select", book.fileHash, registry)
+        vm.updateViewport(720, 960, 2f, 2f)
+        awaitReady(vm)
+
+        val unitText = file.readText()
+        val focusIdx = unitText.indexOf("focus")
+        vm.onLongPressAtCharOffset(focusIdx + 1)
+        assertEquals("focus", vm.uiState.value.selectedText)
+
+        // Drag end handle to include "illuminates"
+        val endIdx = unitText.indexOf("illuminates") + "illuminates".length
+        vm.updateSelectionHandle(isStartHandle = false, newUnitOffset = endIdx)
+        assertEquals("focus illuminates", vm.uiState.value.selectedText)
+
+        // Save highlight with note in GREEN
+        vm.saveHighlightFromSelection(colorKey = AnnotationColorKey.GREEN, noteText = "Key theme")
+        val saved = awaitCondition {
+            vm.uiState.value.quotesAndNotes.firstOrNull()
+        }
+        assertEquals(AnnotationKind.NOTE, saved.kind)
+        assertEquals(AnnotationColorKey.GREEN, saved.colorKey)
+        assertEquals("focus illuminates", saved.quotedText)
+        assertEquals("Key theme", saved.noteText)
+        assertFalse(saved.isOrphaned)
+        assertTrue((saved.locator.textBefore?.length ?: 0) <= 50)
+        assertEquals(1, vm.uiState.value.currentUnitHighlights.size)
+
+        // Edit color & clear note -> becomes HIGHLIGHT
+        vm.updateAnnotationColor(saved.id, AnnotationColorKey.ORANGE)
+        val recolored = awaitCondition {
+            vm.uiState.value.quotesAndNotes.firstOrNull { it.colorKey == AnnotationColorKey.ORANGE }
+        }
+        vm.updateAnnotationNote(recolored.id, null)
+        val clearedNote = awaitCondition {
+            vm.uiState.value.quotesAndNotes.firstOrNull { it.kind == AnnotationKind.HIGHLIGHT && it.noteText == null }
+        }
+        assertEquals(AnnotationColorKey.ORANGE, clearedNote.colorKey)
+
+        // Delete annotation
+        vm.deleteAnnotationById(clearedNote.id)
+        awaitCondition {
+            if (vm.uiState.value.quotesAndNotes.isEmpty()) Unit else null
+        }
+        assertTrue(vm.uiState.value.currentUnitHighlights.isEmpty())
+    }
+
+    @Test
+    fun `re-anchoring updates shifted highlight offset and marks missing highlight as orphaned with UI badge`() = runTest(testDispatcher) {
+        val originalText = "Chapter 1: Revisions\n\nPrefix context before target phrase, and here is the unforgettable golden sentence followed by trailing context."
+        val file = File(tempFolder.newFolder(), "reanchor.txt").apply { writeText(originalText, Charsets.UTF_8) }
+        val book = seedTxtBook(file, "hash_reanchor", "Revisions")
+
+        val phrase = "unforgettable golden sentence"
+        val origStart = originalText.indexOf(phrase)
+        val origEnd = origStart + phrase.length
+        val before = originalText.substring((origStart - 50).coerceAtLeast(0), origStart)
+        val after = originalText.substring(origEnd, (origEnd + 50).coerceAtMost(originalText.length))
+
+        val shiftedAnnId = annotationRepository.saveAnnotation(
+            BookAnnotation(
+                fileHash = book.fileHash,
+                kind = AnnotationKind.HIGHLIGHT,
+                locator = Locator(
+                    fileHash = book.fileHash,
+                    href = "unit_0",
+                    charOffset = origStart,
+                    textBefore = before,
+                    highlight = phrase,
+                    textAfter = after
+                ),
+                endLocator = Locator(fileHash = book.fileHash, href = "unit_0", charOffset = origEnd),
+                quotedText = phrase,
+                colorKey = AnnotationColorKey.YELLOW,
+                bookTitleSnapshot = book.title
+            )
+        )
+        val missingAnnId = annotationRepository.saveAnnotation(
+            BookAnnotation(
+                fileHash = book.fileHash,
+                kind = AnnotationKind.NOTE,
+                locator = Locator(
+                    fileHash = book.fileHash,
+                    href = "unit_0",
+                    charOffset = 30,
+                    textBefore = "old text ",
+                    highlight = "completely deleted passage",
+                    textAfter = " gone forever"
+                ),
+                quotedText = "completely deleted passage",
+                noteText = "My old note",
+                colorKey = AnnotationColorKey.PINK,
+                bookTitleSnapshot = book.title
+            )
+        )
+
+        // Modify the file on disk: insert an extra paragraph before the sentence
+        val insertedText = "Chapter 1: Revisions\n\nNewly inserted editorial prologue that pushes offsets forward.\n\nPrefix context before target phrase, and here is the unforgettable golden sentence followed by trailing context."
+        file.writeText(insertedText, Charsets.UTF_8)
+        val expectedNewStart = insertedText.indexOf(phrase)
+        assertTrue(expectedNewStart > origStart)
+
+        val registry = DefaultEngineRegistry(listOf(TxtDocumentEngine(context)))
+        val vm = createVm("vm_reanchor", book.fileHash, registry)
+        vm.updateViewport(720, 960, 2f, 2f)
+        awaitReady(vm)
+
+        val reanchored = awaitCondition {
+            annotationRepository.getAnnotationsForBook(book.fileHash)
+                .firstOrNull { it.id == shiftedAnnId && it.locator.charOffset == expectedNewStart }
+        }
+        assertFalse(reanchored.isOrphaned)
+        assertEquals(expectedNewStart + phrase.length, reanchored.endLocator?.charOffset)
+
+        val orphaned = awaitCondition {
+            annotationRepository.getAnnotationsForBook(book.fileHash)
+                .firstOrNull { it.id == missingAnnId && it.isOrphaned }
+        }
+        assertTrue(orphaned.isOrphaned)
+
+        composeRule.setContent {
+            BookEraTheme {
+                ReaderScreen(viewModel = vm, onNavigateBack = {})
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_toc_button").performClick()
+        composeRule.waitUntil(5_000L) {
+            composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("contents_tab_quotes"))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("contents_tab_quotes").performClick()
+        composeRule.waitUntil(5_000L) {
+            composeRule.onAllNodes(
+                androidx.compose.ui.test.hasTestTag("quote_orphaned_badge_$missingAnnId"),
+                useUnmergedTree = true
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("quote_orphaned_badge_$missingAnnId", useUnmergedTree = true)
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun `arabic search ignores diacritics and tatweel and normalizes alef yaa taa marbuta with next and prev navigation`() = runTest(testDispatcher) {
+        val arabicContent = """
+            الفصل الأول: البداية
+
+            ذَهَبَ الطَّالِبُ إِلَى المَـكْتَبَةِ وَقَرَأَ كِتَابًا عَنِ الحَضَارَةِ الإِسْلَامِيَّةِ.
+
+            الفصل الثاني: الخاتمة
+
+            عَادَ الطالب الى المكتبه وكتب مقالةً في نهاية اليوم.
+        """.trimIndent()
+        val file = File(tempFolder.newFolder(), "arabic_search.txt").apply { writeText(arabicContent, Charsets.UTF_8) }
+        val book = seedTxtBook(file, "hash_ar_search", "البحث العربي", language = "ar")
+        val registry = DefaultEngineRegistry(listOf(TxtDocumentEngine(context)))
+        val vm = createVm("vm_ar_search", book.fileHash, registry)
+        vm.updateViewport(720, 960, 2f, 2f)
+        awaitReady(vm)
+
+        // Query uses plain alef (ا), plain yaa (ي), haa (ه) instead of ة, and no tashkeel/tatweel
+        val normalized = ReaderTextUtils.normalizeArabicForSearch("الـمَكتَبَة")
+        assertEquals("المكتبه", normalized)
+
+        vm.toggleSearch(true)
+        vm.updateSearchQuery("الى المكتبه")
+        vm.executeSearch()
+
+        val foundState = awaitCondition {
+            vm.uiState.value.takeIf { !it.isSearching && it.searchResults.isNotEmpty() }
+        }
+        assertEquals(2, foundState.searchResults.size)
+        assertEquals(0, foundState.activeSearchResultIndex)
+
+        vm.nextSearchMatch()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, vm.uiState.value.activeSearchResultIndex)
+
+        vm.previousSearchMatch()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(0, vm.uiState.value.activeSearchResultIndex)
+    }
+
+    @Test
+    fun `bookmark corner ribbon toggles bookmark and appears in bookmarks tab`() = runTest(testDispatcher) {
+        val file = File(tempFolder.newFolder(), "bookmarks.txt").apply {
+            writeText("Chapter 1\n\nFirst page sentence for bookmark ribbon verification.", Charsets.UTF_8)
+        }
+        val book = seedTxtBook(file, "hash_bm", "Bookmarks Book")
+        val registry = DefaultEngineRegistry(listOf(TxtDocumentEngine(context)))
+        val vm = createVm("vm_bm", book.fileHash, registry)
+        vm.updateViewport(720, 960, 2f, 2f)
+        awaitReady(vm)
+
+        composeRule.setContent {
+            BookEraTheme {
+                ReaderScreen(viewModel = vm, onNavigateBack = {})
+            }
+        }
+        composeRule.waitForIdle()
+
+        assertFalse(vm.uiState.value.isCurrentPositionBookmarked)
+        composeRule.onNodeWithTag("reader_bookmark_corner_tap").performClick()
+
+        awaitCondition {
+            if (vm.uiState.value.isCurrentPositionBookmarked && vm.uiState.value.bookmarks.size == 1) Unit else null
+        }
+        composeRule.waitUntil(5_000L) {
+            composeRule.onAllNodes(
+                androidx.compose.ui.test.hasTestTag("reader_bookmark_ribbon"),
+                useUnmergedTree = true
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("reader_bookmark_ribbon", useUnmergedTree = true).assertIsDisplayed()
+
+        // Tap again to remove bookmark
+        composeRule.onNodeWithTag("reader_bookmark_corner_tap").performClick()
+        awaitCondition {
+            if (!vm.uiState.value.isCurrentPositionBookmarked && vm.uiState.value.bookmarks.isEmpty()) Unit else null
+        }
+    }
+
+    @Test
+    fun `formatAnnotationsForShare groups quotes and notes cleanly by book`() {
+        val items = listOf(
+            BookAnnotation(
+                id = 1,
+                fileHash = "h1",
+                kind = AnnotationKind.HIGHLIGHT,
+                locator = Locator("h1", href = "ch1"),
+                quotedText = "First quote",
+                noteText = "Thought 1",
+                colorKey = AnnotationColorKey.YELLOW,
+                bookTitleSnapshot = "Alpha Book"
+            ),
+            BookAnnotation(
+                id = 2,
+                fileHash = "h2",
+                kind = AnnotationKind.NOTE,
+                locator = Locator("h2", href = "ch2"),
+                quotedText = "Second quote",
+                colorKey = AnnotationColorKey.BLUE,
+                bookTitleSnapshot = "Beta Book"
+            )
+        )
+        val formatted = ExternalTextActions.formatAnnotationsForShare(items)
+        assertTrue(formatted.contains("Alpha Book"))
+        assertTrue(formatted.contains("\"First quote\""))
+        assertTrue(formatted.contains("Thought 1"))
+        assertTrue(formatted.contains("Beta Book"))
+        assertTrue(formatted.contains("\"Second quote\""))
+        assertNotNull(formatted)
+    }
+}

@@ -1,0 +1,611 @@
+package app.bookera.data.backup
+
+import android.content.Context
+import android.net.Uri
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.room.Room
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
+import androidx.test.core.app.ApplicationProvider
+import app.bookera.core.contracts.BookFormat
+import app.bookera.core.contracts.Locator
+import app.bookera.data.diagnostics.RingBufferLogger
+import app.bookera.data.diagnostics.ScanStatsTracker
+import app.bookera.data.fonts.CustomFontImporter
+import app.bookera.data.local.BookEraDatabase
+import app.bookera.data.local.entity.AnnotationEntity
+import app.bookera.data.local.entity.BookCollectionCrossRef
+import app.bookera.data.local.entity.BookEntity
+import app.bookera.data.local.entity.CollectionEntity
+import app.bookera.data.local.entity.ReadingProgressEntity
+import app.bookera.data.repository.DefaultEngineRegistry
+import app.bookera.data.repository.SettingsRepository
+import app.bookera.data.scan.FileHasher
+import app.bookera.data.scan.LibraryScanCoordinator
+import app.bookera.domain.model.AnnotationColorKey
+import app.bookera.domain.model.AnnotationKind
+import app.bookera.domain.model.AppLanguage
+import app.bookera.domain.model.ImportedFont
+import app.bookera.domain.model.LibrarySortOption
+import app.bookera.domain.model.LibraryViewMode
+import app.bookera.domain.model.ReaderColorMode
+import app.bookera.domain.model.ReadingStatus
+import app.bookera.domain.model.ShellThemePreset
+import app.bookera.domain.model.StorageAccessTier
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class BackupManagerTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
+    private lateinit var context: Context
+    private val dbs = mutableListOf<BookEraDatabase>()
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+    @Before
+    fun setUp() {
+        context = ApplicationProvider.getApplicationContext()
+    }
+
+    @After
+    fun tearDown() {
+        dbs.forEach { runCatching { it.close() } }
+    }
+
+    private fun newDb(): BookEraDatabase =
+        Room.inMemoryDatabaseBuilder(context, BookEraDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+            .also { dbs.add(it) }
+
+    private fun kotlinx.coroutines.test.TestScope.newSettings(name: String): SettingsRepository {
+        val file = File(tempFolder.newFolder(), "$name.preferences_pb")
+        return SettingsRepository(
+            PreferenceDataStoreFactory.create(scope = backgroundScope, produceFile = { file })
+        )
+    }
+
+    @Test
+    fun `defaultBackupFileName formats ISO UTC date cleanly`() {
+        val name = BackupManager.defaultBackupFileName(1_735_689_600_000L) // 2025-01-01T00:00:00Z
+        assertEquals("BookEra-backup-2025-01-01.zip", name)
+    }
+
+    @Test
+    fun `export creates valid archive and import restores settings, fonts, collections, and progress`() = runTest {
+        val ioDispatcher = UnconfinedTestDispatcher(testScheduler)
+
+        // Source setup
+        val sourceDb = newDb()
+        val sourceSettings = newSettings("source_prefs")
+        val sourceFontsDir = tempFolder.newFolder("source_fonts")
+        val fontFile = File(sourceFontsDir, "imported_serif.ttf").apply {
+            // Minimal SFNT TTF header bytes
+            writeBytes(byteArrayOf(0x00, 0x01, 0x00, 0x00, 0x00, 0x0A) + ByteArray(64) { 0x42 })
+        }
+        val importedFont = ImportedFont(
+            id = "custom_serif_1",
+            displayName = "Custom Serif",
+            fileName = "imported_serif.ttf",
+            filePath = fontFile.absolutePath
+        )
+
+        sourceSettings.setShellThemePreset(ShellThemePreset.SLATE_DARK)
+        sourceSettings.setLanguage(AppLanguage.ARABIC)
+        sourceSettings.setReaderColorMode(ReaderColorMode.SEPIA)
+        sourceSettings.setFontSizeSp(22f)
+        sourceSettings.setLibraryViewMode(LibraryViewMode.GRID)
+        sourceSettings.setLibrarySort(LibrarySortOption.TITLE, ascending = true)
+        sourceSettings.addImportedFont(importedFont, selectImmediately = true)
+
+        val hash1 = "aaaa1111bbbb2222cccc3333dddd4444aaaa1111bbbb2222cccc3333dddd4444"
+        sourceDb.bookDao().insert(
+            BookEntity(
+                uri = "file:///books/desert.epub",
+                fileHash = hash1,
+                displayName = "desert.epub",
+                title = "Desert Tales",
+                author = "A. Author",
+                format = BookFormat.EPUB,
+                readingStatus = ReadingStatus.READING_NOW,
+                isFavorite = true,
+                addedAt = 1000L,
+                lastOpenedAt = 5000L,
+                updatedAt = 5000L
+            )
+        )
+        val loc1 = Locator(
+            fileHash = hash1,
+            href = "chapter_2.xhtml",
+            charOffset = 420,
+            progression = 0.4,
+            totalProgression = 0.55
+        )
+        sourceDb.readingProgressDao().upsert(
+            ReadingProgressEntity(
+                fileHash = hash1,
+                locatorJson = loc1,
+                totalProgression = 0.55,
+                updatedAt = 5200L
+            )
+        )
+        sourceDb.annotationDao().insert(
+            AnnotationEntity(
+                fileHash = hash1,
+                kind = AnnotationKind.NOTE,
+                locatorJson = Locator(
+                    fileHash = hash1,
+                    href = "chapter_2.xhtml",
+                    charOffset = 100,
+                    highlight = "Golden dunes"
+                ),
+                quotedText = "Golden dunes",
+                noteText = "Great passage",
+                colorKey = AnnotationColorKey.GREEN,
+                bookTitleSnapshot = "Desert Tales",
+                createdAt = 5100L,
+                updatedAt = 5100L
+            )
+        )
+        val colId = sourceDb.collectionDao().insert(
+            CollectionEntity(name = "Favorites Shelf", createdAt = 2000L)
+        )
+        sourceDb.collectionDao().addBookToCollection(
+            BookCollectionCrossRef(collectionId = colId, fileHash = hash1)
+        )
+
+        val backupZip = File(tempFolder.newFolder(), "BookEra-backup-2026-12-16.zip")
+        val sourceManager = BackupManager(
+            appContext = context,
+            database = sourceDb,
+            settingsRepository = sourceSettings,
+            customFontImporter = CustomFontImporter(context),
+            ioDispatcher = ioDispatcher,
+            validateImportedTypefaceWithSystem = false
+        )
+
+        val exportRes = sourceManager.exportToUri(Uri.fromFile(backupZip), nowMs = 1_765_843_200_000L)
+            .getOrThrow()
+        assertEquals(1, exportRes.bookCount)
+        assertEquals(1, exportRes.progressCount)
+        assertEquals(1, exportRes.annotationCount)
+        assertEquals(1, exportRes.collectionCount)
+        assertEquals(1, exportRes.fontCount)
+
+        // Verify ZIP entries directly
+        ZipFile(backupZip).use { zip ->
+            assertNotNull(zip.getEntry(BackupSchema.ENTRY_BACKUP_JSON))
+            assertNotNull(zip.getEntry(BackupSchema.ENTRY_SETTINGS_JSON))
+            assertNotNull(zip.getEntry("${BackupSchema.FONTS_DIR_PREFIX}custom_serif_1.ttf"))
+        }
+
+        // Target fresh install
+        val targetDb = newDb()
+        val targetSettings = newSettings("target_prefs")
+        val targetManager = BackupManager(
+            appContext = context,
+            database = targetDb,
+            settingsRepository = targetSettings,
+            customFontImporter = CustomFontImporter(context),
+            ioDispatcher = ioDispatcher,
+            validateImportedTypefaceWithSystem = false
+        )
+
+        val preview = targetManager.inspectBackup(Uri.fromFile(backupZip)).getOrThrow()
+        assertEquals(BackupSchema.CURRENT_SCHEMA_VERSION, preview.schemaVersion)
+        assertEquals(1, preview.bookCount)
+        assertEquals(1, preview.progressCount)
+        assertEquals(1, preview.annotationCount)
+        assertEquals(1, preview.collectionCount)
+        assertEquals(1, preview.fontCount)
+        assertTrue(preview.hasSettings)
+
+        val importRes = targetManager.importFromUri(Uri.fromFile(backupZip)).getOrThrow()
+        assertEquals(1, importRes.booksUpdated)
+        assertEquals(1, importRes.progressApplied)
+        assertEquals(1, importRes.annotationsAdded)
+        assertEquals(1, importRes.collectionsMerged)
+        assertEquals(1, importRes.fontsRestored)
+        assertTrue(importRes.settingsApplied)
+
+        val restoredBook = targetDb.bookDao().getByFileHash(hash1).single()
+        assertEquals("backup://$hash1", restoredBook.uri)
+        assertEquals(ReadingStatus.READING_NOW, restoredBook.readingStatus)
+        assertTrue(restoredBook.isFavorite)
+        assertFalse(restoredBook.isAvailable)
+
+        val restoredProg = targetDb.readingProgressDao().getByFileHash(hash1)!!
+        assertEquals(0.55, restoredProg.totalProgression, 0.0001)
+        assertEquals(420, restoredProg.locatorJson.charOffset)
+
+        val restoredAnns = targetDb.annotationDao().getAll()
+        assertEquals(1, restoredAnns.size)
+        assertEquals("Great passage", restoredAnns.first().noteText)
+
+        val restoredCols = targetDb.collectionDao().getAllCollections()
+        assertEquals(1, restoredCols.size)
+        assertEquals("Favorites Shelf", restoredCols.first().name)
+        assertEquals(1, targetDb.collectionDao().getAllCrossRefs().size)
+
+        val appliedSettings = targetSettings.settings.first()
+        assertEquals(ShellThemePreset.SLATE_DARK, appliedSettings.shellThemePreset)
+        assertEquals(AppLanguage.ARABIC, appliedSettings.language)
+        assertEquals(ReaderColorMode.SEPIA, appliedSettings.readerColorMode)
+        assertEquals(22f, appliedSettings.fontSizeSp, 0.01f)
+        assertEquals(LibraryViewMode.GRID, appliedSettings.libraryViewMode)
+        assertEquals(LibrarySortOption.TITLE, appliedSettings.librarySortOption)
+        assertEquals("custom_serif_1", appliedSettings.activeCustomFontId)
+        assertEquals(1, appliedSettings.importedFonts.size)
+        assertTrue(File(appliedSettings.importedFonts.first().filePath).isFile)
+    }
+
+    @Test
+    fun `import merges by fileHash keeping newer updatedAt and never duplicating annotations`() = runTest {
+        val ioDispatcher = UnconfinedTestDispatcher(testScheduler)
+        val db = newDb()
+        val settings = newSettings("merge_prefs")
+        val manager = BackupManager(
+            appContext = context,
+            database = db,
+            settingsRepository = settings,
+            customFontImporter = CustomFontImporter(context),
+            ioDispatcher = ioDispatcher,
+            validateImportedTypefaceWithSystem = false
+        )
+
+        val hashWinIncoming = "1111".repeat(16)
+        val hashKeepExisting = "2222".repeat(16)
+
+        // Existing rows
+        db.bookDao().insert(
+            BookEntity(
+                uri = "file:///book1.epub",
+                fileHash = hashWinIncoming,
+                displayName = "book1.epub",
+                title = "Book 1",
+                format = BookFormat.EPUB,
+                readingStatus = ReadingStatus.TO_READ,
+                isFavorite = false,
+                updatedAt = 2000L
+            )
+        )
+        db.bookDao().insert(
+            BookEntity(
+                uri = "file:///book2.epub",
+                fileHash = hashKeepExisting,
+                displayName = "book2.epub",
+                title = "Book 2",
+                format = BookFormat.EPUB,
+                readingStatus = ReadingStatus.HAVE_READ,
+                isFavorite = true,
+                updatedAt = 9000L
+            )
+        )
+        db.readingProgressDao().upsert(
+            ReadingProgressEntity(
+                fileHash = hashWinIncoming,
+                locatorJson = Locator(fileHash = hashWinIncoming, charOffset = 10, totalProgression = 0.1),
+                totalProgression = 0.1,
+                updatedAt = 2000L
+            )
+        )
+        db.readingProgressDao().upsert(
+            ReadingProgressEntity(
+                fileHash = hashKeepExisting,
+                locatorJson = Locator(fileHash = hashKeepExisting, charOffset = 900, totalProgression = 0.9),
+                totalProgression = 0.9,
+                updatedAt = 9000L
+            )
+        )
+        val sameLocator = Locator(
+            fileHash = hashWinIncoming,
+            href = "ch1",
+            charOffset = 50,
+            highlight = "Important quote"
+        )
+        // Same annotation already present with older updatedAt -> should update in place, NOT duplicate
+        db.annotationDao().insert(
+            AnnotationEntity(
+                fileHash = hashWinIncoming,
+                kind = AnnotationKind.HIGHLIGHT,
+                locatorJson = sameLocator,
+                quotedText = "Important quote",
+                noteText = null,
+                colorKey = AnnotationColorKey.YELLOW,
+                bookTitleSnapshot = "Book 1",
+                createdAt = 1000L,
+                updatedAt = 2000L
+            )
+        )
+        // Existing collection with case-insensitive name match
+        val existingColId = db.collectionDao().insert(
+            CollectionEntity(name = "History", createdAt = 1000L)
+        )
+        db.collectionDao().addBookToCollection(
+            BookCollectionCrossRef(collectionId = existingColId, fileHash = hashKeepExisting)
+        )
+
+        val incomingArchive = BookEraBackupArchive(
+            schemaVersion = BackupSchema.CURRENT_SCHEMA_VERSION,
+            appVersionName = "1.0",
+            exportedAt = 8000L,
+            exportDate = "2026-12-16",
+            books = listOf(
+                BackupBookRecord(
+                    fileHash = hashWinIncoming,
+                    title = "Book 1",
+                    status = ReadingStatus.READING_NOW,
+                    favorite = true,
+                    updatedAt = 8000L // newer -> wins
+                ),
+                BackupBookRecord(
+                    fileHash = hashKeepExisting,
+                    title = "Book 2",
+                    status = ReadingStatus.TO_READ,
+                    favorite = false,
+                    updatedAt = 3000L // older -> ignored
+                )
+            ),
+            readingProgress = listOf(
+                BackupProgressRecord(
+                    fileHash = hashWinIncoming,
+                    locator = Locator(fileHash = hashWinIncoming, charOffset = 500, totalProgression = 0.5),
+                    totalProgression = 0.5,
+                    updatedAt = 8000L // newer -> wins
+                ),
+                BackupProgressRecord(
+                    fileHash = hashKeepExisting,
+                    locator = Locator(fileHash = hashKeepExisting, charOffset = 100, totalProgression = 0.2),
+                    totalProgression = 0.2,
+                    updatedAt = 3000L // older -> ignored
+                )
+            ),
+            annotations = listOf(
+                // Exact match on fileHash + locator + text, newer updatedAt -> updates note/color without duplicating
+                BackupAnnotationRecord(
+                    fileHash = hashWinIncoming,
+                    kind = AnnotationKind.NOTE,
+                    locator = sameLocator,
+                    quotedText = "Important quote",
+                    noteText = "Updated note from backup",
+                    colorKey = AnnotationColorKey.BLUE,
+                    bookTitleSnapshot = "Book 1",
+                    createdAt = 1000L,
+                    updatedAt = 8000L
+                ),
+                // Brand new annotation -> added
+                BackupAnnotationRecord(
+                    fileHash = hashKeepExisting,
+                    kind = AnnotationKind.BOOKMARK,
+                    locator = Locator(fileHash = hashKeepExisting, href = "ch3", charOffset = 12),
+                    bookTitleSnapshot = "Book 2",
+                    createdAt = 4000L,
+                    updatedAt = 4000L
+                )
+            ),
+            collections = listOf(
+                BackupCollectionRecord(
+                    name = "history", // matches existing "History"
+                    bookFileHashes = listOf(hashKeepExisting, hashWinIncoming)
+                )
+            )
+        )
+
+        val zipFile = File(tempFolder.newFolder(), "merge.zip")
+        ZipOutputStream(zipFile.outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry(BackupSchema.ENTRY_BACKUP_JSON))
+            zip.write(json.encodeToString(incomingArchive).toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+        }
+
+        val result = manager.importFromUri(Uri.fromFile(zipFile)).getOrThrow()
+        assertEquals(1, result.booksUpdated)
+        assertEquals(1, result.progressApplied)
+        assertEquals(1, result.annotationsAdded)
+        assertEquals(1, result.annotationsUpdated)
+
+        // Re-importing the exact same backup a second time must add/update 0 annotations!
+        val secondPass = manager.importFromUri(Uri.fromFile(zipFile)).getOrThrow()
+        assertEquals(0, secondPass.annotationsAdded)
+        assertEquals(0, secondPass.annotationsUpdated)
+
+        val book1 = db.bookDao().getByFileHash(hashWinIncoming).single()
+        assertEquals(ReadingStatus.READING_NOW, book1.readingStatus)
+        assertTrue(book1.isFavorite)
+
+        val book2 = db.bookDao().getByFileHash(hashKeepExisting).single()
+        assertEquals(ReadingStatus.HAVE_READ, book2.readingStatus)
+        assertTrue(book2.isFavorite)
+
+        assertEquals(0.5, db.readingProgressDao().getByFileHash(hashWinIncoming)!!.totalProgression, 0.001)
+        assertEquals(0.9, db.readingProgressDao().getByFileHash(hashKeepExisting)!!.totalProgression, 0.001)
+
+        val allAnns = db.annotationDao().getAll()
+        assertEquals(2, allAnns.size)
+        val mergedQuote = allAnns.first { it.fileHash == hashWinIncoming }
+        assertEquals("Updated note from backup", mergedQuote.noteText)
+        assertEquals(AnnotationColorKey.BLUE, mergedQuote.colorKey)
+
+        // Collections weren't duplicated
+        assertEquals(1, db.collectionDao().getAllCollections().size)
+        assertEquals(2, db.collectionDao().getAllCrossRefs().size)
+    }
+
+    @Test
+    fun `inspectBackup and importFromUri reject unsupported schemaVersion without modifying DB`() = runTest {
+        val ioDispatcher = UnconfinedTestDispatcher(testScheduler)
+        val db = newDb()
+        val settings = newSettings("schema_prefs")
+        val manager = BackupManager(
+            appContext = context,
+            database = db,
+            settingsRepository = settings,
+            customFontImporter = CustomFontImporter(context),
+            ioDispatcher = ioDispatcher
+        )
+
+        val futureArchive = BookEraBackupArchive(
+            schemaVersion = 99,
+            appVersionName = "9.0",
+            exportedAt = 1234L,
+            exportDate = "2030-01-01",
+            books = listOf(BackupBookRecord(fileHash = "abc", title = "Future"))
+        )
+        val zipFile = File(tempFolder.newFolder(), "future.zip")
+        ZipOutputStream(zipFile.outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry(BackupSchema.ENTRY_BACKUP_JSON))
+            zip.write(json.encodeToString(futureArchive).toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+        }
+
+        val inspectResult = manager.inspectBackup(Uri.fromFile(zipFile))
+        assertTrue(inspectResult.isFailure)
+        assertTrue(inspectResult.exceptionOrNull() is UnsupportedBackupSchemaException)
+        assertEquals(99, (inspectResult.exceptionOrNull() as UnsupportedBackupSchemaException).foundVersion)
+
+        val importResult = manager.importFromUri(Uri.fromFile(zipFile))
+        assertTrue(importResult.isFailure)
+        assertTrue(importResult.exceptionOrNull() is UnsupportedBackupSchemaException)
+        assertEquals(0, db.bookDao().getAllBooks().size)
+    }
+
+    @Test
+    fun `scanning disk reconciles backup placeholder row into real discovered file`() = runTest {
+        val ioDispatcher = UnconfinedTestDispatcher(testScheduler)
+        val db = newDb()
+        val settings = newSettings("reconcile_backup_prefs")
+        settings.setStorageAccessTier(StorageAccessTier.ALL_FILES)
+
+        val root = tempFolder.newFolder("reconcile_root")
+        val txtFile = File(root, "Books/novel.txt").apply {
+            parentFile?.mkdirs()
+            writeText("Backup reconciliation verification text.", Charsets.UTF_8)
+        }
+        val fileHash = FileHasher.computeHashFromFile(txtFile)
+
+        // Pre-seed backup placeholder row as created by BackupManager.importFromUri
+        db.bookDao().insert(
+            BookEntity(
+                uri = "backup://$fileHash",
+                fileHash = fileHash,
+                displayName = "Restored Novel",
+                title = "Restored Novel",
+                format = BookFormat.TXT,
+                readingStatus = ReadingStatus.READING_NOW,
+                isFavorite = true,
+                isAvailable = false,
+                addedAt = 100L,
+                updatedAt = 500L
+            )
+        )
+
+        val coordinator = LibraryScanCoordinator(
+            appContext = context,
+            bookDao = db.bookDao(),
+            watchedFolderDao = db.watchedFolderDao(),
+            settingsRepository = settings,
+            engineRegistry = DefaultEngineRegistry(emptyList()),
+            logger = RingBufferLogger(),
+            scanStatsTracker = ScanStatsTracker(),
+            localStorageRootProvider = { root },
+            hasAllFilesAccessProvider = { true },
+            ioDispatcher = ioDispatcher
+        )
+
+        val scanResult = coordinator.triggerManualScanAndAwait("reconcile_backup")!!
+        assertEquals(1, scanResult.moved)
+
+        val books = db.bookDao().getAllBooks()
+        assertEquals(1, books.size)
+        val upgraded = books.single()
+        assertEquals(Uri.fromFile(txtFile).toString(), upgraded.uri)
+        assertTrue(upgraded.isAvailable)
+        assertEquals(ReadingStatus.READING_NOW, upgraded.readingStatus)
+        assertTrue(upgraded.isFavorite)
+    }
+
+    @Test
+    fun `database migration 3 to 4 backfills updatedAt without losing existing books`() {
+        val dbFile = File(tempFolder.newFolder(), "mig34.db")
+        val callback = object : SupportSQLiteOpenHelper.Callback(3) {
+            override fun onCreate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS books (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        uri TEXT NOT NULL,
+                        fileHash TEXT NOT NULL,
+                        displayName TEXT NOT NULL,
+                        title TEXT NOT NULL,
+                        author TEXT,
+                        series TEXT,
+                        seriesIndex REAL,
+                        language TEXT,
+                        format TEXT NOT NULL,
+                        fileSizeBytes INTEGER NOT NULL,
+                        lastModified INTEGER NOT NULL,
+                        coverPath TEXT,
+                        readingStatus TEXT NOT NULL,
+                        isFavorite INTEGER NOT NULL,
+                        isAvailable INTEGER NOT NULL,
+                        isInTrash INTEGER NOT NULL,
+                        addedAt INTEGER NOT NULL,
+                        lastOpenedAt INTEGER,
+                        folderUri TEXT,
+                        folderDisplayName TEXT
+                    )
+                    """.trimIndent()
+                )
+            }
+
+            override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+        }
+        val helper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(dbFile.absolutePath)
+                .callback(callback)
+                .build()
+        )
+        val v3 = helper.writableDatabase
+        v3.execSQL(
+            """
+            INSERT INTO books (uri, fileHash, displayName, title, format, fileSizeBytes, lastModified,
+                               readingStatus, isFavorite, isAvailable, isInTrash, addedAt, lastOpenedAt)
+            VALUES ('file:///a.txt', 'hash_a', 'a.txt', 'Book A', 'TXT', 100, 200,
+                    'READING_NOW', 1, 1, 0, 1000, 4500)
+            """.trimIndent()
+        )
+        BookEraDatabase.MIGRATION_3_4.migrate(v3)
+        v3.query("SELECT updatedAt FROM books WHERE fileHash = 'hash_a'").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            assertEquals(4500L, cursor.getLong(0))
+        }
+        helper.close()
+    }
+}

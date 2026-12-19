@@ -1,0 +1,6 @@
+{
+  "name": "BookEra",
+  "description": "Offline, ad-free, open-source Android ebook and document reader.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
