@@ -15,6 +15,7 @@ import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -26,6 +27,8 @@ class SettingsRepositoryTest {
 
     @Test
     fun `settings repository persists all shell, reader, and library preferences`() = runTest {
+        // DataStore's atomic file rename fails on a Windows JVM when the target exists; Android is fine.
+        assumeFalse(System.getProperty("os.name").orEmpty().startsWith("Windows"))
         val dataStoreFile = File(tempFolder.newFolder(), "test_settings.preferences_pb")
         val dataStore = PreferenceDataStoreFactory.create(
             scope = backgroundScope,

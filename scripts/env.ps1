@@ -20,13 +20,21 @@ function Test-Sdk([string]$p, [switch]$NeedEmulator) {
   return $true
 }
 
+function Test-Writable([string]$p) {
+  # Gradle installs missing SDK packages (e.g. a new compileSdk platform) itself, but only into a
+  # writable SDK. A system-wide SDK that only Administrators can write to makes the build fail.
+  $probe = Join-Path $p (".bookera-write-test-{0}" -f [guid]::NewGuid().ToString("N"))
+  try { New-Item -ItemType File -Path $probe -ErrorAction Stop | Out-Null; Remove-Item -LiteralPath $probe -Force; return $true } catch { return $false }
+}
+
 $candidates = @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT, "$env:LOCALAPPDATA\Android\Sdk", "$env:USERPROFILE\Android\sdk") | Where-Object { $_ } | Select-Object -Unique
-$sdk = $candidates | Where-Object { Test-Sdk $_ -NeedEmulator } | Select-Object -First 1
+$sdk = $candidates | Where-Object { (Test-Sdk $_ -NeedEmulator) -and (Test-Writable $_) } | Select-Object -First 1
+if (-not $sdk) { $sdk = $candidates | Where-Object { Test-Sdk $_ -NeedEmulator } | Select-Object -First 1 }
 if (-not $sdk) { $sdk = $candidates | Where-Object { Test-Sdk $_ } | Select-Object -First 1 }
 
 $notes = @()
 if ($sdk) {
-  if ($env:ANDROID_HOME -and ($env:ANDROID_HOME -ne $sdk)) { $notes += "ANDROID_HOME was '$($env:ANDROID_HOME)' (incomplete SDK); using '$sdk' for this shell." }
+  if ($env:ANDROID_HOME -and ($env:ANDROID_HOME -ne $sdk)) { $notes += "ANDROID_HOME was '$($env:ANDROID_HOME)' (incomplete or read-only SDK); using '$sdk' for this shell." }
   $env:ANDROID_HOME = $sdk
   $env:ANDROID_SDK_ROOT = $sdk
   foreach ($sub in @("platform-tools", "emulator")) {

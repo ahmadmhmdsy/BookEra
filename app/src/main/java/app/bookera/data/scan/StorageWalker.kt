@@ -129,8 +129,9 @@ class LocalStorageWalker {
         }
     }
 
+    // Paths are compared with '/' separators (a no-op on Android; needed for JVM tests on Windows).
     private fun normalizePath(path: String): String =
-        path.trim().trimEnd('/').ifEmpty { "/" }
+        path.trim().replace(File.separatorChar, '/').trimEnd('/').ifEmpty { "/" }
 
     private fun readHeaderBytes(file: File, maxBytes: Int = 2048): ByteArray {
         return runCatching {

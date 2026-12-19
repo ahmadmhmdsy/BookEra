@@ -43,11 +43,29 @@ android {
     unitTests {
       isIncludeAndroidResources = true
       all {
-        val m2RobolectricDir = File(
-          System.getProperty("user.home"),
-          ".m2/repository/org/robolectric/android-all-instrumented/16-robolectric-13921718-i7"
-        )
-        if (m2RobolectricDir.isDirectory) {
+        val androidAllPath = "org/robolectric/android-all-instrumented/16-robolectric-13921718-i7"
+        val m2Repo = File(System.getProperty("user.home"), ".m2/repository")
+        val m2RobolectricDir = File(m2Repo, androidAllPath)
+        // Robolectric's native runtime (SQLite, ICU) can't load android-all from a path with a
+        // space, e.g. C:\Users\First Last\.m2 (it looks for "First%20Last"). Then use a
+        // git-ignored repository inside the project, seeded from ~/.m2 when that copy exists.
+        if (m2Repo.absolutePath.contains(' ')) {
+          val localRepo = rootProject.file(".robolectric-m2")
+          val localDir = File(localRepo, androidAllPath)
+          it.systemProperty("robolectric.localRepository.dir", localRepo.absolutePath)
+          if (m2RobolectricDir.isDirectory) {
+            it.systemProperty("robolectric.offline", "true")
+            it.systemProperty("robolectric.dependency.dir", localDir.absolutePath)
+            it.doFirst {
+              m2RobolectricDir.listFiles()?.forEach { src ->
+                val dst = File(localDir, src.name)
+                if (src.isFile && (!dst.isFile || dst.length() != src.length())) {
+                  src.copyTo(dst, overwrite = true)
+                }
+              }
+            }
+          }
+        } else if (m2RobolectricDir.isDirectory) {
           it.systemProperty("robolectric.offline", "true")
           it.systemProperty("robolectric.dependency.dir", m2RobolectricDir.absolutePath)
         }
@@ -58,6 +76,16 @@ android {
     includeInApk = false
     includeInBundle = true
   }
+}
+
+// Compile against the library versions the app actually ships with. Readium needs newer AndroidX
+// (lifecycle 2.11 -> Compose 1.10+) on the runtime classpath only, so the app was compiled against
+// Compose 1.7 from the BOM and crashed at runtime with NoSuchMethodError (FlowRow).
+afterEvaluate {
+    configurations.filter { it.name.endsWith("CompileClasspath") }.forEach { compile ->
+        val runtime = configurations.findByName(compile.name.removeSuffix("CompileClasspath") + "RuntimeClasspath")
+        if (runtime != null) compile.shouldResolveConsistentlyWith(runtime)
+    }
 }
 
 dependencies {

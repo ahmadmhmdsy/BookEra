@@ -317,7 +317,8 @@ class BookDiscoveryTest {
         assertEquals(3, afterMoveBooks.size)
 
         val updatedMovedRow = database.bookDao().getById(englishRow.id)!!
-        assertTrue(updatedMovedRow.uri.endsWith("/Download/BookEra-test/moved/english.txt"))
+        // Uri.fromFile keeps Windows separators as %5C on a Windows test JVM.
+        assertTrue(updatedMovedRow.uri.replace("%5C", "/").endsWith("/Download/BookEra-test/moved/english.txt"))
         assertTrue(updatedMovedRow.isAvailable)
         assertEquals(ReadingStatus.READING_NOW, updatedMovedRow.readingStatus)
         assertTrue(updatedMovedRow.isFavorite)

@@ -34,3 +34,5 @@ captures/
 # docs/evidence/**/*.png
 .claude/settings.local.json
 CLAUDE.local.md
+.robolectric-m2/
+.claude/handoffs/

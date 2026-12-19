@@ -19,6 +19,7 @@ param(
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
 Push-Location $projectRoot
+. (Join-Path $PSScriptRoot "env.ps1") -Quiet   # same SDK/JDK as device.ps1 and run-app.ps1
 $log = New-Object System.Collections.ArrayList
 $failed = $false
 
