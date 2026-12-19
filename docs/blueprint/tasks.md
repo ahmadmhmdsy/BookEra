@@ -337,14 +337,14 @@ Implement SpeechController with android.speech.tts.TextToSpeech, used while the 
 - [device] Missing-voice sheet appears for Arabic when no Arabic voice exists (OPEN: not verified on a device; see T21)
 
 ## T12 — Backup, About and stabilization
-- status: doing
+- status: done
 - milestone: v0 (AI Studio)
 - depends: T01–T11
 - fit: ai-studio=yes; dsh=yes
 - size: L
 - split: T12a backup/restore + round-trip test; T12b About + stabilization + tests
 - loop-safe: no
-- done-in: ai-studio (code done; device checks remain, see T21)
+- done-in: ai-studio; device checks claude-code in T21b (2026-12-19)
 
 ### Requirements
 
@@ -355,9 +355,9 @@ Implement SpeechController with android.speech.tts.TextToSpeech, used while the 
 3) Stabilization pass: make sure no file I/O, hashing, parsing or pagination runs on the main thread (enable StrictMode in debug), handle corrupted files with a friendly error screen, handle a book whose file disappears while open, and add tests for: hash reconciliation, encoding detection, Arabic search normalization, Locator resolve() after a text edit, backup round-trip.
 
 ### Acceptance
-- [device] Export, uninstall, reinstall, import: progress and highlights come back (OPEN: not verified on a device; see T21)
-- [device] A corrupted EPUB shows an error screen, not a crash (OPEN: not verified on a device; see T21)
-- [auto] StrictMode shows no main-thread disk access while scrolling the library (OPEN: not verified on a device; see T21)
+- [device] Export, uninstall, reinstall, import: progress and highlights come back (PASS 2026-12-19 T21b: docs/evidence/T21b/quotes-after-import.xml, reader-resumed-after-import.png)
+- [device] A corrupted EPUB shows an error screen, not a crash (PASS 2026-12-19 T21b: docs/evidence/T21b/bad-epub-error.png)
+- [auto] StrictMode shows no main-thread disk access while scrolling the library (PASS 2026-12-19 T21b after fixes: docs/evidence/T21b/strictmode.txt)
 
 ## T21 — Handoff clean-up and verification (first local task)
 - status: doing
@@ -366,7 +366,7 @@ Implement SpeechController with android.speech.tts.TextToSpeech, used while the 
 - fit: ai-studio=no (local build); dsh=yes
 - size: M
 - split: T21a build + identity clean-up; T21b device verification of open items
-- progress: T21a done 2026-12-19 (claude-code): verify passes, launch + Arabic RTL on Small_Phone, no FATAL (docs/evidence/T21a/); T21b open
+- progress: T21a done 2026-12-19 (claude-code): verify passes, launch + Arabic RTL on Small_Phone, no FATAL (docs/evidence/T21a/); T21b device checks 2026-12-19 (claude-code): corrupted EPUB, backup round trip, open-with FB2, StrictMode all PASS (docs/evidence/T21b/); fixed main-thread scan + Coil cover key; waiting on [human] كتب search and missing-Arabic-voice sheet (T10, T11), and T15 am-start content URI (optional)
 - loop-safe: no
 - done-in:
 
@@ -487,7 +487,7 @@ Files shared or opened from other apps (Telegram, WhatsApp, Files, email) open i
 
 ### Acceptance
 - [device] `adb shell am start -a android.intent.action.VIEW -d <content-uri> -t application/pdf` opens the reader
-- [device] Opening from the Files app offers BookEra
+- [device] Opening from the Files app offers BookEra (PASS 2026-12-19 T21b: docs/evidence/T21b/open-with-chooser.png, open-with-reader.png)
 
 ## T16 — Multi-document ReaderActivity
 - status: todo
