@@ -51,7 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.bookera.ui.theme.JetBrainsMonoFontFamily
 import app.bookera.ui.theme.LocalAppThemeTokens
-import com.example.R
+import app.bookera.R
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

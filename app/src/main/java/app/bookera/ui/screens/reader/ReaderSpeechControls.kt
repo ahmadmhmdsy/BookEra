@@ -65,7 +65,7 @@ import app.bookera.core.contracts.SpeechState
 import app.bookera.data.speech.SleepTimerMode
 import app.bookera.data.speech.SpeechSessionState
 import app.bookera.ui.theme.LocalAppThemeTokens
-import com.example.R
+import app.bookera.R
 import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.roundToInt

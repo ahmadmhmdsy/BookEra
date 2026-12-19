@@ -58,7 +58,7 @@ import app.bookera.data.scan.LibraryScanCoordinator
 import app.bookera.data.scan.StorageAccessHelper
 import app.bookera.domain.model.StorageAccessTier
 import app.bookera.ui.theme.LocalAppThemeTokens
-import com.example.R
+import app.bookera.R
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)

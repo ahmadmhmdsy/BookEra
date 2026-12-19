@@ -32,7 +32,7 @@ import app.bookera.engines.model.BookBlock
 import app.bookera.engines.model.BookModelText
 import app.bookera.engines.model.BookUnit
 import app.bookera.engines.model.TextSpan
-import com.example.R
+import app.bookera.R
 import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

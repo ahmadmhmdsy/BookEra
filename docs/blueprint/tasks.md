@@ -360,7 +360,7 @@ Implement SpeechController with android.speech.tts.TextToSpeech, used while the 
 - [auto] StrictMode shows no main-thread disk access while scrolling the library (OPEN: not verified on a device; see T21)
 
 ## T21 — Handoff clean-up and verification (first local task)
-- status: todo
+- status: doing
 - milestone: v1.0
 - depends: T00–T12
 - fit: ai-studio=no (local build); dsh=yes

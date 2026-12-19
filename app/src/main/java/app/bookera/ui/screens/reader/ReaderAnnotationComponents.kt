@@ -80,7 +80,7 @@ import app.bookera.domain.model.AnnotationColorKey
 import app.bookera.domain.model.AnnotationKind
 import app.bookera.domain.model.BookAnnotation
 import app.bookera.ui.theme.LocalAppThemeTokens
-import com.example.R
+import app.bookera.R
 import kotlin.math.roundToInt
 
 @Composable

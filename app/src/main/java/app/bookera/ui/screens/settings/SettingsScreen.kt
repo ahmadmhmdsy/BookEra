@@ -100,8 +100,8 @@ import app.bookera.ui.theme.ClassicTealWarmPaperTokens
 import app.bookera.ui.theme.JetBrainsMonoFontFamily
 import app.bookera.ui.theme.LocalAppThemeTokens
 import app.bookera.ui.theme.SlateDarkTokens
-import com.example.BuildConfig
-import com.example.R
+import app.bookera.BuildConfig
+import app.bookera.R
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)

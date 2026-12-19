@@ -8,7 +8,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import app.bookera.domain.model.ImportedFont
 import app.bookera.domain.model.ReaderFont
-import com.example.R
+import app.bookera.R
 import java.io.File
 
 val NotoNaskhArabicFontFamily = FontFamily(

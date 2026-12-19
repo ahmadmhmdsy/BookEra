@@ -16,6 +16,7 @@ import app.bookera.domain.reader.PagedPageRenderer
 import app.bookera.domain.reader.PagedReadingDirectionHint
 import app.bookera.domain.reader.ReaderTextUtils
 import app.bookera.engines.common.BookCorruptedException
+import app.bookera.engines.common.EngineCloseScope
 import app.bookera.engines.common.BookFileUnavailableException
 import app.bookera.engines.common.BookOpenException
 import app.bookera.engines.common.BookSourceOpener
@@ -29,7 +30,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.zip.ZipFile
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -456,7 +457,7 @@ class CbzDocumentEngine(
                     decodedPageCache.clear()
                 }
                 aspectRatios.clear()
-                runBlocking {
+                EngineCloseScope.launch {
                     zipMutex.withLock {
                         runCatching { zipFile?.close() }
                     }

@@ -21,12 +21,13 @@ import app.bookera.engines.common.BookCorruptedException
 import app.bookera.engines.common.BookFileUnavailableException
 import app.bookera.engines.common.BookOpenException
 import app.bookera.engines.common.BookSourceOpener
+import app.bookera.engines.common.EngineCloseScope
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -225,7 +226,7 @@ class PdfDocumentEngine(
 
         override fun close() {
             if (closed.compareAndSet(false, true)) {
-                runBlocking {
+                EngineCloseScope.launch {
                     mutex.withLock {
                         runCatching { renderer.close() }
                         runCatching { descriptor.close() }

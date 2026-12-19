@@ -36,7 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.bookera.domain.model.BookAnnotation
 import app.bookera.ui.theme.LocalAppThemeTokens
-import com.example.R
+import app.bookera.R
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)

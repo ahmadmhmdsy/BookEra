@@ -79,7 +79,7 @@ import app.bookera.domain.model.NameCount
 import app.bookera.domain.model.ReadingStatus
 import app.bookera.ui.theme.LocalAppThemeTokens
 import coil.compose.SubcomposeAsyncImage
-import com.example.R
+import app.bookera.R
 import java.io.File
 import kotlin.math.roundToInt
 

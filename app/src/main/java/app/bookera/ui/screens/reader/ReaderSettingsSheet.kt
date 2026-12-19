@@ -66,7 +66,7 @@ import app.bookera.domain.model.ReaderOrientation
 import app.bookera.ui.theme.LocalAppThemeTokens
 import app.bookera.ui.theme.toFontFamily
 import app.bookera.ui.theme.toTokens
-import com.example.R
+import app.bookera.R
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

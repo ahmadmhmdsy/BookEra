@@ -14,7 +14,7 @@ import app.bookera.data.repository.LibraryRepository
 import app.bookera.domain.model.FormatCount
 import app.bookera.domain.model.LibraryBook
 import app.bookera.domain.model.WatchedFolder
-import com.example.BuildConfig
+import app.bookera.BuildConfig
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

@@ -41,7 +41,7 @@ import app.bookera.ui.screens.reader.VolumeKeyPageTurnBridge
 import app.bookera.ui.screens.reader.computeExtraDimAlpha
 import app.bookera.ui.theme.BookEraTheme
 import app.bookera.ui.theme.ClassicTealWarmPaperTokens
-import com.example.R
+import app.bookera.R
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

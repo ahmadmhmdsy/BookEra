@@ -67,7 +67,7 @@ import app.bookera.domain.model.BookCollection
 import app.bookera.domain.model.LibraryBook
 import app.bookera.domain.model.ReadingStatus
 import app.bookera.ui.theme.LocalAppThemeTokens
-import com.example.R
+import app.bookera.R
 import java.text.DateFormat
 import java.util.Date
 import kotlin.math.roundToInt

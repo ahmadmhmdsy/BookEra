@@ -1,4 +1,4 @@
-package com.example
+package app.bookera
 
 import android.content.Intent
 import android.os.Bundle

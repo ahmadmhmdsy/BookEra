@@ -15,7 +15,7 @@ import app.bookera.data.local.BookEraDatabase
 import app.bookera.data.scan.ExternalBookIntentOpener
 import app.bookera.data.scan.FileHasher
 import app.bookera.data.speech.DebugMediaPlaybackService
-import com.example.MainActivity
+import app.bookera.MainActivity
 import java.io.File
 import kotlinx.coroutines.test.runTest
 import org.junit.After

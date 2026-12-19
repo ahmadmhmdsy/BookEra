@@ -13,7 +13,7 @@ import app.bookera.data.local.entity.CollectionEntity
 import app.bookera.data.local.entity.ReadingProgressEntity
 import app.bookera.data.repository.SettingsRepository
 import app.bookera.domain.model.ImportedFont
-import com.example.BuildConfig
+import app.bookera.BuildConfig
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream

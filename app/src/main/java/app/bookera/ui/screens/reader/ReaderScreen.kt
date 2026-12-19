@@ -103,7 +103,7 @@ import app.bookera.core.contracts.LayoutKind
 import app.bookera.core.contracts.Locator
 import app.bookera.ui.theme.LocalAppThemeTokens
 import app.bookera.ui.theme.toTokens
-import com.example.R
+import app.bookera.R
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 

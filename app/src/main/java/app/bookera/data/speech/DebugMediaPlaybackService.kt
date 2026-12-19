@@ -12,8 +12,8 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
-import com.example.MainActivity
-import com.example.R
+import app.bookera.MainActivity
+import app.bookera.R
 
 class DebugMediaPlaybackService : Service() {
 

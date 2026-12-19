@@ -3,7 +3,7 @@ package app.bookera
 import android.app.Application
 import android.os.StrictMode
 import app.bookera.di.AppContainer
-import com.example.BuildConfig
+import app.bookera.BuildConfig
 
 class BookEraApplication : Application() {
     lateinit var container: AppContainer

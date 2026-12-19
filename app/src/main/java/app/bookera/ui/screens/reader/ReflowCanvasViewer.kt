@@ -57,7 +57,7 @@ import app.bookera.reader.reflow.PaginatedUnit
 import app.bookera.reader.reflow.ReflowPage
 import app.bookera.reader.reflow.ReflowPageHitTester
 import app.bookera.ui.theme.ReaderColorTokens
-import com.example.R
+import app.bookera.R
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged

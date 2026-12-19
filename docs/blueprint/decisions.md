@@ -21,3 +21,5 @@ Last updated: 2026-12-16
 | Out of scope | Kids mode, billing, Theme Studio, cloud sync |
 | Build route | Hybrid: AI Studio built T00–T12 (finished 2026-12-19); local from T21 with DeepSeek Harness (dsh) + emulator, any agent can resume from tasks.md |
 | Devices | Local emulator (Small_Phone or Nawa_Phone, Android 36.1, AVDs in D:\Android\avd); real phone before T20 |
+| Android cloud backup | Off (`allowBackup=false`): offline product; users back up with BookEra's own ZIP export (T21a, 2026-12-19) |
+| App identity | Package and applicationId `app.bookera` (was AI Studio's `com.aistudio.bookera.kqztxm`, changed in T21a) |

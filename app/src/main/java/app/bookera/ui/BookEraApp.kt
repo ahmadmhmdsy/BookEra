@@ -109,8 +109,8 @@ import app.bookera.ui.screens.settings.SettingsViewModel
 import app.bookera.ui.screens.storage.AllFilesAccessScreen
 import app.bookera.ui.theme.BookEraTheme
 import app.bookera.ui.theme.LocalAppThemeTokens
-import com.example.BuildConfig
-import com.example.R
+import app.bookera.BuildConfig
+import app.bookera.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable

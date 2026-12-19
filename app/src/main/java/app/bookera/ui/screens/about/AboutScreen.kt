@@ -55,8 +55,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.bookera.ui.theme.JetBrainsMonoFontFamily
 import app.bookera.ui.theme.LocalAppThemeTokens
-import com.example.BuildConfig
-import com.example.R
+import app.bookera.BuildConfig
+import app.bookera.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

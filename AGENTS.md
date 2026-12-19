@@ -2,8 +2,7 @@
 
 Offline, free, ad-free, open-source (GPLv3) Android ebook and document reader inspired by
 ReadEra, for Arabic and English readers. Kotlin, Jetpack Compose, Material 3.
-Package `app.bookera` (the Gradle namespace/applicationId still say `com.example` /
-`com.aistudio.bookera.kqztxm` until task T21 renames them).
+Package, namespace and applicationId: `app.bookera`.
 
 ## Source of truth
 
