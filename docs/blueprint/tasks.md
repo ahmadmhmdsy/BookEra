@@ -1,10 +1,21 @@
 # Tasks — BookEra
 
-Status as of 2026-12-19 (AI Studio phase finished; local phase starts with T21). Format: android-app-blueprint `references/task-format.md`.
+Status as of 2026-12-19: AI Studio phase finished; local phase starts with T21.
+
+## Milestones
+
+| Milestone | Tasks (in order) | Meaning |
+|---|---|---|
+| v0 (AI Studio) | T00–T12 | Built in AI Studio; T10–T12 wait for device checks in T21b |
+| **v1.0** | T21a → T21b → T22 → T13 → T14 → T17 → T23 → T24 → T20 | First public APK: PDF + EPUB done properly, background read-aloud, release-ready |
+| v1.1+ | T16, T18, T19, then sync / kashida / other stores | Multi-window, OpenReadEra formats, CBR |
+
+Decision due before T14: EPUB approach (keep own parser + Readium for complex books, or Readium for all). Format: android-app-blueprint `references/task-format.md`.
 T00–T12 come from the AI Studio plan; T13–T20 are the local (dsh) tasks.
 
 ## T00 — Skeleton, contracts, i18n, theme
 - status: done
+- milestone: v0 (AI Studio)
 - depends: —
 - fit: ai-studio=yes; dsh=yes
 - size: M
@@ -25,6 +36,7 @@ Project skeleton with the frozen contracts, Arabic + English, RTL, theme tokens 
 
 ## T01 — Data layer
 - status: done
+- milestone: v0 (AI Studio)
 - depends: T00
 - fit: ai-studio=yes; dsh=yes
 - size: M
@@ -58,6 +70,7 @@ Rules:
 
 ## T02 — Debug tools: test library and diagnostics
 - status: done
+- milestone: v0 (AI Studio)
 - depends: T01
 - fit: ai-studio=yes; dsh=yes
 - size: M
@@ -88,6 +101,7 @@ Also add "Move a test file" which moves english.txt into Download/BookEra-test/m
 
 ## T03 — Discovery and file identity
 - status: done
+- milestone: v0 (AI Studio)
 - depends: T01, T02
 - fit: ai-studio=yes; dsh=yes
 - size: L
@@ -120,6 +134,7 @@ Scanning:
 
 ## T04 — Metadata and covers
 - status: done
+- milestone: v0 (AI Studio)
 - depends: T03
 - fit: ai-studio=yes; dsh=yes
 - size: M
@@ -144,6 +159,7 @@ Cache covers as WebP at max 600 px height in the app's cache directory, keyed by
 
 ## T05 — Library UI
 - status: done
+- milestone: v0 (AI Studio)
 - depends: T01, T04
 - fit: ai-studio=yes; dsh=yes
 - size: L
@@ -173,6 +189,7 @@ Tapping a book calls ReaderLauncher.open(fileHash). For now the reader route sho
 
 ## T06 — Reflow engine and TXT reader
 - status: done
+- milestone: v0 (AI Studio)
 - depends: T01, T04
 - fit: ai-studio=yes; dsh=yes
 - size: L
@@ -203,6 +220,7 @@ Build the reflowable reader foundation.
 
 ## T07 — FB2 and DOCX readers
 - status: done
+- milestone: v0 (AI Studio)
 - depends: T06
 - fit: ai-studio=yes; dsh=yes
 - size: L
@@ -226,6 +244,7 @@ Implement open() for engines/fb2 and engines/docx, producing BookDocument, rende
 
 ## T08 — CBZ reader
 - status: done
+- milestone: v0 (AI Studio)
 - depends: T04
 - fit: ai-studio=yes; dsh=yes
 - size: M
@@ -242,6 +261,7 @@ Implement open() for engines/cbz as a PAGED document and a paged image reader: n
 
 ## T09 — Reader appearance and fonts
 - status: done
+- milestone: v0 (AI Studio)
 - depends: T06
 - fit: ai-studio=yes; dsh=yes
 - size: M
@@ -267,6 +287,7 @@ Add a reader settings bottom sheet:
 
 ## T10 — Selection, highlights, bookmarks, search
 - status: doing
+- milestone: v0 (AI Studio)
 - depends: T06, T07
 - fit: ai-studio=yes; dsh=yes
 - size: L
@@ -293,6 +314,7 @@ Add annotation features to the reflow reader:
 
 ## T11 — Text-to-speech (in-app)
 - status: doing
+- milestone: v0 (AI Studio)
 - depends: T06
 - fit: ai-studio=yes; dsh=yes
 - size: M
@@ -316,6 +338,7 @@ Implement SpeechController with android.speech.tts.TextToSpeech, used while the 
 
 ## T12 — Backup, About and stabilization
 - status: doing
+- milestone: v0 (AI Studio)
 - depends: T01–T11
 - fit: ai-studio=yes; dsh=yes
 - size: L
@@ -338,6 +361,7 @@ Implement SpeechController with android.speech.tts.TextToSpeech, used while the 
 
 ## T21 — Handoff clean-up and verification (first local task)
 - status: todo
+- milestone: v1.0
 - depends: T00–T12
 - fit: ai-studio=no (local build); dsh=yes
 - size: M
@@ -370,6 +394,7 @@ Turn the AI Studio export into a clean local project that builds with gradlew.ba
 
 ## T22 — Split ReaderViewModel
 - status: todo
+- milestone: v1.0
 - depends: T21
 - fit: ai-studio=yes; dsh=yes
 - size: M
@@ -390,6 +415,7 @@ Turn the AI Studio export into a clean local project that builds with gradlew.ba
 
 ## T13 — PDF reader (PdfiumAndroid)
 - status: todo
+- milestone: v1.0
 - depends: T06, T10
 - fit: ai-studio=spike (prebuilt native AAR, probe A); dsh=yes
 - size: L
@@ -417,6 +443,7 @@ Full PDF reading through DocumentEngine with PdfiumAndroid (io.legere:pdfiumandr
 
 ## T14 — EPUB reader (Readium)
 - status: todo
+- milestone: v1.0
 - depends: T06, T10
 - fit: ai-studio=spike (View/Fragment library, probe B); dsh=yes
 - size: L
@@ -443,6 +470,7 @@ EPUB already opens through BookEra's own parser (`EpubXhtmlParser` → BookModel
 
 ## T15 — "Open with BookEra" intent filters
 - status: doing
+- milestone: v1.0
 - depends: T03
 - fit: ai-studio=spike (manifest, probe C); dsh=yes
 - size: S
@@ -462,6 +490,7 @@ Files shared or opened from other apps (Telegram, WhatsApp, Files, email) open i
 
 ## T16 — Multi-document ReaderActivity
 - status: todo
+- milestone: v1.1+
 - depends: T06
 - fit: ai-studio=no (second activity); dsh=yes
 - size: M
@@ -481,6 +510,7 @@ Each open book gets its own task in Recents and works in split-screen.
 
 ## T17 — Background TTS service (Media3)
 - status: todo
+- milestone: v1.0
 - depends: T11
 - fit: ai-studio=spike (foreground service); dsh=yes
 - size: M
@@ -500,6 +530,7 @@ Read-aloud continues with the screen off, with notification and lock-screen cont
 
 ## T18 — OpenReadEra native engine (NDK)
 - status: todo
+- milestone: v1.1+
 - depends: T06, T13
 - fit: ai-studio=no (C/C++); dsh=yes
 - size: L
@@ -520,6 +551,7 @@ MOBI, AZW3, DjVu, DOC, RTF, ODT and CHM through ReadEra's GPL engine.
 
 ## T19 — CBR support
 - status: todo
+- milestone: v1.1+
 - depends: T08
 - fit: ai-studio=yes; dsh=yes
 - size: S
@@ -537,6 +569,7 @@ Comic archives in RAR format open like CBZ.
 
 ## T20 — Release
 - status: todo
+- milestone: v1.0
 - depends: all
 - fit: ai-studio=no (signing, benchmarks); dsh=yes
 - size: M
@@ -555,3 +588,56 @@ A signed, shrunk, benchmarked APK published on GitHub Releases.
 - [auto] `gradlew assembleRelease` succeeds (signing config provided by the user)
 - [device] Release APK installs and opens a book
 - [human] Benchmark numbers recorded in docs/evidence
+
+## T23 — Release readiness (polish and safety)
+- status: todo
+- milestone: v1.0
+- depends: T13, T14, T17
+- fit: ai-studio=no (local); dsh=yes
+- size: M
+- split: T23a offline crash report; T23b accessibility; T23c Arabic QA fixes; T23d privacy statement + icon
+- loop-safe: no
+- done-in:
+
+### Goal
+Everything a public v1 needs besides features.
+
+### Requirements
+- Offline crash report: an uncaught-exception handler saves the last crash (stack trace, app version, device, Android version; no file names or book text) to app storage; the error screen and Settings → About show "Copy crash report". No network.
+- Accessibility: content descriptions on all icon buttons, TalkBack order on library and reader chrome, 200% font scale without clipping, WCAG AA contrast for text in all 5 reader modes and both shell themes.
+- Arabic QA: fix the issues found in a reading session with 2–3 real Arabic books (RTL paging, tashkeel clipping, justification, search, TTS language switching); list them in docs/evidence/T23/arabic-qa.md first.
+- Privacy statement in About (both languages): no data collected, no network access, files never copied; the same text in README.
+- Final launcher icon (adaptive, monochrome for themed icons) replacing the AI Studio-generated image; app name "BookEra" / "بوك إيرا" (confirm Arabic name with the user).
+
+### Acceptance
+- [auto] `.\scripts\verify.ps1` exits 0 (+ unit test for crash-report redaction)
+- [device] Force a test crash in a debug build → relaunch → "Copy crash report" puts the report on the clipboard
+- [device] UI dump of library and reader: every clickable icon has a content description
+- [human] TalkBack walk-through of open book → turn page → highlight works
+- [human] Arabic QA list resolved or deferred with reasons
+- [human] Icon looks right on the home screen (light, dark, themed)
+
+## T24 — Real-phone round
+- status: todo
+- milestone: v1.0
+- depends: T23
+- fit: ai-studio=no (hardware); dsh=yes (agent drives adb, user handles the phone)
+- size: S
+- loop-safe: no
+- done-in:
+
+### Goal
+Confirm on a real phone what the emulator can't show.
+
+### Requirements
+- Install the release-candidate debug build on at least one mid-range phone (Android 10+; ideally one Android 8–9 device for minSdk 26).
+- Scan a real library (several hundred files incl. Telegram/WhatsApp downloads); time the first scan and a rescan.
+- "Open with BookEra" from Telegram, WhatsApp, Files and a browser download.
+- Read-aloud with the screen off for 15 min (after T17), Arabic and English voices.
+- Battery and heat during 30 min of reading; memory while flipping a 500-page PDF and a large CBZ.
+- Rotation, split-screen, dark mode, Arabic system language.
+
+### Acceptance
+- [device] `device.ps1 -Logcat` after each scenario: no FATAL/ANR
+- [human] Results table in docs/evidence/T24/phone-round.md (scenario, phone, result, issue link)
+- [human] All blockers fixed or moved to v1.1 with the user's OK
