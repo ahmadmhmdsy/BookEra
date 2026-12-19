@@ -1,0 +1,557 @@
+# Tasks — BookEra
+
+Status as of 2026-12-19 (AI Studio phase finished; local phase starts with T21). Format: android-app-blueprint `references/task-format.md`.
+T00–T12 come from the AI Studio plan; T13–T20 are the local (dsh) tasks.
+
+## T00 — Skeleton, contracts, i18n, theme
+- status: done
+- depends: —
+- fit: ai-studio=yes; dsh=yes
+- size: M
+- loop-safe: no
+- done-in: ai-studio
+
+### Goal
+Project skeleton with the frozen contracts, Arabic + English, RTL, theme tokens and an empty Library screen.
+
+### Requirements
+- Everything in architecture.md; contracts exactly as in contracts.md.
+- Theme tokens with three shell presets; empty Library screen with a navigation drawer.
+- Settings: language switch (System / English / العربية) via per-app locales.
+
+### Acceptance
+- [auto] `gradlew assembleDebug` succeeds
+- [device] App launches; switching to Arabic mirrors the drawer
+
+## T01 — Data layer
+- status: done
+- depends: T00
+- fit: ai-studio=yes; dsh=yes
+- size: M
+- loop-safe: yes
+- done-in: ai-studio
+
+### Requirements
+
+Build the data layer under data/ using Room, DataStore and Paging 3.
+
+Entities:
+- BookEntity: id (auto), uri, treeUri (nullable), fileHash (indexed), displayName, title, author, series, seriesIndex, language, format (BookFormat), coverPath, fileSizeBytes, lastModifiedMs, folderPath, readingStatus (NONE, READING_NOW, TO_READ, HAVE_READ), isFavorite, isAvailable, isInTrash, addedAt, lastOpenedAt.
+- ReadingProgressEntity: fileHash (primary key), locatorJson (Locator), totalProgression, updatedAt.
+- AnnotationEntity: id, fileHash (indexed), kind (HIGHLIGHT, NOTE, BOOKMARK), locatorJson, endLocatorJson (nullable, end of a highlight), quotedText, noteText, colorKey (YELLOW, GREEN, BLUE, PINK, ORANGE), bookTitleSnapshot, createdAt, updatedAt.
+- CollectionEntity: id, name, createdAt. BookCollectionCrossRef: collectionId, fileHash.
+- WatchedFolderEntity: treeUri, displayName, lastScannedAt, bookCount.
+
+Rules:
+- Progress, annotations and collection links are keyed by fileHash with NO foreign keys and NO cascade delete. Deleting a BookEntity must never delete them.
+- Store Locator as JSON with kotlinx.serialization.
+- DAOs return PagingSource for: library list (filter by status, favorite, format, folder, collection, trash, search text; sort by last opened, title, author, size, progress, added), annotations list (filter by book, color, kind).
+- DAOs also return Flows for: authors with counts, series with counts, formats with counts, folders with counts, duplicates (fileHash with more than one row).
+- DataStore settings: shell theme, language, reader mode, font family, font size, line spacing, margins, alignment, hyphenation, page turn direction (auto/LTR/RTL), library view (list/grid), library sort.
+- Write repository classes (LibraryRepository, AnnotationRepository, SettingsRepository) and wire them in AppContainer.
+- Add unit tests for the DAOs, including a test that deleting a book keeps its progress and annotations.
+
+### Acceptance
+- [auto] App builds and launches (passed in AI Studio)
+- [auto] DAO tests pass (passed in AI Studio)
+- [human] Settings screen still switches language and the drawer mirrors in Arabic (passed in AI Studio)
+
+## T02 — Debug tools: test library and diagnostics
+- status: done
+- depends: T01
+- fit: ai-studio=yes; dsh=yes
+- size: M
+- loop-safe: no
+- done-in: ai-studio
+
+### Requirements
+
+Add two debug-only tools, visible only in debug builds, under Settings > Developer.
+
+1) "Seed test library": generate sample files IN CODE (no downloaded books) and write them to Download/BookEra-test/ through MediaStore.Downloads:
+- english.txt (about 300 KB of generated English paragraphs with chapter headings)
+- arabic.txt (about 100 KB of generated Arabic paragraphs, some with full tashkeel, UTF-8)
+- arabic-windows1256.txt (short Arabic text encoded as Windows-1256, to test encoding detection)
+- sample.fb2 (2 chapters, a footnote, an embedded cover image, Arabic and English sections)
+- sample.docx (Heading 1/2 styles, bold/italic, a table, an image, a footnote)
+- sample.epub (EPUB 3 with OPF metadata, nav, a cover, 3 chapters)
+- sample.pdf (5 pages with text, created with android.graphics.pdf.PdfDocument)
+- sample.cbz (12 numbered PNG pages named 1.png .. 12.png to test natural sort)
+- duplicate-of-english.txt (byte-identical copy of english.txt)
+Also add "Move a test file" which moves english.txt into Download/BookEra-test/moved/, to test move detection.
+
+2) "Diagnostics" screen showing: storage access tier (All-files granted or not, SAF folders), number of books per format, last scan time and duration, per-book fileHash, available TextToSpeech engines and voices (with language tags), app version, and the last 200 log lines from an in-app ring-buffer logger. Add a "Copy report" button.
+
+### Acceptance
+- [device] Seeding creates all 9 files (check in the emulator's Files app) (passed in AI Studio)
+- [device] Diagnostics opens and lists TTS engines (an empty list is acceptable in the emulator) (passed in AI Studio)
+
+## T03 — Discovery and file identity
+- status: done
+- depends: T01, T02
+- fit: ai-studio=yes; dsh=yes
+- size: L
+- split: T03a scanner + hashing + reconciliation tests; T03b permission tiers + setup UI
+- loop-safe: no
+- done-in: ai-studio
+
+### Requirements
+
+Implement book discovery in data/scan/.
+
+Access tiers:
+- Tier A: All-files access. Declare MANAGE_EXTERNAL_STORAGE (and READ_EXTERNAL_STORAGE with maxSdkVersion 32 for older devices). Show a clear explanation screen in English and Arabic before sending the user to the system settings page (ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION). With access, walk shared storage with java.io.File, skipping Android/data, Android/obb, hidden folders and folders the user excluded.
+- Tier B: if the user declines, offer "Add folder" (OpenDocumentTree, persisted permission, scanned with DocumentsContract.buildChildDocumentsUriUsingTree + ContentResolver.query, never DocumentFile) and "Open files" (OpenMultipleDocuments, persisted). Explain that Android does not allow choosing the Download folder root, so the user should pick sub-folders.
+- On first launch show a setup card offering both tiers. Users can change tier later in Settings.
+
+Scanning:
+- Recognize formats by extension and magic bytes: epub, pdf, txt, fb2, fb2.zip, docx, cbz, and also mobi, azw3, djvu, doc, rtf, odt, chm, cbr (indexed now, marked "coming soon" in the reader).
+- Skip a file when (path or uri, size, lastModified) is unchanged since the last scan.
+- fileHash = hex of SHA-256 over (file size as 8 bytes + first 64 KB + last 64 KB).
+- Reconciliation: a new path with a known fileHash updates the existing BookEntity's uri (a move). A known path that disappeared sets isAvailable=false (never delete rows, progress or annotations). Two available paths with the same hash are duplicates.
+- Run a scan on app start and when the app returns to the foreground (throttled to once per 5 minutes), plus pull-to-refresh in the library. Show progress in a thin top bar.
+- Use a bounded parallelism of 4 for hashing. Log scan duration to the diagnostics logger.
+
+### Acceptance
+- [device] Tier A: grant access in emulator settings, then seed; all 9 files appear (passed in AI Studio)
+- [device] Duplicate detection shows english.txt and its copy (passed in AI Studio)
+- [device] "Move a test file" then rescan: same book, new path, not a new entry (passed in AI Studio)
+- [device] Tier B: revoke access, add Download/BookEra-test as a folder, files appear (passed in AI Studio)
+
+## T04 — Metadata and covers
+- status: done
+- depends: T03
+- fit: ai-studio=yes; dsh=yes
+- size: M
+- loop-safe: no
+- done-in: ai-studio
+
+### Requirements
+
+Create DocumentEngine implementations under engines/ with readMetadata only for now (open() may throw NotImplementedError except where a later prompt implements it):
+- engines/epub: parse META-INF/container.xml and the OPF (title, creator, language, calibre:series and series_index, belongs-to-collection, cover image).
+- engines/fb2: parse title-info (book-title, author, sequence name/number, lang, coverpage binary). Support .fb2.zip. Detect the XML encoding declaration (UTF-8 and windows-1251 at least).
+- engines/docx: docProps/core.xml title and creator; cover = first image if any.
+- engines/pdf: title from the file name; cover = page 0 rendered with android.graphics.pdf.PdfRenderer.
+- engines/cbz: cover = first image after natural sort.
+- engines/txt: title from the file name; detect encoding (UTF-8 with or without BOM, UTF-16 BOM, else try Windows-1256 for Arabic, else Windows-1252).
+Cache covers as WebP at max 600 px height in the app's cache directory, keyed by fileHash. Run metadata extraction after scanning, in the background, and update the library as each book finishes. Register all engines in EngineRegistry.
+
+### Acceptance
+- [human] EPUB and FB2 samples show real titles, authors and covers (passed in AI Studio)
+- [device] PDF and CBZ show a first-page cover (passed in AI Studio)
+- [device] arabic-windows1256.txt shows correct Arabic in its preview (passed in AI Studio)
+
+## T05 — Library UI
+- status: done
+- depends: T01, T04
+- fit: ai-studio=yes; dsh=yes
+- size: L
+- split: T05a drawer + list/grid + paging; T05b grouping, collections, trash, duplicates
+- loop-safe: no
+- done-in: ai-studio
+
+### Requirements
+
+Build the library in ui/library/.
+- Navigation drawer (navigation rail on screens wider than 600 dp) with: Reading now, Books & documents, Favorites, To read, Have read, Collections, Authors, Series, Formats, Folders, Quotes & notes, Trash, Settings, About.
+- Book list with two views (list with cover, title, author, format chip, progress bar; and grid of covers). Paging 3 throughout.
+- Top bar: search (title, author, file name), sort menu, view toggle.
+- Book long-press or overflow menu: open, mark status, favorite, add to collection, share file, show file location, details, move to trash, restore. Trash only hides the book in BookEra; it never deletes the file.
+- Grouped screens (Authors, Series, Formats, Folders) open a filtered list.
+- Collections: create, rename, delete; a book can be in several.
+- Duplicates: a badge on duplicate books and a "Show duplicates" filter.
+- Unavailable books (isAvailable=false) appear greyed with "File not found".
+- Empty states for every section, in English and Arabic.
+- Format chip colors come from AppThemeTokens.formatBadgePalette.
+Tapping a book calls ReaderLauncher.open(fileHash). For now the reader route shows the title and a "Reader coming soon" message.
+
+### Acceptance
+- [human] All drawer sections work in both languages; layout mirrors in Arabic (passed in AI Studio)
+- [device] Sort, search and the list/grid toggle work (passed in AI Studio)
+- [device] Trash and restore work; the file stays on disk (passed in AI Studio)
+
+## T06 — Reflow engine and TXT reader
+- status: done
+- depends: T01, T04
+- fit: ai-studio=yes; dsh=yes
+- size: L
+- split: T06a model + ReflowPaginator + unit tests; T06b TXT engine + reader screen + progress
+- loop-safe: no
+- done-in: ai-studio
+
+### Requirements
+
+Build the reflowable reader foundation.
+
+1) Intermediate book model in engines/model/: BookDocument(units: List<Unit>), Unit(id/href, title, blocks), blocks = Heading(level, spans), Paragraph(spans, alignment, dir), Image(bytes/uri, alt), Table(rows), Footnote(id, blocks), Separator. Spans = bold, italic, underline, link(target), footnoteRef(id), language. Every reflowable engine produces this model; renderers consume it. (Later, the same model will be exported to XHTML for an EPUB renderer.)
+
+2) ReflowPaginator in reader/reflow/: converts a Unit to a Spanned string and paginates it with StaticLayout.Builder on Dispatchers.Default using the current page size, typeface, text size, line spacing, margins, alignment and hyphenation. Use TextDirectionHeuristics.FIRSTSTRONG_LTR per paragraph so Arabic paragraphs lay out RTL inside English books and vice versa. Use BreakStrategy HIGH_QUALITY. Arabic text must never be letter-spaced. Cache page breaks per (unit, settings hash). Map charOffset <-> page in both directions.
+
+3) TXT engine open(): split into units by detected chapter headings (lines like "Chapter 1", "الفصل الأول", or blank-line runs), else into 50 KB units at paragraph boundaries.
+
+4) Reader screen (route reader/{fileHash}): draws pages with Canvas + StaticLayout. Tap left/right thirds to turn pages, centre to show/hide the top and bottom bars. Page turn direction follows the book language (RTL for Arabic) unless the setting overrides it. Horizontal swipe with a slide animation; optional continuous vertical scroll mode. Bottom bar: chapter title, "page X of Y in chapter", total percent, a slider. Top bar: back, TOC, search, bookmarks, settings.
+
+5) Progress: save a Locator (href, charOffset, progression, totalProgression, ~32 chars of text before and after) 1 second after each page change and on pause. On open, restore it; if the font or size changed, the same charOffset must stay on screen.
+
+### Acceptance
+- [device] english.txt and arabic.txt open; Arabic pages turn right-to-left (passed in AI Studio)
+- [device] Change the font size: the same sentence stays on screen (passed in AI Studio)
+- [device] Close and reopen: the book opens at the same place (passed in AI Studio)
+- [human] Tashkeel marks are not clipped at the top or bottom of lines (passed in AI Studio)
+- [auto] `.\scripts\verify.ps1 -Tests "*Paginator*"` passes (ReflowPaginatorTest exists)
+
+## T07 — FB2 and DOCX readers
+- status: done
+- depends: T06
+- fit: ai-studio=yes; dsh=yes
+- size: L
+- split: T07a FB2; T07b DOCX; T07c footnote sheet + page history
+- loop-safe: no
+- done-in: ai-studio
+
+### Requirements
+
+Implement open() for engines/fb2 and engines/docx, producing BookDocument, rendered by the existing reflow reader.
+- FB2: sections become units with nested titles for the TOC, emphasis/strong, epigraphs, poems (verse lines), images from binary, notes body as footnotes, links to notes as footnoteRef.
+- DOCX: parse word/document.xml with XmlPullParser (no Apache POI). Paragraph styles Heading1..Heading6 (and outline levels) become headings and build the TOC even if the document has no TOC. Bold, italic, underline, right-to-left paragraphs (w:bidi), tables, inline images from word/media, footnotes from word/footnotes.xml. Split units at Heading 1, or every ~50 KB if there are none.
+- Footnotes: tapping a footnote reference opens a bottom sheet with the note text and a "Go to note" action. Do not jump away from the page.
+- Page history: following a link or TOC entry pushes the previous Locator; a "Back" chip appears for 10 seconds and the reader's back button returns to it.
+- Images are scaled to fit the page width and never split across pages.
+
+### Acceptance
+- [device] sample.fb2 and sample.docx open with correct TOC (passed in AI Studio)
+- [device] Footnote sheet opens and closes without losing the page (passed in AI Studio)
+- [device] Following a TOC entry, then "Back", returns to the previous page (passed in AI Studio)
+
+## T08 — CBZ reader
+- status: done
+- depends: T04
+- fit: ai-studio=yes; dsh=yes
+- size: M
+- loop-safe: no
+- done-in: ai-studio
+
+### Requirements
+
+Implement open() for engines/cbz as a PAGED document and a paged image reader: natural sort of image names, read pages from the zip without extracting it to disk, pinch-to-zoom and pan, double-tap zoom, paged and continuous vertical modes, a thumbnail strip, RTL page order option for manga. Decode with inSampleSize to the screen size and keep at most 3 decoded pages in memory. Progress uses Locator.page.
+
+### Acceptance
+- [device] Pages appear 1, 2, … 12 (not 1, 10, 11, 12, 2) (passed in AI Studio)
+- [device] Zoom and RTL order work; memory stays stable while flipping quickly (passed in AI Studio)
+
+## T09 — Reader appearance and fonts
+- status: done
+- depends: T06
+- fit: ai-studio=yes; dsh=yes
+- size: M
+- loop-safe: no
+- done-in: ai-studio
+
+### Requirements
+
+Add a reader settings bottom sheet:
+- Color modes: Day (#FFFFFF/#1A1A1A), Night (#121212/#CFCFCF), Sepia (#F4ECD8/#5B4636), Twilight (#2B2A33/#B8B2A7), Console (#000000/#33FF66). Colors come from AppThemeTokens.readerColorModes.
+- Font family (bundled fonts plus imported ones), font size, weight (regular/medium/bold), line spacing, page margins, paragraph indent, paragraph spacing, alignment (start / justify), hyphenation on/off (Latin text only).
+- Default alignment for Arabic books is start-aligned.
+- Brightness: follow system or manual, with a vertical swipe on the start edge of the page; allow a dimming overlay below the system minimum.
+- Screen orientation: auto, portrait, landscape, locked to current.
+- Keep screen on while reading. Volume keys turn pages (optional setting).
+- Import font: OpenDocument for .ttf/.otf, copy the file into app storage, validate it loads with Typeface, show it in the font list with a preview line in Latin and Arabic, allow removing it.
+- Settings apply live and re-paginate without losing the position.
+
+### Acceptance
+- [human] All 5 modes look right; Console is green on black (passed in AI Studio)
+- [human] An imported font appears and renders (passed in AI Studio)
+- [human] Start-edge swipe changes brightness; on Arabic layout the edge is mirrored (passed in AI Studio)
+
+## T10 — Selection, highlights, bookmarks, search
+- status: doing
+- depends: T06, T07
+- fit: ai-studio=yes; dsh=yes
+- size: L
+- split: T10a selection + highlights + re-anchoring tests; T10b bookmarks, contents panel, search, quotes hub
+- loop-safe: no
+- done-in: ai-studio (code done; device checks remain, see T21)
+
+### Requirements
+
+Add annotation features to the reflow reader:
+- Long-press selects a word; drag handles extend the selection across lines and pages (use StaticLayout.getOffsetForHorizontal and getLineForVertical). A floating toolbar offers: 5 highlight colors, Note, Copy, Share, Translate, Dictionary, Search in book, Read aloud from here.
+- Translate and Dictionary use Intent.ACTION_PROCESS_TEXT and ACTION_TRANSLATE (show only actions that resolve to an installed app).
+- Highlights save AnnotationEntity with start and end Locators including text context. Draw highlights as rounded rectangles behind the text. Tapping a highlight opens edit/delete/change color/note.
+- When opening a book, re-anchor every highlight with OpenedDocument.resolve(): first try the stored charOffset, and if the text there does not match, search for textBefore+highlight+textAfter nearby, then in the whole unit. Mark highlights that cannot be found as "orphaned" instead of deleting them.
+- Bookmarks: tap the top-end corner of the page to toggle a bookmark ribbon.
+- Contents panel with three tabs: Contents, Bookmarks, Quotes & notes for the current book.
+- In-book search: results list with context; next/previous; matches highlighted on the page. Arabic search ignores tashkeel and tatweel and treats أ إ آ ا as equal, and ى/ي and ة/ه as equal.
+- Global Quotes & notes screen (from the drawer): Paging 3 list of all annotations grouped by book, filter by color and kind, share as text, tap to open the book at that place.
+
+### Acceptance
+- [device] Highlight across a page break works and survives a font size change (passed in AI Studio)
+- [device] Searching كتب finds كَتَبَ in arabic.txt (OPEN: not verified on a device; see T21)
+- [device] Quotes hub opens the book at the quote (passed in AI Studio)
+
+## T11 — Text-to-speech (in-app)
+- status: doing
+- depends: T06
+- fit: ai-studio=yes; dsh=yes
+- size: M
+- loop-safe: no
+- done-in: ai-studio (code done; device checks remain, see T21)
+
+### Requirements
+
+Implement SpeechController with android.speech.tts.TextToSpeech, used while the reader is open (no background service yet).
+- Split the unit text into sentences (handle Arabic punctuation ، ؟ ؛ and periods). Queue a few sentences ahead.
+- Choose the voice language from the book's language, else detect per paragraph (Arabic script vs Latin) and switch voices.
+- Highlight the current sentence on the page and turn pages automatically.
+- Mini player bar in the reader: play/pause, previous/next sentence, speed (0.5x–2x), pitch, stop, sleep timer (15/30/60 min, end of chapter).
+- If the needed voice is missing, show a sheet explaining how to install it, with a button that opens TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA.
+- Request audio focus and pause on focus loss or when headphones are unplugged.
+- "Read aloud from here" in the selection toolbar starts from the selection.
+
+### Acceptance
+- [device] English TXT reads aloud and pages follow the voice (if the emulator has a TTS engine) (passed in AI Studio)
+- [device] Missing-voice sheet appears for Arabic when no Arabic voice exists (OPEN: not verified on a device; see T21)
+
+## T12 — Backup, About and stabilization
+- status: doing
+- depends: T01–T11
+- fit: ai-studio=yes; dsh=yes
+- size: L
+- split: T12a backup/restore + round-trip test; T12b About + stabilization + tests
+- loop-safe: no
+- done-in: ai-studio (code done; device checks remain, see T21)
+
+### Requirements
+
+1) Backup & restore in Settings:
+- Export: CreateDocument "BookEra-backup-YYYY-MM-DD.zip" containing backup.json (schemaVersion, app version, export date, reading progress, annotations, collections and links, book list with fileHash, title, author, status, favorite) and settings.json (DataStore values), plus imported fonts.
+- Import: OpenDocument, validate schemaVersion, show a summary, then merge by fileHash. On conflicts keep the newer updatedAt. Never duplicate annotations (match on fileHash + locator + text).
+2) About: version, GPLv3 notice with a link to the license text bundled in assets, open-source library list with their licenses.
+3) Stabilization pass: make sure no file I/O, hashing, parsing or pagination runs on the main thread (enable StrictMode in debug), handle corrupted files with a friendly error screen, handle a book whose file disappears while open, and add tests for: hash reconciliation, encoding detection, Arabic search normalization, Locator resolve() after a text edit, backup round-trip.
+
+### Acceptance
+- [device] Export, uninstall, reinstall, import: progress and highlights come back (OPEN: not verified on a device; see T21)
+- [device] A corrupted EPUB shows an error screen, not a crash (OPEN: not verified on a device; see T21)
+- [auto] StrictMode shows no main-thread disk access while scrolling the library (OPEN: not verified on a device; see T21)
+
+## T21 — Handoff clean-up and verification (first local task)
+- status: todo
+- depends: T00–T12
+- fit: ai-studio=no (local build); dsh=yes
+- size: M
+- split: T21a build + identity clean-up; T21b device verification of open items
+- loop-safe: no
+- done-in:
+
+### Goal
+Turn the AI Studio export into a clean local project that builds with gradlew.bat, then confirm on the emulator the items AI Studio couldn't.
+
+### Requirements
+- Build: `.\scripts\verify.ps1` passes (assembleDebug + all unit tests + contract guard). Fix only what the local toolchain needs.
+- Identity: change `namespace` from `com.example` to `app.bookera` and `applicationId` from `com.aistudio.bookera.kqztxm` to `app.bookera`; move `com/example/MainActivity.kt` to `app/bookera/MainActivity.kt`; replace `import com.example.R` / `com.example.BuildConfig` everywhere (main and test); delete `com/example/ui/theme/*` (unused) and the template example tests.
+- Remove AI Studio-only build parts: secrets plugin + `secrets {}` block, google-services plugin + `googleServices {}` block and import, unused catalog entries (Firebase, camera, Retrofit/OkHttp/Moshi, play-services-location, accompanist, credentials, googleid), `metadata.json`, `.env.example`, the release `signingConfig` that reads env vars (T20 adds proper signing).
+- Debug-only: move `DebugMediaPlaybackService` to `app/src/debug/` (+ debug manifest); keep PdfiumDebugScreen/ReadiumEpubDebugScreen only if still useful, else delete.
+- Privacy: set `android:allowBackup="false"` (offline product; no cloud backup of progress/highlights) and drop the backup rule XMLs, or restrict them; record the choice in decisions.md.
+- Replace `runBlocking` in PdfOpenedDocument/CBZ `close()` with a non-blocking close (e.g. close on Dispatchers.IO from the caller's scope) so closing the reader can't freeze the UI.
+- Device verification (emulator): the four open checks of T10–T12 and T15.
+
+### Acceptance
+- [auto] `.\scripts\verify.ps1` exits 0
+- [auto] `git grep -n "com.example" -- app/src` returns nothing
+- [device] `.\scripts\run-app.ps1 -NoBuild` (or device.ps1 -Install -Launch): app opens; seed test library; library shows the samples
+- [device] Corrupted EPUB: `adb push` a truncated .epub to /sdcard/Download/BookEra-test/, rescan, open → error screen, no FATAL in `device.ps1 -Logcat`
+- [device] Backup: export → `adb uninstall app.bookera` → reinstall → import → progress and highlights restored (UI dump)
+- [device] Open with: `device.ps1 -OpenUri` with a sample file (content URI via the Files app) opens the reader
+- [device] StrictMode: `adb logcat -d -s StrictMode` while scrolling the library shows no disk-read/write violations on main
+- [human] Search كتب in arabic.txt finds the vowelled word (type with the emulator's Arabic keyboard; adb can't type Arabic)
+- [human] Read-aloud on arabic.txt without an Arabic voice shows the install-voice sheet
+
+## T22 — Split ReaderViewModel
+- status: todo
+- depends: T21
+- fit: ai-studio=yes; dsh=yes
+- size: M
+- loop-safe: no
+- done-in:
+
+### Goal
+`ui/screens/reader/ReaderViewModel.kt` is 2,692 lines; split it so later tasks (PDF, EPUB, TTS service) touch small files.
+
+### Requirements
+- Extract collaborators without behavior change, e.g. ReaderLoadController (open/close/engines), ReaderNavigation (pages, TOC, history), ReaderAnnotations (selection, highlights, bookmarks), ReaderSearch, ReaderSpeech, ReaderSettingsBridge. ReaderViewModel keeps UI state and delegates.
+- No public API change for ReaderScreen; all existing reader tests keep passing unchanged.
+
+### Acceptance
+- [auto] `.\scripts\verify.ps1` exits 0 with the same test count as before
+- [auto] No file under ui/screens/reader larger than ~800 lines
+- [device] Open a TXT, an FB2 and a CBZ; page, highlight, search, read aloud still work
+
+## T13 — PDF reader (PdfiumAndroid)
+- status: todo
+- depends: T06, T10
+- fit: ai-studio=spike (prebuilt native AAR, probe A); dsh=yes
+- size: L
+- split: T13a render + zoom + thumbnails; T13b text selection + highlights + search; T13c crop + two-page split
+- loop-safe: no
+- done-in:
+
+### Goal
+Full PDF reading through DocumentEngine with PdfiumAndroid (io.legere:pdfiumandroid).
+
+### Current state (from AI Studio)
+`engines/pdf/PdfDocumentEngine.kt` renders pages with Android's PdfRenderer (no text: search returns empty, no selection). `PdfiumDebugScreen.kt` proved PdfiumAndroid 2.0.3 builds and renders. Replace PdfRenderer inside the engine; keep the DocumentEngine contract.
+
+### Requirements
+- Page rendering on a background dispatcher, pinch zoom, double-tap zoom, thumbnail grid.
+- Text selection from character boxes; highlights stored as Locator.page + normalized rectangles (0..1) in the annotation; search with result rectangles.
+- Margin crop (auto-detect + manual sliders) saved per book; two-page split for scanned spreads.
+- Keep at most 3 rendered pages in memory; close PdfDocument on exit.
+
+### Acceptance
+- [auto] `gradlew assembleDebug` succeeds; PDF engine unit tests pass (Locator round-trip)
+- [device] sample.pdf opens; page 3 renders; search finds a known word (UI tree shows result count)
+- [device] A highlight survives closing and reopening the book
+- [human] Crop and split look right on a scanned two-page PDF
+
+## T14 — EPUB reader (Readium)
+- status: todo
+- depends: T06, T10
+- fit: ai-studio=spike (View/Fragment library, probe B); dsh=yes
+- size: L
+- split: T14a navigator + RTL + progress; T14b decorations (highlights) + search; T14c FB2/DOCX → XHTML export (optional)
+- loop-safe: no
+- done-in:
+
+### Goal
+EPUB 2/3 reflowable and fixed layout through the Readium Kotlin toolkit behind DocumentEngine.
+
+### Current state (from AI Studio) and decision needed first
+EPUB already opens through BookEra's own parser (`EpubXhtmlParser` → BookModel → ReflowPaginator). It handles simple books but not tables, complex CSS, SVG or fixed layout. `ReadiumEpubDebugScreen.kt` proved Readium 3.4.0 builds. Ask the user before starting: (a) keep own parser + Readium only for complex/fixed-layout books, or (b) Readium for all EPUB.
+
+### Requirements
+- EpubNavigatorFragment hosted in Compose; reader settings (font, size, theme modes) mapped to Readium preferences; imported fonts via @font-face.
+- RTL page progression for Arabic books; Locator conversion both ways (Readium locator ↔ BookEra Locator with text context).
+- Highlights via the Decoration API; search.
+- Optional: export BookDocument (FB2/DOCX) to XHTML so they can use the same renderer.
+
+### Acceptance
+- [device] sample.epub opens; TOC navigation works; reopening restores the page
+- [device] An Arabic EPUB turns pages right-to-left
+- [human] Highlights and fonts look right
+
+## T15 — "Open with BookEra" intent filters
+- status: doing
+- depends: T03
+- fit: ai-studio=spike (manifest, probe C); dsh=yes
+- size: S
+- loop-safe: no
+- done-in: ai-studio (implemented: intent filters + ExternalBookIntentOpener; device checks remain, see T21)
+
+### Goal
+Files shared or opened from other apps (Telegram, WhatsApp, Files, email) open in BookEra.
+
+### Requirements
+- ACTION_VIEW and ACTION_SEND for every supported MIME type (+ application/octet-stream with extension check), content and file schemes.
+- Hash the incoming file, add it to the library (or match an existing hash), open it in the reader.
+
+### Acceptance
+- [device] `adb shell am start -a android.intent.action.VIEW -d <content-uri> -t application/pdf` opens the reader
+- [device] Opening from the Files app offers BookEra
+
+## T16 — Multi-document ReaderActivity
+- status: todo
+- depends: T06
+- fit: ai-studio=no (second activity); dsh=yes
+- size: M
+- loop-safe: no
+- done-in:
+
+### Goal
+Each open book gets its own task in Recents and works in split-screen.
+
+### Requirements
+- ReaderActivity with documentLaunchMode="intoExisting", one task per book via data URI bookera://open/<fileHash>, TaskDescription with the book title; at most 5 open books.
+- Swap the ReaderLauncher implementation only; no UI changes elsewhere.
+
+### Acceptance
+- [device] Opening two books shows two entries in Recents (`adb shell dumpsys activity recents`)
+- [device] Split-screen with two books works
+
+## T17 — Background TTS service (Media3)
+- status: todo
+- depends: T11
+- fit: ai-studio=spike (foreground service); dsh=yes
+- size: M
+- loop-safe: no
+- done-in:
+
+### Goal
+Read-aloud continues with the screen off, with notification and lock-screen controls.
+
+### Requirements
+- Media3 MediaSessionService with a player wrapping TextToSpeech; foregroundServiceType="mediaPlayback" + permissions; notification and lock-screen controls; audio focus.
+- Swap the SpeechController implementation only.
+
+### Acceptance
+- [device] Reading continues with the screen off; notification controls pause/resume
+- [human] Arabic voice reads with correct language switching
+
+## T18 — OpenReadEra native engine (NDK)
+- status: todo
+- depends: T06, T13
+- fit: ai-studio=no (C/C++); dsh=yes
+- size: L
+- split: T18a NDK build of the engine + JNI smoke test; T18b MOBI/AZW3; T18c DjVu; T18d DOC/RTF/ODT/CHM
+- loop-safe: no
+- done-in:
+
+### Goal
+MOBI, AZW3, DjVu, DOC, RTF, ODT and CHM through ReadEra's GPL engine.
+
+### Requirements
+- Get the OpenReadEra source (support@readera.org), confirm its GPL version, build with the NDK (arm64-v8a, armeabi-v7a, x86_64 for the emulator).
+- Wrap each format family in a DocumentEngine; register in EngineRegistry.
+
+### Acceptance
+- [auto] Native build succeeds for all ABIs
+- [device] A MOBI and a DjVu sample open and keep progress
+
+## T19 — CBR support
+- status: todo
+- depends: T08
+- fit: ai-studio=yes; dsh=yes
+- size: S
+- loop-safe: no
+- done-in:
+
+### Goal
+Comic archives in RAR format open like CBZ.
+
+### Requirements
+- RAR reading with a Java library (check license compatibility with GPLv3 first); reuse the CBZ reader.
+
+### Acceptance
+- [device] A CBR sample opens with natural page order
+
+## T20 — Release
+- status: todo
+- depends: all
+- fit: ai-studio=no (signing, benchmarks); dsh=yes
+- size: M
+- loop-safe: no
+- done-in:
+
+### Goal
+A signed, shrunk, benchmarked APK published on GitHub Releases.
+
+### Requirements
+- R8 shrinking with keep rules for native libraries; per-ABI APK splits; release signing with an offline-backed-up key (the user creates and stores it, never the agent).
+- GitHub Releases + in-app "Check for updates" (off by default, the only network call).
+- Macrobenchmark with a 10,000-book library on a mid-range device.
+
+### Acceptance
+- [auto] `gradlew assembleRelease` succeeds (signing config provided by the user)
+- [device] Release APK installs and opens a book
+- [human] Benchmark numbers recorded in docs/evidence

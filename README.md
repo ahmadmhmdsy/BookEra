@@ -1,22 +1,60 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# BookEra
 
-# Run and deploy your AI Studio app
+Offline, free, ad-free, open-source (GPLv3) Android reader for books and documents, in Arabic
+and English. Inspired by ReadEra; original code, name and design.
 
-This contains everything you need to run your app locally.
+**Formats today:** TXT, FB2, DOCX, EPUB (simple books), PDF (pages, no text yet), CBZ.
+**Coming:** PDF text/highlights (PDFium), full EPUB (Readium), MOBI/AZW3, DjVu, DOC, RTF, ODT,
+CHM (OpenReadEra), CBR. See `docs/blueprint/tasks.md`.
 
-View your app in AI Studio: https://ai.studio/apps/2ff3cbe0-9143-4b1b-b347-0a0e60197f7a
+## Run it (Windows)
 
-## Run Locally
+Requirements: Android Studio (for the SDK and its bundled JDK), one emulator (AVD) or a phone
+with USB debugging.
 
-**Prerequisites:**  [Android Studio](https://developer.android.com/studio)
+```powershell
+cd E:\antigravity_projects\book_era
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\doctor.ps1      # check the toolchain (read-only)
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-app.ps1     # emulator if needed + build + install + launch
+```
 
+`run-app.ps1 -Avd Nawa_Phone -ColdBoot` picks another emulator or skips its snapshot.
 
-1. Open Android Studio
-2. Select **Open** and choose the directory containing this project
-3. Allow Android Studio to fix any incompatibilities as it imports the project.
-4. Create a file named `.env` in the project directory and set `GEMINI_API_KEY` in that file to your Gemini API key (see `.env.example` for an example)
-5. Remove this line from the app's `build.gradle.kts` file: `signingConfig = signingConfigs.getByName("debugConfig")`
-6. Run the app on an emulator or physical device
-7. If you have already published your app in AI Studio, please [request upload key reset](https://support.google.com/googleplay/android-developer/answer/9842756#zippy=%2Crequest-an-upload-key-reset) in Google Play Console.
+By hand:
+
+```powershell
+. .\scripts\env.ps1                     # picks the SDK that has the emulator + Android Studio's JDK
+.\gradlew.bat assembleDebug
+.\gradlew.bat testDebugUnitTest
+.\scripts\device.ps1 -Install -Launch
+```
+
+## Project layout
+
+```
+app/src/main/java/app/bookera/
+  core/contracts/   frozen interfaces (DocumentEngine, Locator, ReaderLauncher, SpeechController)
+  data/             Room, DataStore, scanning + hashing, backup, speech, debug tools
+  engines/          one package per format family (text, fb2, docx, epub, pdf, comic)
+  reader/reflow/    StaticLayout paginator
+  ui/               Compose screens (library, reader, settings, diagnostics, about)
+docs/blueprint/     decisions, architecture, contracts, tasks, route (source of truth)
+docs/tasks/         the task being worked on
+scripts/            doctor, env, run-app, verify, device, contracts-check, start-emulator
+AGENTS.md           rules for coding agents (DeepSeek Harness, Claude Code, Codex, ...)
+```
+
+## Working with an agent
+
+Agents follow `AGENTS.md`: one task per session, plan first, `scripts\verify.ps1` must pass,
+device checks with `scripts\device.ps1`, evidence in `docs/evidence/`. Next task:
+`docs/tasks/T21a-cleanup.md`.
+
+## History
+
+Built first in Google AI Studio (tasks T00–T12, Dec 2026), then moved to local development.
+The AI Studio prompt is kept in `docs/ai-studio/`.
+
+## License
+
+GPLv3. Add the full `LICENSE` text at the repo root before the first public release.

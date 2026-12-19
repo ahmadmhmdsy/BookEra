@@ -17,3 +17,18 @@ local.properties
 .env
 debug.keystore
 .android-preview/
+
+# --- local build (added at AI Studio handoff) ---
+.gradle-home/
+.android-user/
+build/
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+.env.*
+!.env.example
+captures/
+.idea/
+# Uncomment to keep screenshots out of git:
+# docs/evidence/**/*.png
