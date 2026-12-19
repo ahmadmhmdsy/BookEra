@@ -54,6 +54,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -79,6 +80,7 @@ import app.bookera.domain.model.NameCount
 import app.bookera.domain.model.ReadingStatus
 import app.bookera.ui.theme.LocalAppThemeTokens
 import coil.compose.SubcomposeAsyncImage
+import coil.request.ImageRequest
 import app.bookera.R
 import java.io.File
 import kotlin.math.roundToInt
@@ -118,8 +120,16 @@ fun BookCoverThumbnail(
     ) {
         val coverFile = book.coverPath?.takeIf { it.isNotBlank() }?.let(::File)
         if (coverFile != null) {
+            val context = LocalContext.current
+            // Explicit cache key: Coil's FileKeyer would call File.lastModified() on the main thread.
+            val request = remember(coverFile) {
+                ImageRequest.Builder(context)
+                    .data(coverFile)
+                    .memoryCacheKey("cover:${coverFile.path}")
+                    .build()
+            }
             SubcomposeAsyncImage(
-                model = coverFile,
+                model = request,
                 contentDescription = stringResource(R.string.library_book_cover_desc, book.title),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),

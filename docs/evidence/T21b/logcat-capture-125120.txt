@@ -1,0 +1,4 @@
+﻿--------- beginning of main
+12-19 12:51:00.685 E/Finsky  ( 8431): [2] [Counters] attempted to use a non-positive increment for: 9200
+12-19 12:51:03.013 E/FeatureFlagsImplExport(10638): android.os.flagging.AconfigStorageReadException: ERROR_PACKAGE_NOT_FOUND: package android.xr cannot be found on the device
+12-19 12:51:08.963 E/FeatureFlagsImplExport(10662): android.os.flagging.AconfigStorageReadException: ERROR_PACKAGE_NOT_FOUND: package android.xr cannot be found on the device

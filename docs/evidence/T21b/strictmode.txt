@@ -1,0 +1,3 @@
+# T21b StrictMode check, 2026-12-19 12:51, emulator-5554 Small_Phone, debug build (StrictMode on)
+# adb logcat -c; 20 library swipes + Refresh library; adb logcat -d -s StrictMode
+# Result: 0 violations (before the fix: LocalStorageWalker.walk on main via pull-to-refresh, coil FileKeyer.key)

@@ -34,6 +34,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 
 data class ScanProgressState(
     val isScanning: Boolean = false,
@@ -108,7 +109,7 @@ class LibraryScanCoordinator(
         }
 
         lastAutoScanAttemptMs = now
-        performScan(reason = "foreground")
+        withContext(ioDispatcher) { performScan(reason = "foreground") }
         return true
     }
 
@@ -118,8 +119,9 @@ class LibraryScanCoordinator(
         }
     }
 
+    // Callers may be on the main thread (pull-to-refresh); the walk reads the disk.
     suspend fun triggerManualScanAndAwait(reason: String = "manual"): ReconciliationResult? {
-        return performScan(reason = reason)
+        return withContext(ioDispatcher) { performScan(reason = reason) }
     }
 
     suspend fun awaitMetadataExtraction() {
