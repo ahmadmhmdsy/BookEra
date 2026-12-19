@@ -50,6 +50,12 @@ Agents follow `AGENTS.md`: one task per session, plan first, `scripts\verify.ps1
 device checks with `scripts\device.ps1`, evidence in `docs/evidence/`. Next task:
 `docs/tasks/T21a-cleanup.md`.
 
+- **DeepSeek Harness:** open `dsh web` in this folder; it reads `AGENTS.md`.
+- **Claude Code:** run `.\scripts\install-claude-code.ps1` once, then `claude` in this folder;
+  `CLAUDE.md` imports `AGENTS.md`, and `/next-task`, `/verify`, `/install-launch`,
+  `/device-check`, `/finish-task` are available.
+- **Others (Codex, Cursor, ...):** read `AGENTS.md`; same scripts.
+
 ## History
 
 Built first in Google AI Studio (tasks T00–T12, Dec 2026), then moved to local development.

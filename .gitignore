@@ -32,3 +32,5 @@ captures/
 .idea/
 # Uncomment to keep screenshots out of git:
 # docs/evidence/**/*.png
+.claude/settings.local.json
+CLAUDE.local.md

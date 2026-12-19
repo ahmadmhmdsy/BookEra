@@ -1,0 +1,93 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(.\\gradlew.bat *)",
+      "PowerShell(powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\verify.ps1*)",
+      "PowerShell(powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\device.ps1*)",
+      "PowerShell(powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\doctor.ps1*)",
+      "PowerShell(powershell -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\contracts-check.ps1*)",
+      "PowerShell(.\\scripts\\verify.ps1*)",
+      "PowerShell(.\\scripts\\device.ps1*)",
+      "PowerShell(.\\scripts\\doctor.ps1*)",
+      "PowerShell(. .\\scripts\\env.ps1*)",
+      "PowerShell(adb devices*)",
+      "PowerShell(adb logcat *)",
+      "PowerShell(adb shell *)",
+      "PowerShell(adb install *)",
+      "PowerShell(adb push *)",
+      "PowerShell(adb pull *)",
+      "PowerShell(adb exec-out *)",
+      "PowerShell(git status*)",
+      "PowerShell(git diff*)",
+      "PowerShell(git log*)",
+      "PowerShell(git show *)",
+      "PowerShell(git branch*)",
+      "PowerShell(git add *)",
+      "PowerShell(git commit *)",
+      "Bash(./gradlew.bat *)",
+      "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/verify.ps1*)",
+      "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/device.ps1*)",
+      "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/doctor.ps1*)",
+      "Bash(adb devices*)",
+      "Bash(adb logcat *)",
+      "Bash(adb shell *)",
+      "Bash(adb install *)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git add *)",
+      "Bash(git commit *)"
+    ],
+    "ask": [
+      "PowerShell(git push*)",
+      "PowerShell(git checkout *)",
+      "PowerShell(git merge *)",
+      "PowerShell(*run-app.ps1*)",
+      "PowerShell(*start-emulator.ps1*)",
+      "PowerShell(*emulator.exe*)",
+      "PowerShell(adb shell pm *)",
+      "Bash(git push*)",
+      "Bash(git checkout *)",
+      "Bash(git merge *)"
+    ],
+    "deny": [
+      "Read(./local.properties)",
+      "Read(./keystore.properties)",
+      "Read(./signing.properties)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(**/*.jks)",
+      "Read(**/*.keystore)",
+      "Read(~/.android/adbkey*)",
+      "Edit(./local.properties)",
+      "PowerShell(git reset --hard*)",
+      "PowerShell(git clean *)",
+      "PowerShell(adb uninstall *)",
+      "PowerShell(adb emu *)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean *)",
+      "Bash(adb uninstall *)",
+      "Bash(adb emu *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe",
+            "args": [
+              "-NoProfile",
+              "-ExecutionPolicy",
+              "Bypass",
+              "-File",
+              "${CLAUDE_PROJECT_DIR}/.claude/hooks/protect-paths.ps1"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-# BookEra — agent instructions
+# BookEra — agent instructions (any coding agent)
 
 Offline, free, ad-free, open-source (GPLv3) Android ebook and document reader inspired by
 ReadEra, for Arabic and English readers. Kotlin, Jetpack Compose, Material 3.
@@ -24,7 +24,7 @@ Package, namespace and applicationId: `app.bookera`.
    - Run the task's `[device]` steps with `.\scripts\device.ps1`; save evidence under
      `docs/evidence/<task-id>/` (`-Task <id> -Name <what>`).
 5. If the same check fails 3 times with different fixes, stop and explain.
-6. Finish: set the task's `status: done` and `done-in: dsh` in `docs/blueprint/tasks.md`,
+6. Finish: set the task's `status: done` and `done-in: <agent>` (`dsh`, `claude-code`, `codex`, ...) in `docs/blueprint/tasks.md`,
    commit with message `<task-id>: <summary>`, and report: changes, check results (PASS / FAIL /
    SKIPPED / BLOCKED), and the `[human]` items for the user.
 
@@ -60,3 +60,11 @@ Package, namespace and applicationId: `app.bookera`.
 - Arabic UI check: `.\scripts\device.ps1 -Locale ar -Launch`, then `-UiDump`.
 - Android CLI (`%USERPROFILE%\.android\bin\android-cli.exe`) may help with `layout` and
   `screen capture`; its `emulator` command doesn't work on Windows.
+
+## Agent-specific setup
+
+| Agent | Reads | Extras |
+|---|---|---|
+| DeepSeek Harness (dsh) | `AGENTS.md` automatically | Skills from `~/.agents/skills/` or `.agents/skills/` |
+| Claude Code | `CLAUDE.md`, which imports this file | `.claude/` (permissions, protect-paths hook, skills `/next-task` `/verify` `/install-launch` `/device-check` `/finish-task`, `reviewer` subagent). Source in `claude-code/dot-claude/`; install with `.\scripts\install-claude-code.ps1` |
+| Codex, Cursor, others | `AGENTS.md` | Use the same scripts; no extra setup |
