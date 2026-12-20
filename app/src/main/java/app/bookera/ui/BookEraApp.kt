@@ -61,6 +61,8 @@ import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
@@ -71,6 +73,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -88,17 +91,21 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import app.bookera.core.contracts.BookFormat
 import app.bookera.core.contracts.Locator
 import app.bookera.core.contracts.ReaderLauncher
 import app.bookera.data.repository.SettingsRepository
 import app.bookera.data.scan.ExternalBookIntentOpener
+import app.bookera.data.scan.ResolvedExternalBook
 import app.bookera.di.AppContainer
+import app.bookera.domain.model.LibraryBook
 import app.bookera.domain.model.ShellThemePreset
 import app.bookera.ui.library.LibraryScreen
 import app.bookera.ui.library.LibrarySection
 import app.bookera.ui.library.LibraryViewModel
 import app.bookera.ui.library.labelRes
 import app.bookera.ui.navigation.BookEraRoute
+import app.bookera.ui.navigation.TransientReaderBook
 import app.bookera.ui.screens.about.AboutScreen
 import app.bookera.ui.screens.diagnostics.DiagnosticsScreen
 import app.bookera.ui.screens.diagnostics.DiagnosticsViewModel
@@ -117,6 +124,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -133,6 +141,54 @@ private class NavControllerReaderLauncher(
         navController.navigate(BookEraRoute.Reader(fileHash = fileHash, locatorJson = locatorJson))
     }
 }
+
+/**
+ * Leaves the reader and restores the active-reader marker for whatever reader
+ * remains on the back stack (a stacked reader kept open from an external
+ * "Open with"), or clears it when returning to the library.
+ */
+private fun exitReaderAndSyncActiveHash(
+    navController: NavHostController,
+    coroutineScope: CoroutineScope,
+    settingsRepository: SettingsRepository
+) {
+    navController.navigateUp()
+    val nextReaderHash = navController.currentBackStackEntry
+        ?.takeIf { it.destination.hasRoute<BookEraRoute.Reader>() }
+        ?.toRoute<BookEraRoute.Reader>()
+        ?.fileHash
+    coroutineScope.launch(NonCancellable) {
+        settingsRepository.setActiveReaderFileHash(nextReaderHash)
+    }
+}
+
+private fun ResolvedExternalBook.toTransientReaderBook(): TransientReaderBook = TransientReaderBook(
+    uri = uri,
+    fileHash = fileHash,
+    displayName = displayName,
+    title = title,
+    author = author,
+    format = format.name,
+    fileSizeBytes = fileSizeBytes,
+    lastModifiedMs = lastModifiedMs,
+    folderPath = folderPath
+)
+
+private fun TransientReaderBook.toLibraryBook(): LibraryBook = LibraryBook(
+    id = 0L,
+    uri = uri,
+    fileHash = fileHash,
+    displayName = displayName,
+    title = title.ifBlank { displayName },
+    author = author,
+    format = runCatching { BookFormat.valueOf(format) }.getOrDefault(BookFormat.UNKNOWN),
+    fileSizeBytes = fileSizeBytes,
+    lastModifiedMs = lastModifiedMs,
+    folderPath = folderPath,
+    isAvailable = true,
+    addedAt = lastModifiedMs,
+    updatedAt = lastModifiedMs
+)
 
 private data class NavDestinationSpec(
     val id: String,
@@ -284,8 +340,25 @@ fun BookEraApp(
             )
         }
 
+        val openExternalBook: (ResolvedExternalBook) -> Unit = { target ->
+            if (target.durable) {
+                readerLauncher.open(target.fileHash)
+            } else {
+                navController.navigate(
+                    BookEraRoute.Reader(
+                        fileHash = target.fileHash,
+                        transientBookJson = Json.encodeToString(target.toTransientReaderBook())
+                    )
+                ) {
+                    launchSingleTop = true
+                }
+            }
+        }
+
         var isStartupRestoreResolved by remember { mutableStateOf(false) }
         var hasEnteredReader by remember { mutableStateOf(false) }
+        val appSnackbarHostState = remember { SnackbarHostState() }
+        val externalOpenFailedMessage = stringResource(R.string.external_open_failed)
 
         LaunchedEffect(isReaderRoute) {
             if (isReaderRoute) {
@@ -350,10 +423,11 @@ fun BookEraApp(
                             isExpandedNavigation = true,
                             onOpenDrawer = {},
                             onExitReader = {
-                                coroutineScope.launch(NonCancellable) {
-                                    appContainer.settingsRepository.setActiveReaderFileHash(null)
-                                }
-                                navController.navigateUp()
+                                exitReaderAndSyncActiveHash(
+                                    navController = navController,
+                                    coroutineScope = coroutineScope,
+                                    settingsRepository = appContainer.settingsRepository
+                                )
                             },
                             modifier = Modifier.weight(1f)
                         )
@@ -380,10 +454,11 @@ fun BookEraApp(
                                 coroutineScope.launch { drawerState.open() }
                             },
                             onExitReader = {
-                                coroutineScope.launch(NonCancellable) {
-                                    appContainer.settingsRepository.setActiveReaderFileHash(null)
-                                }
-                                navController.navigateUp()
+                                exitReaderAndSyncActiveHash(
+                                    navController = navController,
+                                    coroutineScope = coroutineScope,
+                                    settingsRepository = appContainer.settingsRepository
+                                )
                             }
                         )
                     }
@@ -397,6 +472,15 @@ fun BookEraApp(
                         .background(LocalAppThemeTokens.current.background)
                 )
             }
+
+            SnackbarHost(
+                hostState = appSnackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .testTag("app_snackbar_host")
+            )
         }
 
         val appContext = LocalContext.current.applicationContext
@@ -437,12 +521,15 @@ fun BookEraApp(
                     bookDao = appContainer.database.bookDao(),
                     metadataExtractor = appContainer.metadataExtractor
                 )
-                result.onSuccess { fileHash ->
+                result.onSuccess { target ->
                     withContext(Dispatchers.Main.immediate) {
-                        readerLauncher.open(fileHash)
+                        openExternalBook(target)
                     }
                 }.onFailure { err ->
                     appContainer.logger.e("ExternalIntent", "Failed opening intent URI: ${err.message}")
+                    coroutineScope.launch {
+                        appSnackbarHostState.showSnackbar(externalOpenFailedMessage)
+                    }
                 }
             } finally {
                 isStartupRestoreResolved = true
@@ -711,6 +798,9 @@ private fun BookEraNavHost(
         composable<BookEraRoute.Reader> { backStackEntry ->
             val route = backStackEntry.toRoute<BookEraRoute.Reader>()
             val appContext = LocalContext.current.applicationContext
+            val transientBook = route.transientBookJson?.let { encoded ->
+                runCatching { Json.decodeFromString<TransientReaderBook>(encoded) }.getOrNull()
+            }
             val readerViewModel: ReaderViewModel = viewModel(
                 key = "reader_${route.fileHash}",
                 factory = ReaderViewModel.Factory(
@@ -722,7 +812,8 @@ private fun BookEraNavHost(
                     annotationRepository = appContainer.annotationRepository,
                     appContext = appContext,
                     customFontImporter = appContainer.customFontImporter,
-                    speechController = appContainer.speechController
+                    speechController = appContainer.speechController,
+                    transientBook = transientBook?.toLibraryBook()
                 )
             )
             ReaderScreen(

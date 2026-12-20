@@ -2,6 +2,7 @@ package app.bookera.ui.reader
 
 import android.content.Context
 import android.graphics.Typeface
+import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
@@ -41,6 +42,7 @@ import app.bookera.ui.screens.reader.ReaderErrorKind
 import app.bookera.ui.screens.reader.ReaderScreen
 import app.bookera.ui.screens.reader.ReaderViewModel
 import app.bookera.ui.theme.BookEraTheme
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -61,6 +63,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -114,7 +117,8 @@ class ReaderErrorHandlingTest {
     private fun createVm(
         key: String,
         fileHash: String,
-        registry: DefaultEngineRegistry
+        registry: DefaultEngineRegistry,
+        transientBook: LibraryBook? = null
     ): ReaderViewModel {
         val factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -128,7 +132,8 @@ class ReaderErrorHandlingTest {
                     annotationRepository = annotationRepository,
                     typefaceProvider = { Typeface.SERIF },
                     paginator = ReflowPaginator(),
-                    debounceSaveDelayMs = 1_000L
+                    debounceSaveDelayMs = 1_000L,
+                    transientBook = transientBook
                 ) as T
             }
         }
@@ -293,6 +298,50 @@ class ReaderErrorHandlingTest {
         assertEquals(ReaderErrorKind.FILE_DISAPPEARED, err.kind)
         val dbBook = database.bookDao().getByFileHash("hash_vanish").single()
         assertFalse(dbBook.isAvailable)
+    }
+
+    @Test
+    fun `transient content URI opens without creating a library row`() = runTest(testDispatcher) {
+        val contentUri = Uri.parse("content://bookera.test/transient-open.txt")
+        val text = buildString {
+            appendLine("Transient Open")
+            appendLine()
+            repeat(40) { idx ->
+                appendLine("Transient paragraph $idx with enough readable content for the paginator.")
+            }
+        }
+        Shadows.shadowOf(context.contentResolver).registerInputStreamSupplier(contentUri) {
+            ByteArrayInputStream(text.toByteArray(Charsets.UTF_8))
+        }
+        val transientBook = LibraryBook(
+            uri = contentUri.toString(),
+            fileHash = "hash_transient_open",
+            displayName = "transient-open.txt",
+            title = "Transient Open",
+            format = BookFormat.TXT,
+            fileSizeBytes = text.toByteArray(Charsets.UTF_8).size.toLong(),
+            isAvailable = true
+        )
+
+        val vm = createVm(
+            key = "vm_transient",
+            fileHash = "hash_transient_open",
+            registry = DefaultEngineRegistry(listOf(TxtDocumentEngine(context))),
+            transientBook = transientBook
+        )
+        vm.updateViewport(720, 960, 2f, 2f)
+
+        val deadline = System.currentTimeMillis() + 5_000L
+        while (System.currentTimeMillis() < deadline) {
+            testDispatcher.scheduler.advanceUntilIdle()
+            val state = vm.uiState.value.contentState
+            if (state is ReaderContentState.Ready && !state.isLoadingUnit) break
+            Thread.sleep(15)
+        }
+
+        val state = vm.uiState.value.contentState
+        assertTrue("expected Ready but was $state", state is ReaderContentState.Ready)
+        assertTrue("transient open must not insert a library row", database.bookDao().getAllBooks().isEmpty())
     }
 
     @Test

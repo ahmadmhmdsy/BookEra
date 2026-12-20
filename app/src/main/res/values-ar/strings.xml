@@ -83,6 +83,7 @@
     <string name="book_moved_to_trash_message">تم إخفاء الكتاب في BookEra. يبقى الملف الأصلي محفوظاً على جهازك.</string>
     <string name="book_restored_message">تمت استعادة الكتاب إلى المكتبة</string>
     <string name="book_share_failed">تعذّرت مشاركة هذا الملف</string>
+    <string name="external_open_failed">تعذّر فتح هذا الملف</string>
     <string name="book_path_copied">تم نسخ مسار الملف</string>
     <string name="trash_safety_notice">سلة المهملات تخفي الكتب داخل BookEra فقط؛ ولا تحذف ملفاتك من الجهاز أبداً.</string>
 

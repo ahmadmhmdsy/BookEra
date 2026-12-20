@@ -79,6 +79,7 @@
     <string name="book_moved_to_trash_message">Hidden in BookEra. Your original file on storage is untouched.</string>
     <string name="book_restored_message">Restored to library</string>
     <string name="book_share_failed">Unable to share this file</string>
+    <string name="external_open_failed">Couldn\'t open this file</string>
     <string name="book_path_copied">File path copied</string>
     <string name="trash_safety_notice">Trash only hides books in BookEra—files are never deleted from your device.</string>
 

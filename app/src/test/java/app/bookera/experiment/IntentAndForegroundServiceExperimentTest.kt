@@ -106,13 +106,14 @@ class IntentAndForegroundServiceExperimentTest {
             setDataAndType(Uri.fromFile(txtFile), "text/plain")
         }
         val request1 = ExternalBookIntentOpener.extractIncomingBookIntent(viewIntent)!!
-        val hash1 = ExternalBookIntentOpener.resolveAndIndex(
+        val resolved1 = ExternalBookIntentOpener.resolveAndIndex(
             appContext = context,
             request = request1,
             bookDao = database.bookDao()
         ).getOrThrow()
 
-        assertEquals(expectedHash, hash1)
+        assertEquals(expectedHash, resolved1.fileHash)
+        assertTrue(resolved1.durable)
         val rowsAfterFirst = database.bookDao().getByFileHash(expectedHash)
         assertEquals(1, rowsAfterFirst.size)
         assertEquals(BookFormat.TXT, rowsAfterFirst.first().format)
@@ -122,13 +123,14 @@ class IntentAndForegroundServiceExperimentTest {
             putExtra(Intent.EXTRA_STREAM, Uri.fromFile(txtFile))
         }
         val request2 = ExternalBookIntentOpener.extractIncomingBookIntent(sendIntent)!!
-        val hash2 = ExternalBookIntentOpener.resolveAndIndex(
+        val resolved2 = ExternalBookIntentOpener.resolveAndIndex(
             appContext = context,
             request = request2,
             bookDao = database.bookDao()
         ).getOrThrow()
 
-        assertEquals(expectedHash, hash2)
+        assertEquals(expectedHash, resolved2.fileHash)
+        assertTrue(resolved2.durable)
         assertEquals(1, database.bookDao().getByFileHash(expectedHash).size)
     }
 

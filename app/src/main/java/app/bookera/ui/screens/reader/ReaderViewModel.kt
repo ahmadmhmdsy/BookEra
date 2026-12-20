@@ -192,7 +192,8 @@ class ReaderViewModel(
             }
             else -> true
         }
-    }
+    },
+    private val transientBook: LibraryBook? = null
 ) : ViewModel() {
 
     companion object {
@@ -396,8 +397,12 @@ class ReaderViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(contentState = ReaderContentState.Loading) }
 
-            val matchingBooks = libraryRepository.observeBooksByFileHash(fileHash).first()
-            val book = matchingBooks.firstOrNull { it.isAvailable } ?: matchingBooks.firstOrNull()
+            val book = if (transientBook != null) {
+                transientBook
+            } else {
+                val matchingBooks = libraryRepository.observeBooksByFileHash(fileHash).first()
+                matchingBooks.firstOrNull { it.isAvailable } ?: matchingBooks.firstOrNull()
+            }
             if (book == null) {
                 _uiState.update {
                     it.copy(contentState = ReaderContentState.Error(null, ReaderErrorKind.BOOK_NOT_FOUND))
@@ -511,7 +516,9 @@ class ReaderViewModel(
                 }
             }
 
-            libraryRepository.markBookOpened(book.id)
+            if (transientBook == null) {
+                libraryRepository.markBookOpened(book.id)
+            }
 
             if (doc.layoutKind == LayoutKind.REFLOWABLE) {
                 viewModelScope.launch(Dispatchers.IO) {
@@ -573,8 +580,10 @@ class ReaderViewModel(
 
         val errorKind = when (err) {
             is BookFileUnavailableException -> {
-                activeBook?.id?.let { id ->
-                    runCatching { libraryRepository.markBookUnavailable(id) }
+                if (transientBook == null) {
+                    activeBook?.id?.let { id ->
+                        runCatching { libraryRepository.markBookUnavailable(id) }
+                    }
                 }
                 if (wasAlreadyOpen) ReaderErrorKind.FILE_DISAPPEARED else ReaderErrorKind.FILE_UNAVAILABLE
             }
@@ -2671,7 +2680,8 @@ class ReaderViewModel(
         private val annotationRepository: AnnotationRepository,
         private val appContext: Context,
         private val customFontImporter: CustomFontImporter = CustomFontImporter(appContext),
-        private val speechController: SpeechController = DefaultSpeechController(appContext)
+        private val speechController: SpeechController = DefaultSpeechController(appContext),
+        private val transientBook: LibraryBook? = null
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -2688,7 +2698,8 @@ class ReaderViewModel(
                 speechController = speechController,
                 sourceAccessibilityChecker = { source ->
                     BookSourceOpener.isSourceAccessible(appContext, source)
-                }
+                },
+                transientBook = transientBook
             ) as T
         }
     }

@@ -21,6 +21,28 @@ data class IncomingBookIntent(
     val mimeType: String?
 )
 
+/**
+ * Result of resolving an incoming book intent.
+ *
+ * [durable] is true when the book was indexed in the library and its URI can be
+ * reopened later (a local file, or a content URI with a persisted read grant).
+ * When the persistable grant is refused, the book is still opened from the
+ * current one-time grant, but it is not indexed so the library never keeps a
+ * broken entry. [uri] and the book metadata are enough to open it transiently.
+ */
+data class ResolvedExternalBook(
+    val fileHash: String,
+    val uri: String,
+    val displayName: String,
+    val title: String,
+    val author: String? = null,
+    val format: BookFormat,
+    val fileSizeBytes: Long,
+    val lastModifiedMs: Long,
+    val folderPath: String? = null,
+    val durable: Boolean
+)
+
 object ExternalBookIntentOpener {
 
     fun extractIncomingBookIntent(intent: Intent?): IncomingBookIntent? {
@@ -49,15 +71,23 @@ object ExternalBookIntentOpener {
         appContext: Context,
         request: IncomingBookIntent,
         bookDao: BookDao,
-        metadataExtractor: MetadataExtractionCoordinator? = null
-    ): Result<String> = withContext(Dispatchers.IO) {
+        metadataExtractor: MetadataExtractionCoordinator? = null,
+        takePersistablePermission: (Context, Uri) -> Boolean = { context, contentUri ->
+            StorageAccessHelper.takePersistableReadPermission(context.contentResolver, contentUri)
+        }
+    ): Result<ResolvedExternalBook> = withContext(Dispatchers.IO) {
         runCatching {
             val uri = request.uri
             val uriStr = uri.toString()
             val scheme = uri.scheme?.lowercase(Locale.ROOT)
 
-            if (scheme == "content") {
-                StorageAccessHelper.takePersistableReadPermission(appContext.contentResolver, uri)
+            // A file URI stays readable by path. A content URI is durable only
+            // when the provider grants a persistable read permission; otherwise
+            // keep the one-time grant and open the book transiently.
+            val durable = if (scheme == "content") {
+                takePersistablePermission(appContext, uri)
+            } else {
+                true
             }
 
             val displayName: String
@@ -113,65 +143,78 @@ object ExternalBookIntentOpener {
                     ?: error("Unsupported book format for $displayName")
             }
 
-            val existingMatches = bookDao.getByFileHash(fileHash)
             val now = System.currentTimeMillis()
-            val usableExisting = existingMatches.firstOrNull { row ->
-                !row.isInTrash && BookSourceOpener.isSourceAccessible(
-                    appContext,
-                    BookSource(
-                        uri = row.uri,
-                        fileHash = row.fileHash,
-                        format = row.format,
-                        displayName = row.displayName
-                    )
-                )
+            val folderPath = if (scheme == "file") {
+                File(uri.path!!).parentFile?.absolutePath
+            } else {
+                null
             }
 
-            if (usableExisting != null) {
-                bookDao.updateLastOpenedAt(usableExisting.id, now)
-            } else {
-                val reusableRow = existingMatches.firstOrNull()
-                if (reusableRow != null) {
-                    bookDao.update(
-                        reusableRow.copy(
-                            uri = uriStr,
-                            displayName = displayName,
-                            format = resolvedFormat,
-                            fileSizeBytes = fileSizeBytes,
-                            lastModifiedMs = lastModifiedMs,
-                            isAvailable = true,
-                            isInTrash = false,
-                            lastOpenedAt = now,
-                            updatedAt = now
-                        )
-                    )
-                } else {
-                    val folderPath = if (scheme == "file") {
-                        File(uri.path!!).parentFile?.absolutePath
-                    } else {
-                        null
-                    }
-                    bookDao.insert(
-                        BookEntity(
-                            uri = uriStr,
-                            fileHash = fileHash,
-                            displayName = displayName,
-                            title = BookFormatDetector.titleFromDisplayName(displayName),
-                            format = resolvedFormat,
-                            fileSizeBytes = fileSizeBytes,
-                            lastModifiedMs = lastModifiedMs,
-                            folderPath = folderPath,
-                            isAvailable = true,
-                            addedAt = now,
-                            lastOpenedAt = now,
-                            updatedAt = now
+            if (durable) {
+                val existingMatches = bookDao.getByFileHash(fileHash)
+                val usableExisting = existingMatches.firstOrNull { row ->
+                    !row.isInTrash && BookSourceOpener.isSourceAccessible(
+                        appContext,
+                        BookSource(
+                            uri = row.uri,
+                            fileHash = row.fileHash,
+                            format = row.format,
+                            displayName = row.displayName
                         )
                     )
                 }
-                metadataExtractor?.enqueueAfterScan(setOf(uriStr))
+
+                if (usableExisting != null) {
+                    bookDao.updateLastOpenedAt(usableExisting.id, now)
+                } else {
+                    val reusableRow = existingMatches.firstOrNull()
+                    if (reusableRow != null) {
+                        bookDao.update(
+                            reusableRow.copy(
+                                uri = uriStr,
+                                displayName = displayName,
+                                format = resolvedFormat,
+                                fileSizeBytes = fileSizeBytes,
+                                lastModifiedMs = lastModifiedMs,
+                                isAvailable = true,
+                                isInTrash = false,
+                                lastOpenedAt = now,
+                                updatedAt = now
+                            )
+                        )
+                    } else {
+                        bookDao.insert(
+                            BookEntity(
+                                uri = uriStr,
+                                fileHash = fileHash,
+                                displayName = displayName,
+                                title = BookFormatDetector.titleFromDisplayName(displayName),
+                                format = resolvedFormat,
+                                fileSizeBytes = fileSizeBytes,
+                                lastModifiedMs = lastModifiedMs,
+                                folderPath = folderPath,
+                                isAvailable = true,
+                                addedAt = now,
+                                lastOpenedAt = now,
+                                updatedAt = now
+                            )
+                        )
+                    }
+                    metadataExtractor?.enqueueAfterScan(setOf(uriStr))
+                }
             }
 
-            fileHash
+            ResolvedExternalBook(
+                fileHash = fileHash,
+                uri = uriStr,
+                displayName = displayName,
+                title = BookFormatDetector.titleFromDisplayName(displayName),
+                format = resolvedFormat,
+                fileSizeBytes = fileSizeBytes,
+                lastModifiedMs = lastModifiedMs,
+                folderPath = folderPath,
+                durable = durable
+            )
         }
     }
 

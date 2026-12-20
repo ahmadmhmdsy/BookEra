@@ -1,0 +1,206 @@
+package app.bookera.ui
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.test.core.app.ApplicationProvider
+import app.bookera.core.contracts.BookFormat
+import app.bookera.data.scan.FileHasher
+import app.bookera.di.AppContainer
+import app.bookera.domain.model.LibraryBook
+import app.bookera.domain.model.StorageAccessTier
+import java.io.File
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class BookEraAppOpenWithTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private lateinit var context: Context
+    private val containers = mutableListOf<AppContainer>()
+    private val viewModelStores = mutableListOf<ViewModelStore>()
+
+    @Before
+    fun setUp() {
+        context = ApplicationProvider.getApplicationContext()
+    }
+
+    @After
+    fun tearDown() {
+        viewModelStores.forEach { it.clear() }
+        containers.forEach { runCatching { it.database.close() } }
+    }
+
+    private fun newSessionOwner(): ViewModelStoreOwner {
+        val store = ViewModelStore()
+        viewModelStores.add(store)
+        return object : ViewModelStoreOwner {
+            override val viewModelStore: ViewModelStore = store
+        }
+    }
+
+    private fun longBookText(label: String): String = buildString {
+        appendLine("$label chapter one")
+        repeat(100) { idx ->
+            appendLine("$label paragraph $idx with enough narrative text to span several reader pages cleanly.")
+        }
+        appendLine()
+        appendLine("$label chapter two")
+        repeat(100) { idx ->
+            appendLine("$label second section paragraph $idx continues the story across pages.")
+        }
+    }
+
+    private fun waitForReader() {
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodes(hasTestTag("reader_reflow_paged_canvas")).fetchSemanticsNodes().isNotEmpty() &&
+                composeRule.onAllNodes(hasTestTag("reader_unit_counter")).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun `external open from reader stacks a second reader and back returns to the first book`() {
+        val dir = tempFolder.newFolder("stacked")
+        val alphaFile = File(dir, "Alpha Book.txt").apply { writeText(longBookText("Alpha"), Charsets.UTF_8) }
+        val betaFile = File(dir, "Beta Book.txt").apply { writeText(longBookText("Beta"), Charsets.UTF_8) }
+        val betaHash = runBlocking { FileHasher.computeHashFromFile(betaFile) }
+        val container = AppContainer(context).also { containers.add(it) }
+        val owner = newSessionOwner()
+
+        val alphaHash = "hash_alpha_open_with"
+        val alphaId = runBlocking {
+            container.settingsRepository.setStorageAccessTier(StorageAccessTier.ALL_FILES)
+            container.settingsRepository.setActiveReaderFileHash(null)
+            container.libraryRepository.insertBook(
+                LibraryBook(
+                    uri = alphaFile.toURI().toString(),
+                    fileHash = alphaHash,
+                    displayName = "Alpha Book.txt",
+                    title = "Alpha Book",
+                    format = BookFormat.TXT,
+                    fileSizeBytes = alphaFile.length(),
+                    isAvailable = true
+                )
+            )
+        }
+
+        val betaIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(Uri.fromFile(betaFile), "text/plain")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val pendingIntent = mutableStateOf<Intent?>(null)
+
+        composeRule.setContent {
+            CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                BookEraApp(
+                    appContainer = container,
+                    externalIntent = pendingIntent.value,
+                    onExternalIntentConsumed = { pendingIntent.value = null }
+                )
+            }
+        }
+
+        // Open Alpha from the library.
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.waitForIdle()
+            composeRule.onAllNodes(hasTestTag("book_item_$alphaId")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("book_item_$alphaId").performClick()
+        waitForReader()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.waitForIdle()
+            runBlocking { container.settingsRepository.getActiveReaderFileHash() } == alphaHash
+        }
+
+        // Deliver Beta through an external VIEW intent while Alpha is open.
+        composeRule.runOnUiThread { pendingIntent.value = betaIntent }
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            composeRule.waitForIdle()
+            composeRule.onAllNodes(hasText("Beta Book")).fetchSemanticsNodes().isNotEmpty() &&
+                runBlocking { container.settingsRepository.getActiveReaderFileHash() } == betaHash &&
+                runBlocking {
+                    container.libraryRepository.observeBooksByFileHash(betaHash).first().isNotEmpty()
+                }
+        }
+        waitForReader()
+        assertTrue(runBlocking { container.libraryRepository.observeBooksByFileHash(betaHash).first().isNotEmpty() })
+
+        // First Back returns to Alpha and restores its active-reader marker.
+        composeRule.onNodeWithTag("reader_back_button").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.waitForIdle()
+            val active = runBlocking { container.settingsRepository.getActiveReaderFileHash() }
+            active == alphaHash &&
+                composeRule.onAllNodes(hasText("Alpha Book")).fetchSemanticsNodes().isNotEmpty()
+        }
+        waitForReader()
+
+        // Second Back returns to the library and clears the marker.
+        composeRule.onNodeWithTag("reader_back_button").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodes(hasTestTag("book_item_$alphaId")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.waitForIdle()
+            runBlocking { container.settingsRepository.getActiveReaderFileHash() } == null
+        }
+        assertNull(runBlocking { container.settingsRepository.getActiveReaderFileHash() })
+    }
+
+    @Test
+    fun `failed external open shows the app snackbar`() {
+        val invalidFile = File(tempFolder.newFolder("invalid"), "notes.unknown").apply {
+            writeText("This is not a supported book format.", Charsets.UTF_8)
+        }
+        val invalidIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(Uri.fromFile(invalidFile), "application/octet-stream")
+        }
+        val container = AppContainer(context).also { containers.add(it) }
+        val owner = newSessionOwner()
+        composeRule.setContent {
+            CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                BookEraApp(
+                    appContainer = container,
+                    externalIntent = invalidIntent,
+                    onExternalIntentConsumed = {}
+                )
+            }
+        }
+
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodes(hasText("Couldn't open this file")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Couldn't open this file").assertIsDisplayed()
+        assertTrue(runBlocking { container.libraryRepository.observeAllBooks().first().isEmpty() })
+    }
+}

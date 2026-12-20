@@ -477,6 +477,7 @@ EPUB already opens through BookEra's own parser (`EpubXhtmlParser` → BookModel
 - size: S
 - loop-safe: no
 - done-in: ai-studio (implemented: intent filters + ExternalBookIntentOpener; device checks remain, see T21)
+- progress: 2026-12-20 (dsh): review fixes implemented — a refused persistable grant opens the book transiently without indexing a broken row; pending intent survives rotation/recreation; failed Open With shows a snackbar; leaving a stacked reader keeps the remaining reader's active hash; verify PASS (docs/evidence/T15/verify-20261220-151521.txt — 106 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings). Device checks pending: no emulator connected.
 
 ### Goal
 Files shared or opened from other apps (Telegram, WhatsApp, Files, email) open in BookEra.
@@ -486,8 +487,12 @@ Files shared or opened from other apps (Telegram, WhatsApp, Files, email) open i
 - Hash the incoming file, add it to the library (or match an existing hash), open it in the reader.
 
 ### Acceptance
-- [device] `adb shell am start -a android.intent.action.VIEW -d <content-uri> -t application/pdf` opens the reader
+- [auto] verify passes (PASS 2026-12-20: docs/evidence/T15/verify-20261220-151521.txt — 106 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings)
+- [device] Open an FB2 from Files, rotate before it loads, and it still opens (OPEN: no emulator connected at commit time)
+- [device] Opening an invalid file shows the snackbar (OPEN: no emulator connected at commit time)
+- [device] `adb shell am start -a android.intent.action.VIEW -d <content-uri> -t application/pdf` opens the reader (OPEN: optional item, no emulator connected)
 - [device] Opening from the Files app offers BookEra (PASS 2026-12-19 T21b: docs/evidence/T21b/open-with-chooser.png, open-with-reader.png)
+- [device] A reader stacked over another reader: back returns to the first reader and keeps its active hash (OPEN: covered by Robolectric test, device check pending)
 
 ## T16 — Multi-document ReaderActivity
 - status: todo
