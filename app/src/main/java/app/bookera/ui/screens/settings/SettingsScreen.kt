@@ -92,7 +92,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.bookera.data.scan.StorageAccessHelper
-import app.bookera.data.speech.DebugMediaPlaybackService
+import app.bookera.debug.startDebugPlaybackService
 import app.bookera.domain.model.AppLanguage
 import app.bookera.domain.model.ShellThemePreset
 import app.bookera.domain.model.StorageAccessTier
@@ -169,12 +169,10 @@ fun SettingsScreen(
 
     val fgsStartedMessage = stringResource(R.string.developer_media_fgs_started)
     val startMediaFgsNow: () -> Unit = {
-        ContextCompat.startForegroundService(
-            context,
-            DebugMediaPlaybackService.startIntent(context)
-        )
-        coroutineScope.launch {
-            snackbarHostState.showSnackbar(fgsStartedMessage)
+        if (startDebugPlaybackService(context)) {
+            coroutineScope.launch {
+                snackbarHostState.showSnackbar(fgsStartedMessage)
+            }
         }
     }
     val notificationPermissionLauncher = rememberLauncherForActivityResult(

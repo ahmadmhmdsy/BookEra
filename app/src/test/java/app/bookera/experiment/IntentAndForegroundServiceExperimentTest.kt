@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
@@ -15,6 +16,7 @@ import app.bookera.data.local.BookEraDatabase
 import app.bookera.data.scan.ExternalBookIntentOpener
 import app.bookera.data.scan.FileHasher
 import app.bookera.data.speech.DebugMediaPlaybackService
+import app.bookera.debug.startDebugPlaybackService
 import app.bookera.MainActivity
 import java.io.File
 import kotlinx.coroutines.test.runTest
@@ -128,6 +130,24 @@ class IntentAndForegroundServiceExperimentTest {
 
         assertEquals(expectedHash, hash2)
         assertEquals(1, database.bookDao().getByFileHash(expectedHash).size)
+    }
+
+    @Test
+    fun `debug bridge requests the media playback foreground service`() {
+        var startedIntent: Intent? = null
+        val recordingContext = object : ContextWrapper(context) {
+            override fun startForegroundService(service: Intent?): ComponentName? {
+                startedIntent = service
+                return service?.component
+            }
+        }
+
+        assertTrue(startDebugPlaybackService(recordingContext))
+        assertEquals(
+            DebugMediaPlaybackService::class.java.name,
+            startedIntent?.component?.className
+        )
+        assertEquals(null, startedIntent?.action)
     }
 
     @Test

@@ -58,12 +58,6 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <service
-            android:name="app.bookera.data.speech.DebugMediaPlaybackService"
-            android:enabled="@bool/debug_tools_enabled"
-            android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />
-
         <activity
             android:name=".MainActivity"
             android:exported="true"

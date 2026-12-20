@@ -1,0 +1,22 @@
+T21a requirement 4 - debug playback service excluded from release
+Date: 2026-12-20 (dsh)
+
+Command: .\gradlew.bat :app:assembleRelease --console=plain
+Result: assembleRelease exit=0, app/build/outputs/apk/release/app-release-unsigned.apk produced
+
+Release merged manifest: app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml
+DebugMediaPlaybackService: NOT FOUND (expected)
+
+Debug merged manifest: app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml
+android:name="app.bookera.data.speech.DebugMediaPlaybackService"
+
+Release compiled classes (built_in_kotlinc/release):
+app\build\intermediates\built_in_kotlinc\release\compileReleaseKotlin\classes\app\bookera\debug\DebugActionsKt.class
+
+Debug compiled classes (built_in_kotlinc/debug):
+app\build\intermediates\built_in_kotlinc\debug\compileDebugKotlin\classes\app\bookera\data\speech\DebugMediaPlaybackService.class
+app\build\intermediates\built_in_kotlinc\debug\compileDebugKotlin\classes\app\bookera\data\speech\DebugMediaPlaybackService$Companion.class
+app\build\intermediates\built_in_kotlinc\debug\compileDebugKotlin\classes\app\bookera\debug\DebugActionsKt.class
+
+Debug bridge unit test: IntentAndForegroundServiceExperimentTest > debug bridge requests the media playback foreground service PASS
+Full verify: docs/evidence/T21a/verify-20261220-134358.txt (VERIFY: PASSED)

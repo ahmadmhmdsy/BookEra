@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Probe service from the AI Studio phase: off in release, on in debug (src/debug). -->
-    <bool name="debug_tools_enabled">false</bool>
-</resources>

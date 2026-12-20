@@ -366,7 +366,7 @@ Implement SpeechController with android.speech.tts.TextToSpeech, used while the 
 - fit: ai-studio=no (local build); dsh=yes
 - size: M
 - split: T21a build + identity clean-up; T21b device verification of open items
-- progress: T21a done 2026-12-19 (claude-code): verify passes, launch + Arabic RTL on Small_Phone, no FATAL (docs/evidence/T21a/); T21b device checks 2026-12-19 (claude-code): corrupted EPUB, backup round trip, open-with FB2, StrictMode all PASS (docs/evidence/T21b/); fixed main-thread scan + Coil cover key; waiting on [human] كتب search and missing-Arabic-voice sheet (T10, T11), and T15 am-start content URI (optional)
+- progress: T21a in progress 2026-12-20 (dsh): r4 moved DebugMediaPlaybackService into src/debug + debug manifest and added a no-op release bridge; assembleRelease passes and release manifest/classes contain no debug service (docs/evidence/T21a/release-manifest-check.txt). T12 reopened 2026-12-20 (dsh): GPLv3 LICENSE + asset, truthful About, license/library tests pass; device About screenshot pending. T21b device checks 2026-12-19 (claude-code): corrupted EPUB, backup round trip, open-with FB2, StrictMode all PASS (docs/evidence/T21b/); fixed main-thread scan + Coil cover key; waiting on device checks (T12 About, T21a developer FGS action) and [human] كتب search and missing-Arabic-voice sheet (T10, T11), and T15 device checks
 - loop-safe: no
 - done-in:
 
