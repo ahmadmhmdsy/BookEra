@@ -681,3 +681,28 @@ A compressed archive or crafted backup cannot exhaust memory, and an import that
 - [auto] verify passes (PASS 2026-12-20: docs/evidence/T25/verify-20261220-142027.txt — 100 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 90 warnings)
 - [device] Backup round trip still passes; repeat the T21b steps (OPEN: no device connected at commit time)
 - [device] A corrupted EPUB still shows the error screen (OPEN: no device connected at commit time)
+
+## T27 — First-contact chrome at 360dp
+- status: doing
+- milestone: v1.0
+- depends: T21a, T21b
+- fit: ai-studio=no (local); dsh=yes
+- size: M
+- loop-safe: no
+- done-in:
+- progress: 2026-12-20 (dsh): compact library title shortened to "All books"/"كل الكتب"; compact reader top bar wraps the book title over two lines, uses a solid scrim, and moves TOC/read aloud/search/bookmarks/settings into the overflow menu (five icons stay at >=480dp); selection toolbar sits below the top bar and keeps Note visible while swatches scroll. verify PASS (docs/evidence/T27/verify-20261220-155546.txt — 115 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings). Device screenshots/UI dumps and human review pending: no emulator connected.
+
+### Goal
+At a 360dp phone width, the library title, reader title and selection toolbar are readable and reachable without clipping or overlap.
+
+### Requirements
+- Library: shorter section title ("All books"/"كل الكتب") and secondary actions (sort, view, refresh) in an overflow menu below 480dp; keep the icon row on wide screens.
+- Reader: compact top bar wraps the book title over two lines, drops the unit subtitle (shown in the bottom bar), and moves TOC, read aloud, search, bookmarks and settings into the overflow menu.
+- Reader top bar is a solid scrim instead of 96% alpha over the page text.
+- Selection toolbar is positioned below the measured top bar (or below the status bar when the bars are hidden); swatches scroll so Note and the other actions stay unclipped.
+- Strings in both languages; start/end only.
+
+### Acceptance
+- [auto] verify passes (PASS 2026-12-20: docs/evidence/T27/verify-20261220-155546.txt — 115 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings)
+- [device] EN + AR screenshots and UI dumps at 360dp in docs/evidence/T27/ (OPEN: no emulator connected at commit time)
+- [human] Review the 360dp screenshots and UI dumps (OPEN: user review after device capture)

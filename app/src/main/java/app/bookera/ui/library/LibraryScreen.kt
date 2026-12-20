@@ -7,6 +7,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -37,6 +38,7 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -127,6 +129,7 @@ fun LibraryScreen(
     val pagedAnnotations: LazyPagingItems<BookAnnotation> = viewModel.pagedAnnotations.collectAsLazyPagingItems()
 
     var sortMenuExpanded by remember { mutableStateOf(false) }
+    var overflowMenuExpanded by remember { mutableStateOf(false) }
     var activeMenuBook by remember { mutableStateOf<LibraryBook?>(null) }
     var collectionsDialogBook by remember { mutableStateOf<LibraryBook?>(null) }
     var locationDialogBook by remember { mutableStateOf<LibraryBook?>(null) }
@@ -299,200 +302,319 @@ fun LibraryScreen(
         },
         topBar = {
             Column {
-                TopAppBar(
-                    title = {
-                        if (uiState.isSearchActive) {
-                            TextField(
-                                value = uiState.searchQuery,
-                                onValueChange = viewModel::setSearchQuery,
-                                placeholder = {
-                                    Text(
-                                        text = stringResource(R.string.library_search_hint),
-                                        color = tokens.onTopBarContainer.copy(alpha = 0.7f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                                keyboardActions = KeyboardActions(
-                                    onSearch = { focusManager.clearFocus() }
-                                ),
-                                colors = TextFieldDefaults.colors(
-                                    focusedContainerColor = Color.Transparent,
-                                    unfocusedContainerColor = Color.Transparent,
-                                    focusedTextColor = tokens.onTopBarContainer,
-                                    unfocusedTextColor = tokens.onTopBarContainer,
-                                    cursorColor = tokens.onTopBarContainer,
-                                    focusedIndicatorColor = Color.Transparent,
-                                    unfocusedIndicatorColor = Color.Transparent
-                                ),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("library_search_input")
-                            )
-                        } else {
-                            Text(
-                                text = resolveScreenTitle(uiState.activeSection, uiState.drillDown),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = tokens.onTopBarContainer,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    },
-                    navigationIcon = {
-                        when {
-                            uiState.isSearchActive -> {
-                                IconButton(
-                                    onClick = { viewModel.setSearchActive(false) },
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val compactActions = maxWidth < 480.dp
+                    TopAppBar(
+                        modifier = Modifier.testTag("library_top_bar"),
+                        title = {
+                            if (uiState.isSearchActive) {
+                                TextField(
+                                    value = uiState.searchQuery,
+                                    onValueChange = viewModel::setSearchQuery,
+                                    placeholder = {
+                                        Text(
+                                            text = stringResource(R.string.library_search_hint),
+                                            color = tokens.onTopBarContainer.copy(alpha = 0.7f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                    keyboardActions = KeyboardActions(
+                                        onSearch = { focusManager.clearFocus() }
+                                    ),
+                                    colors = TextFieldDefaults.colors(
+                                        focusedContainerColor = Color.Transparent,
+                                        unfocusedContainerColor = Color.Transparent,
+                                        focusedTextColor = tokens.onTopBarContainer,
+                                        unfocusedTextColor = tokens.onTopBarContainer,
+                                        cursorColor = tokens.onTopBarContainer,
+                                        focusedIndicatorColor = Color.Transparent,
+                                        unfocusedIndicatorColor = Color.Transparent
+                                    ),
                                     modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .testTag("library_search_close")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = stringResource(R.string.reader_close_search),
-                                        tint = tokens.onTopBarContainer
-                                    )
-                                }
-                            }
-                            uiState.drillDown != LibraryDrillDown.None -> {
-                                IconButton(
-                                    onClick = { viewModel.navigateBackFromDrillDown() },
+                                        .fillMaxWidth()
+                                        .testTag("library_search_input")
+                                )
+                            } else {
+                                Text(
+                                    text = resolveScreenTitle(uiState.activeSection, uiState.drillDown),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = tokens.onTopBarContainer,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .testTag("library_drill_back_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                        contentDescription = stringResource(R.string.nav_back),
-                                        tint = tokens.onTopBarContainer
-                                    )
-                                }
-                            }
-                            !isExpandedNavigation -> {
-                                IconButton(
-                                    onClick = onOpenDrawer,
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .testTag("open_drawer_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Menu,
-                                        contentDescription = stringResource(R.string.nav_open_drawer),
-                                        tint = tokens.onTopBarContainer
-                                    )
-                                }
-                            }
-                        }
-                    },
-                    actions = {
-                        if (uiState.isSearchActive) {
-                            if (uiState.searchQuery.isNotEmpty()) {
-                                IconButton(
-                                    onClick = { viewModel.setSearchQuery("") },
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .testTag("library_search_clear")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Close,
-                                        contentDescription = stringResource(R.string.library_search_clear),
-                                        tint = tokens.onTopBarContainer
-                                    )
-                                }
-                            }
-                        } else {
-                            IconButton(
-                                onClick = { viewModel.setSearchActive(true) },
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("library_search_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Search,
-                                    contentDescription = stringResource(R.string.library_search),
-                                    tint = tokens.onTopBarContainer
+                                        .fillMaxWidth()
+                                        .testTag("library_top_bar_title")
                                 )
                             }
-
-                            if (uiState.isShowingBookList) {
-                                Box {
+                        },
+                        navigationIcon = {
+                            when {
+                                uiState.isSearchActive -> {
                                     IconButton(
-                                        onClick = { sortMenuExpanded = true },
+                                        onClick = { viewModel.setSearchActive(false) },
                                         modifier = Modifier
                                             .minimumInteractiveComponentSize()
-                                            .testTag("library_sort_button")
+                                            .testTag("library_search_close")
                                     ) {
                                         Icon(
-                                            imageVector = Icons.AutoMirrored.Outlined.Sort,
-                                            contentDescription = stringResource(R.string.library_sort),
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                            contentDescription = stringResource(R.string.reader_close_search),
                                             tint = tokens.onTopBarContainer
                                         )
                                     }
-
-                                    SortDropdownMenu(
-                                        expanded = sortMenuExpanded,
-                                        currentOption = uiState.sortOption,
-                                        ascending = uiState.sortAscending,
-                                        onSelectOption = { option ->
-                                            viewModel.selectSortOption(option)
-                                            sortMenuExpanded = false
-                                        },
-                                        onDismiss = { sortMenuExpanded = false }
+                                }
+                                uiState.drillDown != LibraryDrillDown.None -> {
+                                    IconButton(
+                                        onClick = { viewModel.navigateBackFromDrillDown() },
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("library_drill_back_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                            contentDescription = stringResource(R.string.nav_back),
+                                            tint = tokens.onTopBarContainer
+                                        )
+                                    }
+                                }
+                                !isExpandedNavigation -> {
+                                    IconButton(
+                                        onClick = onOpenDrawer,
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("open_drawer_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Menu,
+                                            contentDescription = stringResource(R.string.nav_open_drawer),
+                                            tint = tokens.onTopBarContainer
+                                        )
+                                    }
+                                }
+                            }
+                        },
+                        actions = {
+                            if (uiState.isSearchActive) {
+                                if (uiState.searchQuery.isNotEmpty()) {
+                                    IconButton(
+                                        onClick = { viewModel.setSearchQuery("") },
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("library_search_clear")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Close,
+                                            contentDescription = stringResource(R.string.library_search_clear),
+                                            tint = tokens.onTopBarContainer
+                                        )
+                                    }
+                                }
+                            } else {
+                                IconButton(
+                                    onClick = { viewModel.setSearchActive(true) },
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("library_search_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Search,
+                                        contentDescription = stringResource(R.string.library_search),
+                                        tint = tokens.onTopBarContainer
                                     )
                                 }
 
-                                IconButton(
-                                    onClick = { viewModel.toggleViewMode() },
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .testTag("library_view_toggle_button")
-                                ) {
-                                    Icon(
-                                        imageVector = if (uiState.viewMode == LibraryViewMode.LIST) {
-                                            Icons.Outlined.GridView
-                                        } else {
-                                            Icons.AutoMirrored.Outlined.ViewList
-                                        },
-                                        contentDescription = stringResource(
-                                            if (uiState.viewMode == LibraryViewMode.LIST) {
-                                                R.string.library_view_grid
-                                            } else {
-                                                R.string.library_view_list
+                                if (compactActions) {
+                                    if (uiState.isShowingBookList) {
+                                        Box {
+                                            IconButton(
+                                                onClick = { overflowMenuExpanded = true },
+                                                modifier = Modifier
+                                                    .minimumInteractiveComponentSize()
+                                                    .testTag("library_overflow_button")
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.MoreVert,
+                                                    contentDescription = stringResource(R.string.library_more_actions),
+                                                    tint = tokens.onTopBarContainer
+                                                )
                                             }
-                                        ),
-                                        tint = tokens.onTopBarContainer
-                                    )
-                                }
-                            }
 
-                            if (uiState.activeSection == LibrarySection.ALL_BOOKS &&
-                                uiState.drillDown == LibraryDrillDown.None
-                            ) {
-                                IconButton(
-                                    onClick = { viewModel.refreshLibrary() },
-                                    enabled = !uiState.scanState.isScanning,
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .testTag("library_refresh_button")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Refresh,
-                                        contentDescription = stringResource(R.string.library_refresh),
-                                        tint = tokens.onTopBarContainer
-                                    )
+                                            DropdownMenu(
+                                                expanded = overflowMenuExpanded,
+                                                onDismissRequest = { overflowMenuExpanded = false },
+                                                containerColor = tokens.surface
+                                            ) {
+                                                DropdownMenuItem(
+                                                    text = {
+                                                        Text(
+                                                            text = stringResource(R.string.library_sort),
+                                                            color = tokens.onSurface
+                                                        )
+                                                    },
+                                                    leadingIcon = {
+                                                        Icon(
+                                                            imageVector = Icons.AutoMirrored.Outlined.Sort,
+                                                            contentDescription = null,
+                                                            tint = tokens.onSurfaceVariant
+                                                        )
+                                                    },
+                                                    onClick = {
+                                                        overflowMenuExpanded = false
+                                                        sortMenuExpanded = true
+                                                    },
+                                                    modifier = Modifier.testTag("library_sort_button")
+                                                )
+                                                DropdownMenuItem(
+                                                    text = {
+                                                        Text(
+                                                            text = stringResource(
+                                                                if (uiState.viewMode == LibraryViewMode.LIST) {
+                                                                    R.string.library_view_grid
+                                                                } else {
+                                                                    R.string.library_view_list
+                                                                }
+                                                            ),
+                                                            color = tokens.onSurface
+                                                        )
+                                                    },
+                                                    leadingIcon = {
+                                                        Icon(
+                                                            imageVector = if (uiState.viewMode == LibraryViewMode.LIST) {
+                                                                Icons.Outlined.GridView
+                                                            } else {
+                                                                Icons.AutoMirrored.Outlined.ViewList
+                                                            },
+                                                            contentDescription = null,
+                                                            tint = tokens.onSurfaceVariant
+                                                        )
+                                                    },
+                                                    onClick = {
+                                                        overflowMenuExpanded = false
+                                                        viewModel.toggleViewMode()
+                                                    },
+                                                    modifier = Modifier.testTag("library_view_toggle_button")
+                                                )
+                                                if (uiState.activeSection == LibrarySection.ALL_BOOKS &&
+                                                    uiState.drillDown == LibraryDrillDown.None
+                                                ) {
+                                                    DropdownMenuItem(
+                                                        text = {
+                                                            Text(
+                                                                text = stringResource(R.string.library_refresh),
+                                                                color = tokens.onSurface
+                                                            )
+                                                        },
+                                                        leadingIcon = {
+                                                            Icon(
+                                                                imageVector = Icons.Outlined.Refresh,
+                                                                contentDescription = null,
+                                                                tint = tokens.onSurfaceVariant
+                                                            )
+                                                        },
+                                                        onClick = {
+                                                            overflowMenuExpanded = false
+                                                            viewModel.refreshLibrary()
+                                                        },
+                                                        enabled = !uiState.scanState.isScanning,
+                                                        modifier = Modifier.testTag("library_refresh_button")
+                                                    )
+                                                }
+                                            }
+
+                                            SortDropdownMenu(
+                                                expanded = sortMenuExpanded,
+                                                currentOption = uiState.sortOption,
+                                                ascending = uiState.sortAscending,
+                                                onSelectOption = { option ->
+                                                    viewModel.selectSortOption(option)
+                                                    sortMenuExpanded = false
+                                                },
+                                                onDismiss = { sortMenuExpanded = false }
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    if (uiState.isShowingBookList) {
+                                        Box {
+                                            IconButton(
+                                                onClick = { sortMenuExpanded = true },
+                                                modifier = Modifier
+                                                    .minimumInteractiveComponentSize()
+                                                    .testTag("library_sort_button")
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.AutoMirrored.Outlined.Sort,
+                                                    contentDescription = stringResource(R.string.library_sort),
+                                                    tint = tokens.onTopBarContainer
+                                                )
+                                            }
+
+                                            SortDropdownMenu(
+                                                expanded = sortMenuExpanded,
+                                                currentOption = uiState.sortOption,
+                                                ascending = uiState.sortAscending,
+                                                onSelectOption = { option ->
+                                                    viewModel.selectSortOption(option)
+                                                    sortMenuExpanded = false
+                                                },
+                                                onDismiss = { sortMenuExpanded = false }
+                                            )
+                                        }
+
+                                        IconButton(
+                                            onClick = { viewModel.toggleViewMode() },
+                                            modifier = Modifier
+                                                .minimumInteractiveComponentSize()
+                                                .testTag("library_view_toggle_button")
+                                        ) {
+                                            Icon(
+                                                imageVector = if (uiState.viewMode == LibraryViewMode.LIST) {
+                                                    Icons.Outlined.GridView
+                                                } else {
+                                                    Icons.AutoMirrored.Outlined.ViewList
+                                                },
+                                                contentDescription = stringResource(
+                                                    if (uiState.viewMode == LibraryViewMode.LIST) {
+                                                        R.string.library_view_grid
+                                                    } else {
+                                                        R.string.library_view_list
+                                                    }
+                                                ),
+                                                tint = tokens.onTopBarContainer
+                                            )
+                                        }
+                                    }
+
+                                    if (uiState.activeSection == LibrarySection.ALL_BOOKS &&
+                                        uiState.drillDown == LibraryDrillDown.None
+                                    ) {
+                                        IconButton(
+                                            onClick = { viewModel.refreshLibrary() },
+                                            enabled = !uiState.scanState.isScanning,
+                                            modifier = Modifier
+                                                .minimumInteractiveComponentSize()
+                                                .testTag("library_refresh_button")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Refresh,
+                                                contentDescription = stringResource(R.string.library_refresh),
+                                                tint = tokens.onTopBarContainer
+                                            )
+                                        }
+                                    }
                                 }
                             }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = tokens.topBarContainer,
-                        titleContentColor = tokens.onTopBarContainer,
-                        navigationIconContentColor = tokens.onTopBarContainer
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = tokens.topBarContainer,
+                            titleContentColor = tokens.onTopBarContainer,
+                            navigationIconContentColor = tokens.onTopBarContainer
+                        )
                     )
-                )
+                }
 
                 AnimatedVisibility(visible = uiState.scanState.isScanning) {
                     val scan = uiState.scanState

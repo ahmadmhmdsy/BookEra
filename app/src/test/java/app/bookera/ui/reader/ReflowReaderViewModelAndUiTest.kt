@@ -3,9 +3,12 @@ package app.bookera.ui.reader
 import android.content.Context
 import android.graphics.Typeface
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -19,6 +22,7 @@ import app.bookera.domain.model.LibraryBook
 import app.bookera.domain.model.PageTurnDirection
 import app.bookera.engines.text.TxtDocumentEngine
 import app.bookera.reader.reflow.ReflowPaginator
+import app.bookera.testsupport.textLayoutResult
 import app.bookera.ui.screens.reader.ReaderContentState
 import app.bookera.ui.screens.reader.ReaderScreen
 import app.bookera.ui.screens.reader.ReaderViewModel
@@ -46,6 +50,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -275,14 +280,20 @@ class ReflowReaderViewModelAndUiTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("reader_back_button").assertIsDisplayed()
-        composeRule.onNodeWithTag("reader_toc_button").assertIsDisplayed()
-        composeRule.onNodeWithTag("reader_search_button").assertIsDisplayed()
-        composeRule.onNodeWithTag("reader_bookmarks_button").assertIsDisplayed()
-        composeRule.onNodeWithTag("reader_settings_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_overflow_button").assertIsDisplayed()
         composeRule.onNodeWithTag("reader_bottom_bar").assertIsDisplayed()
         composeRule.onNodeWithTag("reader_progress_slider").assertIsDisplayed()
         composeRule.onNodeWithTag("reader_total_percent").assertIsDisplayed()
         composeRule.onNodeWithTag("reader_chapter_title").assertIsDisplayed()
+
+        // Compact top bar keeps reader actions in the overflow menu.
+        composeRule.onNodeWithTag("reader_overflow_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_toc_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_read_aloud_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_search_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_bookmarks_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_settings_button").assertIsDisplayed()
     }
 
     @Test
@@ -453,5 +464,117 @@ class ReflowReaderViewModelAndUiTest {
         viewModelStore.clear()
         advanceUntilIdle()
         Thread.sleep(100)
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h800dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `compact reader top bar fits the title over two lines and moves actions into overflow at 360dp`() = runTest(testDispatcher) {
+        val body = (1..12).joinToString("\n\n") { idx ->
+            "Paragraph $idx: Calm serif typography on warm paper surfaces makes extended reading comfortable."
+        }
+        val longTitle = "compact_reader_book_with_a_title_that_needs_two_lines"
+        val book = seedTxtBook("$longTitle.txt", "Chapter 1: Opening\n\n$body", language = "en")
+        val registry = DefaultEngineRegistry(listOf(TxtDocumentEngine(context)))
+        val vm = createVm("vm_compact_bar", book.fileHash, registry)
+        vm.updateViewport(720, 960, 2f, 2f)
+        awaitReady(vm)
+
+        composeRule.setContent {
+            BookEraTheme {
+                ReaderScreen(viewModel = vm, onNavigateBack = {})
+            }
+        }
+        composeRule.waitUntil(5_000L) { vm.uiState.value.contentState is ReaderContentState.Ready }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("reader_top_bar").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_back_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_top_bar_title")
+            .assertIsDisplayed()
+            .assertTextEquals(longTitle)
+        val titleLayout = composeRule.onNodeWithTag("reader_top_bar_title").textLayoutResult()
+        assertFalse("reader title should not be clipped at 360dp", titleLayout.hasVisualOverflow)
+        assertTrue("compact reader title should wrap to two lines", titleLayout.lineCount >= 2)
+        composeRule.onNodeWithTag("reader_settings_button").assertDoesNotExist()
+
+        composeRule.onNodeWithTag("reader_overflow_button").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_toc_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_read_aloud_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_search_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_bookmarks_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_settings_button").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w600dp-h900dp")
+    fun `wide reader top bar keeps all five actions visible without overflow`() = runTest(testDispatcher) {
+        val body = (1..12).joinToString("\n\n") { idx ->
+            "Paragraph $idx: Calm serif typography on warm paper surfaces makes extended reading comfortable."
+        }
+        val book = seedTxtBook("wide_book.txt", "Chapter 1: Opening\n\n$body", language = "en")
+        val registry = DefaultEngineRegistry(listOf(TxtDocumentEngine(context)))
+        val vm = createVm("vm_wide_bar", book.fileHash, registry)
+        vm.updateViewport(1200, 1800, 2f, 2f)
+        awaitReady(vm)
+
+        composeRule.setContent {
+            BookEraTheme {
+                ReaderScreen(viewModel = vm, onNavigateBack = {})
+            }
+        }
+        composeRule.waitUntil(5_000L) { vm.uiState.value.contentState is ReaderContentState.Ready }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("reader_back_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_toc_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_read_aloud_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_search_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_bookmarks_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_settings_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_overflow_button").assertDoesNotExist()
+        composeRule.onNodeWithTag("reader_top_bar_subtitle").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h800dp")
+    fun `selection toolbar sits below the compact top bar and keeps Note unclipped at 360dp`() = runTest(testDispatcher) {
+        val body = (1..12).joinToString("\n\n") { idx ->
+            "Paragraph $idx: Calm serif typography on warm paper surfaces makes extended reading comfortable."
+        }
+        val book = seedTxtBook("selection_chrome.txt", "Chapter 1: Opening\n\n$body", language = "en")
+        val registry = DefaultEngineRegistry(listOf(TxtDocumentEngine(context)))
+        val vm = createVm("vm_selection_chrome", book.fileHash, registry)
+        vm.updateViewport(720, 960, 2f, 2f)
+        val ready = awaitReady(vm)
+
+        composeRule.setContent {
+            BookEraTheme {
+                ReaderScreen(viewModel = vm, onNavigateBack = {})
+            }
+        }
+        composeRule.waitUntil(5_000L) { vm.uiState.value.contentState is ReaderContentState.Ready }
+        composeRule.waitForIdle()
+
+        val targetOffset = (ready.paginatedUnit?.pages?.firstOrNull()?.startCharOffset ?: 0) + 5
+        vm.onLongPressAtCharOffset(targetOffset)
+        composeRule.waitForIdle()
+        testDispatcher.scheduler.runCurrent()
+        composeRule.waitUntil(5_000L) {
+            composeRule.onAllNodes(hasTestTag("reader_selection_toolbar")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("reader_selection_toolbar").assertIsDisplayed()
+        val topBarBottom = composeRule.onNodeWithTag("reader_top_bar").fetchSemanticsNode().boundsInRoot.bottom
+        val toolbarBounds = composeRule.onNodeWithTag("reader_selection_toolbar").fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "selection toolbar should sit below the reader top bar (barBottom=$topBarBottom, toolbarTop=${toolbarBounds.top})",
+            toolbarBounds.top >= topBarBottom
+        )
+        composeRule.onNodeWithTag("selection_action_note").assertIsDisplayed()
+        val noteLayout = composeRule.onNodeWithText("Note", useUnmergedTree = true).textLayoutResult()
+        assertFalse("Note action label should not be ellipsized at 360dp", noteLayout.isLineEllipsized(0))
     }
 }

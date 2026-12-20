@@ -304,6 +304,8 @@ class ReflowAnnotationsAndSearchTest {
             }
         }
         composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_overflow_button").performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("reader_toc_button").performClick()
         composeRule.waitUntil(5_000L) {
             composeRule.onAllNodes(androidx.compose.ui.test.hasTestTag("contents_tab_quotes"))

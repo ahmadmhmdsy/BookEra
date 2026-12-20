@@ -652,6 +652,8 @@ class SpeechControllerAndReaderTtsTest {
 
         // Missing voice shows TtsVoiceMissingSheet with install button
         fakeTts.availableLanguages["en"] = TextToSpeech.LANG_MISSING_DATA
+        composeRule.onNodeWithTag("reader_overflow_button").performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("reader_read_aloud_button").performClick()
         advanceUntilIdle()
         composeRule.waitForIdle()
@@ -664,6 +666,8 @@ class SpeechControllerAndReaderTtsTest {
         // A language whose only voices require the network is treated as voice unavailable
         fakeTts.availableLanguages["en"] = TextToSpeech.LANG_AVAILABLE
         fakeTts.voiceSelectionSucceeds = false
+        composeRule.onNodeWithTag("reader_overflow_button").performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("reader_read_aloud_button").performClick()
         advanceUntilIdle()
         composeRule.waitForIdle()

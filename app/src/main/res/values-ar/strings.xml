@@ -12,7 +12,7 @@
 
     <!-- Library Sections & Navigation -->
     <string name="section_reading_now">أقرأ الآن</string>
-    <string name="section_books_documents">الكتب والمستندات</string>
+    <string name="section_books_documents">كل الكتب</string>
     <string name="section_favorites">المفضلة</string>
     <string name="section_to_read">للقراءة لاحقاً</string>
     <string name="section_have_read">تمت قراءتها</string>
@@ -21,7 +21,7 @@
     <string name="section_series">السلاسل</string>
     <string name="section_formats">الصيغ</string>
     <string name="section_folders">المجلدات</string>
-    <string name="section_quotes_notes">الاقتباسات والملاحظات</string>
+    <string name="section_quotes_notes">اقتباسات وملاحظات</string>
     <string name="section_trash">سلة المهملات</string>
 
     <!-- Library Screen -->
@@ -31,6 +31,7 @@
     <string name="library_search_hint">ابحث بالعنوان أو المؤلف أو اسم الملف…</string>
     <string name="library_search_clear">مسح البحث</string>
     <string name="library_sort">ترتيب الكتب</string>
+    <string name="library_more_actions">إجراءات إضافية</string>
     <string name="library_view_grid">عرض شبكي</string>
     <string name="library_view_list">عرض قائمة</string>
     <string name="library_show_duplicates">إظهار المكررات</string>
@@ -302,6 +303,7 @@
     <string name="reader_read_aloud_paused">القراءة الصوتية متوقفة مؤقتاً</string>
     <string name="reader_read_aloud_stop">إيقاف</string>
     <string name="reader_read_aloud_start">قراءة صوتية</string>
+    <string name="reader_more_actions">إجراءات القارئ</string>
     <string name="reader_tts_play">تشغيل</string>
     <string name="reader_tts_pause">إيقاف مؤقت</string>
     <string name="reader_tts_previous_sentence">الجملة السابقة</string>

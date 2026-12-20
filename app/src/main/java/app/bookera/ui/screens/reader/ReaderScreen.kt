@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,9 +19,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -39,6 +42,7 @@ import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.BrightnessMedium
 import androidx.compose.material.icons.outlined.Close
@@ -50,6 +54,8 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -73,6 +79,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -80,6 +87,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -93,6 +102,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -125,8 +135,11 @@ fun ReaderScreen(
 
     var contentsSheetInitialTab by remember { mutableStateOf<Int?>(null) }
     var showSettingsSheet by remember { mutableStateOf(false) }
+    var readerMenuExpanded by remember { mutableStateOf(false) }
+    var readerTopBarBottomPx by remember { mutableIntStateOf(0) }
 
     val readyState = uiState.contentState as? ReaderContentState.Ready
+    val statusBarHeightPx = WindowInsets.statusBars.getTop(density)
     val copiedMessage = stringResource(R.string.selection_copied_message)
     val shareTitle = stringResource(R.string.selection_action_share)
     val voiceInstallerUnavailableMsg = stringResource(R.string.tts_missing_voice_unavailable)
@@ -509,6 +522,344 @@ fun ReaderScreen(
             }
         }
 
+        // Top bar overlay (Back, TOC, Search, Bookmarks, Settings)
+        AnimatedVisibility(
+            visible = uiState.areBarsVisible || uiState.isSearchVisible || readyState == null,
+            enter = slideInVertically { -it } + fadeIn(),
+            exit = slideOutVertically { -it } + fadeOut(),
+            modifier = Modifier.align(Alignment.TopCenter)
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val compactBar = maxWidth < 480.dp
+                    TopAppBar(
+                        modifier = Modifier
+                            .testTag("reader_top_bar")
+                            .onGloballyPositioned { coordinates ->
+                                readerTopBarBottomPx = coordinates.boundsInRoot().bottom.roundToInt()
+                            },
+                        title = {
+                            if (compactBar) {
+                                // The unit title already appears in the bottom bar, so the
+                                // compact top bar gives the book title two lines instead.
+                                Text(
+                                    text = uiState.bookTitle.ifBlank { stringResource(R.string.reader_title) },
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = tokens.onTopBarContainer,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.testTag("reader_top_bar_title")
+                                )
+                            } else {
+                                Column {
+                                    Text(
+                                        text = uiState.bookTitle.ifBlank { stringResource(R.string.reader_title) },
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = tokens.onTopBarContainer,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.testTag("reader_top_bar_title")
+                                    )
+                                    val unitTitle = readyState?.unitTitle
+                                    if (!unitTitle.isNullOrBlank()) {
+                                        Text(
+                                            text = unitTitle,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = tokens.onTopBarContainer.copy(alpha = 0.8f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.testTag("reader_top_bar_subtitle")
+                                        )
+                                    }
+                                }
+                            }
+                        },
+                        navigationIcon = {
+                            IconButton(
+                                onClick = {
+                                    if (uiState.canNavigateBackInHistory) {
+                                        viewModel.navigateBackInHistory()
+                                    } else {
+                                        viewModel.onPause()
+                                        onNavigateBack()
+                                    }
+                                },
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("reader_back_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = stringResource(R.string.nav_back),
+                                    tint = tokens.onTopBarContainer
+                                )
+                            }
+                        },
+                        actions = {
+                            if (compactBar) {
+                                if (readyState != null) {
+                                    Box {
+                                        IconButton(
+                                            onClick = { readerMenuExpanded = true },
+                                            modifier = Modifier
+                                                .minimumInteractiveComponentSize()
+                                                .testTag("reader_overflow_button")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.MoreVert,
+                                                contentDescription = stringResource(R.string.reader_more_actions),
+                                                tint = tokens.onTopBarContainer
+                                            )
+                                        }
+
+                                        DropdownMenu(
+                                            expanded = readerMenuExpanded,
+                                            onDismissRequest = { readerMenuExpanded = false },
+                                            containerColor = tokens.surface
+                                        ) {
+                                            DropdownMenuItem(
+                                                text = {
+                                                    Text(
+                                                        text = stringResource(R.string.reader_toc),
+                                                        color = tokens.onSurface
+                                                    )
+                                                },
+                                                leadingIcon = {
+                                                    Icon(
+                                                        imageVector = Icons.AutoMirrored.Outlined.FormatListBulleted,
+                                                        contentDescription = null,
+                                                        tint = tokens.onSurfaceVariant
+                                                    )
+                                                },
+                                                onClick = {
+                                                    readerMenuExpanded = false
+                                                    contentsSheetInitialTab = 0
+                                                },
+                                                modifier = Modifier.testTag("reader_toc_button")
+                                            )
+                                            if (readyState.layoutKind == LayoutKind.REFLOWABLE) {
+                                                val speechActive = uiState.speechSessionState.isActive
+                                                DropdownMenuItem(
+                                                    text = {
+                                                        Text(
+                                                            text = stringResource(R.string.reader_read_aloud_start),
+                                                            color = if (speechActive) tokens.primary else tokens.onSurface
+                                                        )
+                                                    },
+                                                    leadingIcon = {
+                                                        Icon(
+                                                            imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
+                                                            contentDescription = null,
+                                                            tint = if (speechActive) tokens.primary else tokens.onSurfaceVariant
+                                                        )
+                                                    },
+                                                    onClick = {
+                                                        readerMenuExpanded = false
+                                                        if (speechActive) {
+                                                            viewModel.togglePlayPauseReadAloud()
+                                                        } else {
+                                                            viewModel.startReadAloudFromCurrentPage()
+                                                        }
+                                                    },
+                                                    modifier = Modifier.testTag("reader_read_aloud_button")
+                                                )
+                                                DropdownMenuItem(
+                                                    text = {
+                                                        Text(
+                                                            text = stringResource(
+                                                                if (uiState.isSearchVisible) {
+                                                                    R.string.reader_close_search
+                                                                } else {
+                                                                    R.string.reader_search
+                                                                }
+                                                            ),
+                                                            color = tokens.onSurface
+                                                        )
+                                                    },
+                                                    leadingIcon = {
+                                                        Icon(
+                                                            imageVector = if (uiState.isSearchVisible) {
+                                                                Icons.Outlined.Close
+                                                            } else {
+                                                                Icons.Outlined.Search
+                                                            },
+                                                            contentDescription = null,
+                                                            tint = tokens.onSurfaceVariant
+                                                        )
+                                                    },
+                                                    onClick = {
+                                                        readerMenuExpanded = false
+                                                        viewModel.toggleSearch(!uiState.isSearchVisible)
+                                                    },
+                                                    modifier = Modifier.testTag("reader_search_button")
+                                                )
+                                            }
+                                            DropdownMenuItem(
+                                                text = {
+                                                    Text(
+                                                        text = stringResource(R.string.reader_bookmarks),
+                                                        color = tokens.onSurface
+                                                    )
+                                                },
+                                                leadingIcon = {
+                                                    Icon(
+                                                        imageVector = if (uiState.isCurrentPositionBookmarked) {
+                                                            Icons.Filled.Bookmark
+                                                        } else {
+                                                            Icons.Outlined.BookmarkBorder
+                                                        },
+                                                        contentDescription = null,
+                                                        tint = tokens.onSurfaceVariant
+                                                    )
+                                                },
+                                                onClick = {
+                                                    readerMenuExpanded = false
+                                                    contentsSheetInitialTab = 1
+                                                },
+                                                modifier = Modifier.testTag("reader_bookmarks_button")
+                                            )
+                                            DropdownMenuItem(
+                                                text = {
+                                                    Text(
+                                                        text = stringResource(R.string.reader_settings),
+                                                        color = tokens.onSurface
+                                                    )
+                                                },
+                                                leadingIcon = {
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.Tune,
+                                                        contentDescription = null,
+                                                        tint = tokens.onSurfaceVariant
+                                                    )
+                                                },
+                                                onClick = {
+                                                    readerMenuExpanded = false
+                                                    showSettingsSheet = true
+                                                },
+                                                modifier = Modifier.testTag("reader_settings_button")
+                                            )
+                                        }
+                                    }
+                                }
+                            } else {
+                                if (readyState != null) {
+                                    IconButton(
+                                        onClick = { contentsSheetInitialTab = 0 },
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("reader_toc_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Outlined.FormatListBulleted,
+                                            contentDescription = stringResource(R.string.reader_toc),
+                                            tint = tokens.onTopBarContainer
+                                        )
+                                    }
+                                }
+                                if (readyState != null && readyState.layoutKind == LayoutKind.REFLOWABLE) {
+                                    IconButton(
+                                        onClick = {
+                                            if (uiState.speechSessionState.isActive) {
+                                                viewModel.togglePlayPauseReadAloud()
+                                            } else {
+                                                viewModel.startReadAloudFromCurrentPage()
+                                            }
+                                        },
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("reader_read_aloud_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
+                                            contentDescription = stringResource(R.string.reader_read_aloud_start),
+                                            tint = if (uiState.speechSessionState.isActive) {
+                                                tokens.primary
+                                            } else {
+                                                tokens.onTopBarContainer
+                                            }
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { viewModel.toggleSearch(!uiState.isSearchVisible) },
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("reader_search_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = if (uiState.isSearchVisible) {
+                                                Icons.Outlined.Close
+                                            } else {
+                                                Icons.Outlined.Search
+                                            },
+                                            contentDescription = stringResource(
+                                                if (uiState.isSearchVisible) {
+                                                    R.string.reader_close_search
+                                                } else {
+                                                    R.string.reader_search
+                                                }
+                                            ),
+                                            tint = tokens.onTopBarContainer
+                                        )
+                                    }
+                                }
+                                if (readyState != null) {
+                                    IconButton(
+                                        onClick = { contentsSheetInitialTab = 1 },
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("reader_bookmarks_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = if (uiState.isCurrentPositionBookmarked) {
+                                                Icons.Filled.Bookmark
+                                            } else {
+                                                Icons.Outlined.BookmarkBorder
+                                            },
+                                            contentDescription = stringResource(R.string.reader_bookmarks),
+                                            tint = tokens.onTopBarContainer
+                                        )
+                                    }
+                                }
+                                if (readyState != null) {
+                                    IconButton(
+                                        onClick = { showSettingsSheet = true },
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("reader_settings_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Tune,
+                                            contentDescription = stringResource(R.string.reader_settings),
+                                            tint = tokens.onTopBarContainer
+                                        )
+                                    }
+                                }
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = tokens.topBarContainer,
+                            titleContentColor = tokens.onTopBarContainer,
+                            navigationIconContentColor = tokens.onTopBarContainer
+                        )
+                    )
+                }
+
+                if (uiState.isSearchVisible && readyState != null) {
+                    SearchBarPanel(
+                        query = uiState.searchQuery,
+                        isSearching = uiState.isSearching,
+                        results = uiState.searchResults,
+                        activeIndex = uiState.activeSearchResultIndex,
+                        onQueryChange = viewModel::updateSearchQuery,
+                        onSearch = viewModel::executeSearch,
+                        onResultClick = viewModel::jumpToSearchMatchAt,
+                        onPreviousMatch = viewModel::previousSearchMatch,
+                        onNextMatch = viewModel::nextSearchMatch
+                    )
+                }
+            }
+        }
+
         if (uiState.activeSelection != null && uiState.selectedText.isNotBlank()) {
             val selectedText = uiState.selectedText
             val translateIntent = remember(selectedText) {
@@ -548,177 +899,15 @@ fun ReaderScreen(
                 onReadAloudFromHere = viewModel::readAloudFromSelection,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .statusBarsPadding()
-                    .padding(top = if (uiState.areBarsVisible) 70.dp else 14.dp)
+                    .offset {
+                        val topPx = if (uiState.areBarsVisible && readerTopBarBottomPx > 0) {
+                            readerTopBarBottomPx + 8.dp.roundToPx()
+                        } else {
+                            statusBarHeightPx + 8.dp.roundToPx()
+                        }
+                        IntOffset(0, topPx)
+                    }
             )
-        }
-
-        // Top bar overlay (Back, TOC, Search, Bookmarks, Settings)
-        AnimatedVisibility(
-            visible = uiState.areBarsVisible || uiState.isSearchVisible || readyState == null,
-            enter = slideInVertically { -it } + fadeIn(),
-            exit = slideOutVertically { -it } + fadeOut(),
-            modifier = Modifier.align(Alignment.TopCenter)
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                TopAppBar(
-                    title = {
-                        Column {
-                            Text(
-                                text = uiState.bookTitle.ifBlank { stringResource(R.string.reader_title) },
-                                style = MaterialTheme.typography.titleMedium,
-                                color = tokens.onTopBarContainer,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            val unitTitle = readyState?.unitTitle
-                            if (!unitTitle.isNullOrBlank()) {
-                                Text(
-                                    text = unitTitle,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = tokens.onTopBarContainer.copy(alpha = 0.8f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    },
-                    navigationIcon = {
-                        IconButton(
-                            onClick = {
-                                if (uiState.canNavigateBackInHistory) {
-                                    viewModel.navigateBackInHistory()
-                                } else {
-                                    viewModel.onPause()
-                                    onNavigateBack()
-                                }
-                            },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("reader_back_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.nav_back),
-                                tint = tokens.onTopBarContainer
-                            )
-                        }
-                    },
-                    actions = {
-                        if (readyState != null) {
-                            IconButton(
-                                onClick = { contentsSheetInitialTab = 0 },
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("reader_toc_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Outlined.FormatListBulleted,
-                                    contentDescription = stringResource(R.string.reader_toc),
-                                    tint = tokens.onTopBarContainer
-                                )
-                            }
-                        }
-                        if (readyState != null && readyState.layoutKind == LayoutKind.REFLOWABLE) {
-                            IconButton(
-                                onClick = {
-                                    if (uiState.speechSessionState.isActive) {
-                                        viewModel.togglePlayPauseReadAloud()
-                                    } else {
-                                        viewModel.startReadAloudFromCurrentPage()
-                                    }
-                                },
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("reader_read_aloud_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
-                                    contentDescription = stringResource(R.string.reader_read_aloud_start),
-                                    tint = if (uiState.speechSessionState.isActive) {
-                                        tokens.primary
-                                    } else {
-                                        tokens.onTopBarContainer
-                                    }
-                                )
-                            }
-                            IconButton(
-                                onClick = { viewModel.toggleSearch(!uiState.isSearchVisible) },
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("reader_search_button")
-                            ) {
-                                Icon(
-                                    imageVector = if (uiState.isSearchVisible) {
-                                        Icons.Outlined.Close
-                                    } else {
-                                        Icons.Outlined.Search
-                                    },
-                                    contentDescription = stringResource(
-                                        if (uiState.isSearchVisible) {
-                                            R.string.reader_close_search
-                                        } else {
-                                            R.string.reader_search
-                                        }
-                                    ),
-                                    tint = tokens.onTopBarContainer
-                                )
-                            }
-                        }
-                        if (readyState != null) {
-                            IconButton(
-                                onClick = { contentsSheetInitialTab = 1 },
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("reader_bookmarks_button")
-                            ) {
-                                Icon(
-                                    imageVector = if (uiState.isCurrentPositionBookmarked) {
-                                        Icons.Filled.Bookmark
-                                    } else {
-                                        Icons.Outlined.BookmarkBorder
-                                    },
-                                    contentDescription = stringResource(R.string.reader_bookmarks),
-                                    tint = tokens.onTopBarContainer
-                                )
-                            }
-                        }
-                        if (readyState != null) {
-                            IconButton(
-                                onClick = { showSettingsSheet = true },
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("reader_settings_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Tune,
-                                    contentDescription = stringResource(R.string.reader_settings),
-                                    tint = tokens.onTopBarContainer
-                                )
-                            }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = tokens.topBarContainer.copy(alpha = 0.96f),
-                        titleContentColor = tokens.onTopBarContainer,
-                        navigationIconContentColor = tokens.onTopBarContainer
-                    )
-                )
-
-                if (uiState.isSearchVisible && readyState != null) {
-                    SearchBarPanel(
-                        query = uiState.searchQuery,
-                        isSearching = uiState.isSearching,
-                        results = uiState.searchResults,
-                        activeIndex = uiState.activeSearchResultIndex,
-                        onQueryChange = viewModel::updateSearchQuery,
-                        onSearch = viewModel::executeSearch,
-                        onResultClick = viewModel::jumpToSearchMatchAt,
-                        onPreviousMatch = viewModel::previousSearchMatch,
-                        onNextMatch = viewModel::nextSearchMatch
-                    )
-                }
-            }
         }
 
         // Bottom area: Read Aloud chip + 10s history Back chip + Bottom bar overlay

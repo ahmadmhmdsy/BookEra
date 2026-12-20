@@ -12,7 +12,7 @@
 
     <!-- Library Sections & Navigation -->
     <string name="section_reading_now">Reading now</string>
-    <string name="section_books_documents">Books &amp; documents</string>
+    <string name="section_books_documents">All books</string>
     <string name="section_favorites">Favorites</string>
     <string name="section_to_read">To read</string>
     <string name="section_have_read">Have read</string>
@@ -31,6 +31,7 @@
     <string name="library_search_hint">Search title, author, or file name…</string>
     <string name="library_search_clear">Clear search</string>
     <string name="library_sort">Sort books</string>
+    <string name="library_more_actions">More actions</string>
     <string name="library_view_grid">Grid view</string>
     <string name="library_view_list">List view</string>
     <string name="library_show_duplicates">Show duplicates</string>
@@ -298,6 +299,7 @@
     <string name="reader_read_aloud_paused">Read aloud paused</string>
     <string name="reader_read_aloud_stop">Stop</string>
     <string name="reader_read_aloud_start">Read aloud</string>
+    <string name="reader_more_actions">Reader actions</string>
     <string name="reader_tts_play">Play</string>
     <string name="reader_tts_pause">Pause</string>
     <string name="reader_tts_previous_sentence">Previous sentence</string>

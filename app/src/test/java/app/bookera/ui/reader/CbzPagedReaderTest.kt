@@ -273,7 +273,12 @@ class CbzPagedReaderTest {
         composeRule.onNodeWithTag("reader_paged_viewer").assertIsDisplayed()
         composeRule.onNodeWithTag("reader_paged_horizontal_pager").assertIsDisplayed()
         composeRule.onNodeWithTag("reader_thumbnail_strip").assertIsDisplayed()
+        // Compact top bar keeps reader actions in the overflow menu.
+        composeRule.onNodeWithTag("reader_overflow_button").performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("reader_settings_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_overflow_button").performClick()
+        composeRule.waitForIdle()
 
         // Tap thumbnail 3 -> jumps to page index 3 (4th page)
         composeRule.onNodeWithTag("paged_thumbnail_3").performClick()

@@ -2,6 +2,7 @@ package app.bookera.ui.library
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -28,6 +29,7 @@ import app.bookera.data.scan.MetadataExtractionCoordinator
 import app.bookera.domain.model.ReadingStatus
 import app.bookera.domain.model.StorageAccessTier
 import app.bookera.domain.usecase.ObserveLibraryUseCase
+import app.bookera.testsupport.textLayoutResult
 import app.bookera.ui.theme.BookEraTheme
 import app.bookera.ui.theme.ClassicTealWarmPaperTokens
 import app.bookera.ui.theme.SlateDarkTokens
@@ -48,6 +50,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -194,7 +197,8 @@ class LibraryUiTest {
         composeRule.onNodeWithTag("book_item_$b1Id").performClick()
         assertEquals("hash-dup", openedHash)
 
-        // Toggling grid view renders the grid container
+        // Toggling grid view renders the grid container (compact bar keeps it in the overflow)
+        composeRule.onNodeWithTag("library_overflow_button").performClick()
         composeRule.onNodeWithTag("library_view_toggle_button").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             composeRule.onAllNodes(hasTestTag("library_books_grid")).fetchSemanticsNodes().isNotEmpty()
@@ -275,6 +279,91 @@ class LibraryUiTest {
             }
             composeRule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
         }
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h800dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `compact library top bar keeps the title unclipped and moves sort view refresh into overflow at 360dp`() = runTest {
+        settingsRepository.setStorageAccessTier(StorageAccessTier.ALL_FILES)
+        val bookId = database.bookDao().insert(
+            BookEntity(
+                uri = "file:///compact/book.epub",
+                treeUri = null,
+                fileHash = "hash-compact",
+                displayName = "Compact.epub",
+                title = "Compact Book",
+                author = "Author C",
+                format = BookFormat.EPUB,
+                fileSizeBytes = 1024L,
+                isAvailable = true
+            )
+        )
+        composeRule.setContent {
+            BookEraTheme {
+                LibraryScreen(
+                    viewModel = viewModel,
+                    isExpandedNavigation = false,
+                    onOpenDrawer = {},
+                    onOpenAllFilesExplanation = {},
+                    onOpenBook = { _, _ -> }
+                )
+            }
+        }
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodes(hasTestTag("book_item_$bookId")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("library_top_bar_title")
+            .assertIsDisplayed()
+            .assertTextEquals("All books")
+        val titleLayout = composeRule.onNodeWithTag("library_top_bar_title").textLayoutResult()
+        assertFalse("library title should not be clipped at 360dp", titleLayout.hasVisualOverflow)
+
+        composeRule.onNodeWithTag("library_overflow_button").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("library_sort_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("library_view_toggle_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("library_refresh_button").assertIsDisplayed()
+
+        // The overflow "Sort" entry opens the existing sort menu.
+        composeRule.onNodeWithTag("library_sort_button").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodes(hasTestTag("sort_option_title")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("sort_option_title").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "ar-w360dp-h800dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `compact Arabic library top bar keeps the title unclipped and opens the overflow at 360dp`() = runTest {
+        settingsRepository.setStorageAccessTier(StorageAccessTier.ALL_FILES)
+        composeRule.setContent {
+            BookEraTheme {
+                LibraryScreen(
+                    viewModel = viewModel,
+                    isExpandedNavigation = false,
+                    onOpenDrawer = {},
+                    onOpenAllFilesExplanation = {},
+                    onOpenBook = { _, _ -> }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("library_top_bar_title")
+            .assertIsDisplayed()
+            .assertTextEquals("كل الكتب")
+        val titleLayout = composeRule.onNodeWithTag("library_top_bar_title").textLayoutResult()
+        assertFalse("Arabic library title should not be clipped at 360dp", titleLayout.hasVisualOverflow)
+
+        composeRule.onNodeWithTag("library_overflow_button").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("library_sort_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("library_view_toggle_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("library_refresh_button").assertIsDisplayed()
     }
 
     @Test

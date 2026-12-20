@@ -106,20 +106,25 @@ fun FloatingSelectionToolbar(
         shadowElevation = 8.dp,
         modifier = modifier
             .widthIn(max = 520.dp)
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = 8.dp)
             .testTag("reader_selection_toolbar")
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             // Row 1: 5 highlight color swatches + Note
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .horizontalScroll(rememberScrollState()),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     AnnotationColorKey.entries.forEach { colorKey ->
                         val colorLabel = stringResource(colorKey.labelRes())
                         val swatchDesc = stringResource(R.string.selection_highlight_color_desc, colorLabel)
