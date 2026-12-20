@@ -6,7 +6,7 @@
 - Switch point: ZIP export of 2026-12-19 (git baseline commit "AI Studio export"). From here on,
   edit only locally.
 - Local: dsh (DeepSeek Harness, model deepseek-flash) or any agent/IDE, following AGENTS.md.
-  v1.0 order: T21a → T21b (incl. T15 check) → T22 → T13 → T14 → T17 → T23 → T24 → T20.
+  v1.0 order: T12 → T21a → T26 → T25 → T15 → T11 → T21b → T27 → T22a → T22b → T13 → T14 → T17 → T23 → T24 → T20.
   v1.1+: T16, T18, T19, then Google Drive sync, kashida, other stores.
 - Devices: emulator first (Small_Phone or Nawa_Phone, Android 36.1); real phone before T20.
 - dsh version at switch: 0.2.1-alpha.2 (pin it for this project).

@@ -7,7 +7,7 @@ Status as of 2026-12-19: AI Studio phase finished; local phase starts with T21.
 | Milestone | Tasks (in order) | Meaning |
 |---|---|---|
 | v0 (AI Studio) | T00–T12 | Built in AI Studio; T10–T12 wait for device checks in T21b |
-| **v1.0** | T21a → T21b → T22 → T13 → T14 → T17 → T23 → T24 → T20 | First public APK: PDF + EPUB done properly, background read-aloud, release-ready |
+| **v1.0** | T12 → T21a → T26 → T25 → T15 → T11 → T21b → T27 → T22a → T22b → T13 → T14 → T17 → T23 → T24 → T20 | First public APK: PDF + EPUB done properly, background read-aloud, release-ready |
 | v1.1+ | T16, T18, T19, in-app update check, then sync / kashida / other stores | Multi-window, OpenReadEra formats, CBR, update check |
 
 Decision due before T14: EPUB approach (keep own parser + Readium for complex books, or Readium for all). Format: android-app-blueprint `references/task-format.md`.
@@ -399,31 +399,56 @@ Turn the AI Studio export into a clean local project that builds with gradlew.ba
 - [human] Search كتب in arabic.txt finds the vowelled word (type with the emulator's Arabic keyboard; adb can't type Arabic)
 - [human] Read-aloud on arabic.txt without an Arabic voice shows the install-voice sheet
 
-## T22 — Split ReaderViewModel
+## T22a — Split ReaderViewModel
 - status: todo
 - milestone: v1.0
 - depends: T21
 - fit: ai-studio=yes; dsh=yes
-- size: M
+- size: L
 - loop-safe: no
 - done-in:
+- progress: 2026-12-20 (dsh): rescoped from T22. Baseline after T27: verify PASS (docs/evidence/T27/verify-20261220-155546.txt — 115 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings); line counts: ReaderViewModel.kt 2,706, ReaderScreen.kt 1,506, ReflowCanvasViewer.kt 922, ReaderAnnotationComponents.kt 905; ReaderSettingsSheet.kt is 826 and stays outside this split.
 
 ### Goal
-`ui/screens/reader/ReaderViewModel.kt` is 2,692 lines; split it so later tasks (PDF, EPUB, TTS service) touch small files.
+`ui/screens/reader/ReaderViewModel.kt` (2,706 lines) is too large; split its responsibilities so later tasks (PDF, EPUB, TTS service) touch small files.
 
 ### Requirements
-- Extract collaborators without behavior change, e.g. ReaderLoadController (open/close/engines), ReaderNavigation (pages, TOC, history), ReaderAnnotations (selection, highlights, bookmarks), ReaderSearch, ReaderSpeech, ReaderSettingsBridge. ReaderViewModel keeps UI state and delegates.
+- Extract collaborators without behavior change: load (open/close/engines), navigation (pages, TOC, history), annotations (selection, highlights, bookmarks), search, speech bridge, settings bridge. ReaderViewModel keeps UI state and delegates.
 - No public API change for ReaderScreen; all existing reader tests keep passing unchanged.
+- Target ~800 lines per file; collaborators stay under `ui/screens/reader/`.
 
 ### Acceptance
-- [auto] `.\scripts\verify.ps1` exits 0 with the same test count as before
-- [auto] No file under ui/screens/reader larger than ~800 lines
+- [auto] `.\scripts\verify.ps1` exits 0 with no fewer than the 115-test baseline and the same 1 allowlisted skip
+- [auto] ReaderViewModel and its new collaborators are each ~800 lines or less
+- [device] Open a TXT, an FB2 and a CBZ; page, highlight, search, read aloud still work (covered once together with T22b)
+
+## T22b — Split ReaderScreen and viewer components
+- status: todo
+- milestone: v1.0
+- depends: T22a, T27
+- fit: ai-studio=yes; dsh=yes
+- size: L
+- loop-safe: no
+- done-in:
+- progress: 2026-12-20 (dsh): rescoped from T22 after T27; baseline after T27: verify PASS (docs/evidence/T27/verify-20261220-155546.txt — 115 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings); line counts: ReaderScreen.kt 1,506, ReflowCanvasViewer.kt 922, ReaderAnnotationComponents.kt 905.
+
+### Goal
+Split `ReaderScreen.kt`, `ReflowCanvasViewer.kt` and `ReaderAnnotationComponents.kt` so the reader UI files stay near 800 lines and later tasks touch small files.
+
+### Requirements
+- Split by responsibility without behavior change; keep existing test tags, callbacks and UI behavior intact.
+- Target ~800 lines per file; extracted files stay under `ui/screens/reader/`.
+- Do not change `core/contracts/` or the ReaderViewModel API beyond what T22a leaves.
+
+### Acceptance
+- [auto] `.\scripts\verify.ps1` exits 0 with no fewer than the 115-test baseline and the same 1 allowlisted skip
+- [auto] No T22b file or newly extracted file is larger than ~800 lines
 - [device] Open a TXT, an FB2 and a CBZ; page, highlight, search, read aloud still work
 
 ## T13 — PDF reader (PdfiumAndroid)
 - status: todo
 - milestone: v1.0
-- depends: T06, T10
+- depends: T06, T10, T22a, T22b, T27
 - fit: ai-studio=spike (prebuilt native AAR, probe A); dsh=yes
 - size: L
 - split: T13a render + zoom + thumbnails; T13b text selection + highlights + search; T13c crop + two-page split
