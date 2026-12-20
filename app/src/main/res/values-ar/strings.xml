@@ -187,6 +187,7 @@
     <string name="reader_error_disappeared_body">تم نقل ملف الكتاب أو حذفه أثناء القراءة. عد إلى المكتبة وأعد الفحص إذا كنت قد نقلته لمجلد آخر.</string>
     <string name="reader_error_corrupted_title">ملف تالف أو غير قابل للقراءة</string>
     <string name="reader_error_corrupted_body">يبدو أن هذا الملف تالف أو لا يطابق بنية مستند صالحة. احتفظ BookEra بسجل الكتاب في مكتبتك.</string>
+    <string name="reader_error_too_large_body">الملف كبير جداً بحيث لا يمكن فتحه</string>
     <string name="reader_back_to_library">العودة إلى المكتبة</string>
     <string name="reader_retry">إعادة المحاولة</string>
     <string name="reader_toc">جدول المحتويات</string>
@@ -372,6 +373,10 @@
     <string name="backup_preview_confirm">دمج واستعادة</string>
     <string name="backup_import_success">تمت استعادة %1$d كتاب، %2$d سجل تقدم، %3$d تعليق، %4$d مجموعة</string>
     <string name="backup_import_error">فشل استيراد النسخة الاحتياطية: %1$s</string>
+    <string name="backup_import_partial">تمت الاستعادة جزئياً: %1$s</string>
+    <string name="backup_import_part_fonts">الخطوط</string>
+    <string name="backup_import_part_settings">الإعدادات</string>
+    <string name="backup_import_part_other">بعض العناصر</string>
     <string name="backup_error_unsupported_schema">إصدار مخطط النسخة الاحتياطية (%1$d) غير مدعوم. يُرجى تحديث BookEra.</string>
 
     <!-- About Screen -->

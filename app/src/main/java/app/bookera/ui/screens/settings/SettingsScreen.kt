@@ -224,14 +224,29 @@ fun SettingsScreen(
                     )
                 is BackupFeedback.ImportPreviewError ->
                     resources.getString(R.string.backup_import_error, feedback.message)
-                is BackupFeedback.ImportSuccess ->
-                    resources.getString(
-                        R.string.backup_import_success,
-                        feedback.result.booksUpdated,
-                        feedback.result.progressApplied,
-                        feedback.result.annotationsAdded + feedback.result.annotationsUpdated,
-                        feedback.result.collectionsMerged
-                    )
+                is BackupFeedback.ImportSuccess -> {
+                    val result = feedback.result
+                    if (result.partial) {
+                        val parts = result.failedParts.map { part ->
+                            when (part) {
+                                "fonts" -> resources.getString(R.string.backup_import_part_fonts)
+                                "settings" -> resources.getString(R.string.backup_import_part_settings)
+                                else -> part
+                            }
+                        }.ifEmpty {
+                            listOf(resources.getString(R.string.backup_import_part_other))
+                        }.joinToString(", ")
+                        resources.getString(R.string.backup_import_partial, parts)
+                    } else {
+                        resources.getString(
+                            R.string.backup_import_success,
+                            result.booksUpdated,
+                            result.progressApplied,
+                            result.annotationsAdded + result.annotationsUpdated,
+                            result.collectionsMerged
+                        )
+                    }
+                }
                 is BackupFeedback.ImportError ->
                     resources.getString(R.string.backup_import_error, feedback.message)
             }

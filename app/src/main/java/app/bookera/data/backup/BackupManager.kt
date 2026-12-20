@@ -13,10 +13,11 @@ import app.bookera.data.local.entity.CollectionEntity
 import app.bookera.data.local.entity.ReadingProgressEntity
 import app.bookera.data.repository.SettingsRepository
 import app.bookera.domain.model.ImportedFont
+import app.bookera.engines.common.BookTooLargeException
+import app.bookera.engines.common.readBounded
 import app.bookera.BuildConfig
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.time.Instant
@@ -26,6 +27,7 @@ import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -47,7 +49,9 @@ class BackupManager(
     private val settingsRepository: SettingsRepository,
     private val customFontImporter: CustomFontImporter,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val validateImportedTypefaceWithSystem: Boolean = true
+    private val validateImportedTypefaceWithSystem: Boolean = true,
+    private val maxBackupFonts: Int = MAX_BACKUP_FONTS,
+    private val maxBackupFontTotalBytes: Long = MAX_BACKUP_FONT_TOTAL_BYTES
 ) {
     private val json = Json {
         prettyPrint = true
@@ -56,8 +60,10 @@ class BackupManager(
     }
 
     companion object {
-        private const val MAX_JSON_ENTRY_BYTES = 32 * 1024 * 1024
-        private const val MAX_FONT_ENTRY_BYTES = 25 * 1024 * 1024
+        private const val MAX_JSON_ENTRY_BYTES = 32L * 1024L * 1024L
+        private const val MAX_FONT_ENTRY_BYTES = 25L * 1024L * 1024L
+        private const val MAX_BACKUP_FONTS = 50
+        private const val MAX_BACKUP_FONT_TOTAL_BYTES = 200L * 1024L * 1024L
 
         fun defaultBackupFileName(epochMs: Long = System.currentTimeMillis()): String {
             val date = DateTimeFormatter.ISO_LOCAL_DATE
@@ -181,8 +187,10 @@ class BackupManager(
             settings.importedFonts.forEach { font ->
                 val fontFile = File(font.filePath)
                 if (fontFile.isFile && fontFile.canRead()) {
-                    val bytes = runCatching { fontFile.readBytes() }.getOrNull()
-                    if (bytes != null && bytes.isNotEmpty() && bytes.size <= MAX_FONT_ENTRY_BYTES) {
+                    val bytes = runCatching {
+                        fontFile.inputStream().use { it.readBounded(MAX_FONT_ENTRY_BYTES) }
+                    }.getOrNull()
+                    if (bytes != null && bytes.isNotEmpty()) {
                         val ext = fontFile.extension.ifBlank {
                             CustomFontImporter.inferExtension(font.fileName, bytes)
                         }
@@ -459,38 +467,79 @@ class BackupManager(
                 }
             }
 
-            // 5. Restore imported fonts and settings
+            // 5. Restore imported fonts and settings. Each step is independent:
+            // the database transaction above already committed, so a failure here
+            // must be reported as a partial import instead of a silent success.
+            val failedParts = mutableListOf<String>()
             val restoredFonts = mutableListOf<ImportedFont>()
+            val actualFontIdByArchiveId = HashMap<String, String>()
             val fontRecordsByPath = parsed.settings?.importedFonts.orEmpty()
                 .associateBy { normalizeEntryPath(it.archivePath) }
 
-            for ((entryPath, fontBytes) in parsed.fontEntries) {
-                val meta = fontRecordsByPath[entryPath]
-                val rawFileName = entryPath.substringAfterLast('/')
-                val fallbackId = rawFileName.substringBeforeLast('.')
-                val restored = customFontImporter.restoreFontFromBytes(
-                    id = meta?.id ?: fallbackId,
-                    displayName = meta?.displayName ?: CustomFontImporter.cleanDisplayName(rawFileName),
-                    fileName = meta?.fileName ?: rawFileName,
-                    bytes = fontBytes,
-                    validateSystemTypeface = validateImportedTypefaceWithSystem
-                )
-                if (restored != null) {
+            var fontsFailed = false
+            try {
+                for ((entryPath, fontBytes) in parsed.fontEntries) {
+                    val meta = fontRecordsByPath[entryPath]
+                    val rawFileName = entryPath.substringAfterLast('/')
+                    val fallbackId = rawFileName.substringBeforeLast('.')
+                    val requestedId = meta?.id ?: fallbackId
+                    val restored = customFontImporter.restoreFontFromBytes(
+                        id = requestedId,
+                        displayName = meta?.displayName ?: CustomFontImporter.cleanDisplayName(rawFileName),
+                        fileName = meta?.fileName ?: rawFileName,
+                        bytes = fontBytes,
+                        validateSystemTypeface = validateImportedTypefaceWithSystem
+                    )
+                    if (restored == null) {
+                        fontsFailed = true
+                        continue
+                    }
                     restoredFonts.add(restored)
+                    if (restored.id != requestedId) {
+                        actualFontIdByArchiveId[requestedId] = restored.id
+                    }
                 }
+            } catch (err: CancellationException) {
+                throw err
+            } catch (_: Throwable) {
+                fontsFailed = true
             }
+            if (fontsFailed) failedParts.add("fonts")
 
-            val settingsApplied = parsed.settings != null
-            if (parsed.settings != null) {
-                settingsRepository.applyRestoredSettings(
-                    restored = parsed.settings.toAppSettings(),
-                    restoredFonts = restoredFonts
-                )
+            var settingsFailed = false
+            val archiveSettings = parsed.settings
+            if (archiveSettings != null) {
+                try {
+                    val restoredSettings = archiveSettings.toAppSettings()
+                    val remappedActiveId = restoredSettings.activeCustomFontId?.let { archiveId ->
+                        actualFontIdByArchiveId[archiveId] ?: archiveId
+                    }
+                    val settingsToApply = if (remappedActiveId != restoredSettings.activeCustomFontId) {
+                        restoredSettings.copy(activeCustomFontId = remappedActiveId)
+                    } else {
+                        restoredSettings
+                    }
+                    settingsRepository.applyRestoredSettings(
+                        restored = settingsToApply,
+                        restoredFonts = restoredFonts
+                    )
+                } catch (err: CancellationException) {
+                    throw err
+                } catch (_: Throwable) {
+                    settingsFailed = true
+                }
             } else if (restoredFonts.isNotEmpty()) {
-                restoredFonts.forEach { font ->
-                    settingsRepository.addImportedFont(font, selectImmediately = false)
+                try {
+                    restoredFonts.forEach { font ->
+                        settingsRepository.addImportedFont(font, selectImmediately = false)
+                    }
+                } catch (err: CancellationException) {
+                    throw err
+                } catch (_: Throwable) {
+                    settingsFailed = true
                 }
             }
+            if (settingsFailed) failedParts.add("settings")
 
             BackupImportResult(
                 booksUpdated = booksUpdated,
@@ -499,7 +548,9 @@ class BackupManager(
                 annotationsUpdated = annotationsUpdated,
                 collectionsMerged = collectionsMerged,
                 fontsRestored = restoredFonts.size,
-                settingsApplied = settingsApplied
+                settingsApplied = archiveSettings != null && !settingsFailed,
+                partial = failedParts.isNotEmpty(),
+                failedParts = failedParts.toList()
             )
         }
     }
@@ -517,6 +568,7 @@ class BackupManager(
         var backupBytes: ByteArray? = null
         var settingsBytes: ByteArray? = null
         val fontEntries = LinkedHashMap<String, ByteArray>()
+        var totalFontBytes = 0L
 
         try {
             ZipInputStream(BufferedInputStream(stream)).use { zip ->
@@ -526,14 +578,40 @@ class BackupManager(
                         val normPath = normalizeEntryPath(entry.name)
                         when {
                             normPath == BackupSchema.ENTRY_BACKUP_JSON -> {
-                                backupBytes = readBoundedEntry(zip, MAX_JSON_ENTRY_BYTES)
+                                backupBytes = readArchiveEntry(
+                                    zip = zip,
+                                    maxBytes = MAX_JSON_ENTRY_BYTES,
+                                    exceedsMessage = "Backup entry exceeds the maximum size of $MAX_JSON_ENTRY_BYTES bytes"
+                                )
                             }
                             normPath == BackupSchema.ENTRY_SETTINGS_JSON -> {
-                                settingsBytes = readBoundedEntry(zip, MAX_JSON_ENTRY_BYTES)
+                                settingsBytes = readArchiveEntry(
+                                    zip = zip,
+                                    maxBytes = MAX_JSON_ENTRY_BYTES,
+                                    exceedsMessage = "Backup entry exceeds the maximum size of $MAX_JSON_ENTRY_BYTES bytes"
+                                )
                             }
                             normPath.startsWith(BackupSchema.FONTS_DIR_PREFIX) &&
                                 !normPath.contains("..") -> {
-                                val bytes = readBoundedEntry(zip, MAX_FONT_ENTRY_BYTES)
+                                if (fontEntries.size >= maxBackupFonts) {
+                                    throw InvalidBackupArchiveException(
+                                        "Backup contains more than the maximum of $maxBackupFonts fonts"
+                                    )
+                                }
+                                val remainingTotal = (maxBackupFontTotalBytes - totalFontBytes)
+                                    .coerceAtLeast(0L)
+                                val entryCap = minOf(MAX_FONT_ENTRY_BYTES, remainingTotal)
+                                val bytes = try {
+                                    zip.readBounded(entryCap)
+                                } catch (err: BookTooLargeException) {
+                                    val message = if (remainingTotal < MAX_FONT_ENTRY_BYTES) {
+                                        "Backup fonts exceed the maximum total size of $maxBackupFontTotalBytes bytes"
+                                    } else {
+                                        "Backup font entry exceeds the maximum size of $MAX_FONT_ENTRY_BYTES bytes"
+                                    }
+                                    throw InvalidBackupArchiveException(message, err)
+                                }
+                                totalFontBytes += bytes.size.toLong()
                                 if (bytes.isNotEmpty()) {
                                     fontEntries[normPath] = bytes
                                 }
@@ -583,20 +661,14 @@ class BackupManager(
         )
     }
 
-    private fun readBoundedEntry(zip: ZipInputStream, maxBytes: Int): ByteArray {
-        val out = ByteArrayOutputStream()
-        val buffer = ByteArray(8192)
-        var total = 0
-        while (true) {
-            val read = zip.read(buffer)
-            if (read <= 0) break
-            total += read
-            if (total > maxBytes) {
-                throw InvalidBackupArchiveException("Backup entry exceeds maximum allowed size")
-            }
-            out.write(buffer, 0, read)
-        }
-        return out.toByteArray()
+    private fun readArchiveEntry(
+        zip: ZipInputStream,
+        maxBytes: Long,
+        exceedsMessage: String
+    ): ByteArray = try {
+        zip.readBounded(maxBytes)
+    } catch (err: BookTooLargeException) {
+        throw InvalidBackupArchiveException(exceedsMessage, err)
     }
 
     private fun normalizeEntryPath(raw: String): String =

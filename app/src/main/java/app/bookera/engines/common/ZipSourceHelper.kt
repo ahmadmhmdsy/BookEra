@@ -68,12 +68,13 @@ object ZipSourceHelper {
         context: Context,
         source: BookSource,
         entryName: String,
-        ignoreCaseFallback: Boolean = true
+        ignoreCaseFallback: Boolean = true,
+        readBudget: BookReadBudget? = null
     ): ByteArray? {
         val normalizedTarget = normalizeZipPath(entryName)
         val localFile = BookSourceOpener.resolveLocalFile(source)
         if (localFile != null && localFile.isFile) {
-            return runCatching {
+            return try {
                 ZipFile(localFile).use { zip ->
                     val exact = zip.getEntry(normalizedTarget) ?: zip.getEntry(entryName)
                     val matched = exact ?: if (ignoreCaseFallback) {
@@ -92,13 +93,17 @@ object ZipSourceHelper {
                     } else {
                         null
                     }
-                    matched?.let { zip.getInputStream(it).use { input -> input.readBytes() } }
+                    matched?.let { zip.getInputStream(it).use { input -> input.readBoundedEntry(readBudget) } }
                 }
-            }.getOrNull()
+            } catch (err: BookTooLargeException) {
+                throw err
+            } catch (_: Throwable) {
+                null
+            }
         }
 
         val stream = BookSourceOpener.openInputStream(context, source) ?: return null
-        return runCatching {
+        return try {
             stream.use { input ->
                 ZipInputStream(input).use { zip ->
                     var caseInsensitiveBytes: ByteArray? = null
@@ -107,12 +112,12 @@ object ZipSourceHelper {
                         if (!entry.isDirectory) {
                             val currentNorm = normalizeZipPath(entry.name)
                             if (currentNorm == normalizedTarget) {
-                                return@use zip.readBytes()
+                                return@use zip.readBoundedEntry(readBudget)
                             } else if (ignoreCaseFallback &&
                                 caseInsensitiveBytes == null &&
                                 currentNorm.equals(normalizedTarget, ignoreCase = true)
                             ) {
-                                caseInsensitiveBytes = zip.readBytes()
+                                caseInsensitiveBytes = zip.readBoundedEntry(readBudget)
                             }
                         }
                         zip.closeEntry()
@@ -121,39 +126,48 @@ object ZipSourceHelper {
                     caseInsensitiveBytes
                 }
             }
-        }.getOrNull()
+        } catch (err: BookTooLargeException) {
+            throw err
+        } catch (_: Throwable) {
+            null
+        }
     }
 
     fun readFirstMatchingEntry(
         context: Context,
         source: BookSource,
-        predicate: (entryName: String) -> Boolean
+        predicate: (entryName: String) -> Boolean,
+        readBudget: BookReadBudget? = null
     ): Pair<String, ByteArray>? {
         val localFile = BookSourceOpener.resolveLocalFile(source)
         if (localFile != null && localFile.isFile) {
-            return runCatching {
+            return try {
                 ZipFile(localFile).use { zip ->
                     val entries = zip.entries()
                     while (entries.hasMoreElements()) {
                         val entry = entries.nextElement()
                         if (!entry.isDirectory && predicate(entry.name)) {
-                            val bytes = zip.getInputStream(entry).use { it.readBytes() }
+                            val bytes = zip.getInputStream(entry).use { it.readBoundedEntry(readBudget) }
                             return@use entry.name to bytes
                         }
                     }
                     null
                 }
-            }.getOrNull()
+            } catch (err: BookTooLargeException) {
+                throw err
+            } catch (_: Throwable) {
+                null
+            }
         }
 
         val stream = BookSourceOpener.openInputStream(context, source) ?: return null
-        return runCatching {
+        return try {
             stream.use { input ->
                 ZipInputStream(input).use { zip ->
                     var entry = zip.nextEntry
                     while (entry != null) {
                         if (!entry.isDirectory && predicate(entry.name)) {
-                            return@use entry.name to zip.readBytes()
+                            return@use entry.name to zip.readBoundedEntry(readBudget)
                         }
                         zip.closeEntry()
                         entry = zip.nextEntry
@@ -161,7 +175,11 @@ object ZipSourceHelper {
                     null
                 }
             }
-        }.getOrNull()
+        } catch (err: BookTooLargeException) {
+            throw err
+        } catch (_: Throwable) {
+            null
+        }
     }
 
     fun normalizeZipPath(path: String): String {

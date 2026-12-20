@@ -186,5 +186,7 @@ data class BackupImportResult(
     val annotationsUpdated: Int,
     val collectionsMerged: Int,
     val fontsRestored: Int,
-    val settingsApplied: Boolean
+    val settingsApplied: Boolean,
+    val partial: Boolean = false,
+    val failedParts: List<String> = emptyList()
 )

@@ -13,7 +13,9 @@ import app.bookera.domain.reader.ReaderTextUtils
 import app.bookera.domain.reader.ReflowableBookProvider
 import app.bookera.engines.common.BookCorruptedException
 import app.bookera.engines.common.BookFileUnavailableException
+import app.bookera.engines.common.BookReadBudget
 import app.bookera.engines.common.BookSourceOpener
+import app.bookera.engines.common.BookTooLargeException
 import app.bookera.engines.common.NaturalOrderComparator
 import app.bookera.engines.common.ZipSourceHelper
 import app.bookera.engines.model.BookDocument
@@ -35,17 +37,27 @@ class EpubDocumentEngine(
     override val formats: Set<BookFormat> = setOf(BookFormat.EPUB)
 
     override suspend fun readMetadata(source: BookSource): BookMetadata = withContext(Dispatchers.IO) {
-        val opfPath = resolveOpfPath(source)
+        val readBudget = BookReadBudget()
+        val opfPath = resolveOpfPath(source, readBudget)
             ?: return@withContext emptyMetadata()
 
-        val opfBytes = ZipSourceHelper.readEntryBytes(appContext, source, opfPath)
-            ?: return@withContext emptyMetadata()
+        val opfBytes = ZipSourceHelper.readEntryBytes(
+            appContext,
+            source,
+            opfPath,
+            readBudget = readBudget
+        ) ?: return@withContext emptyMetadata()
 
         val parsed = parseOpf(opfBytes)
         val opfDir = opfPath.substringBeforeLast('/', "")
         val coverBytes = parsed.coverHref?.let { rawHref ->
             val resolvedCoverPath = resolveRelativeHref(opfDir, rawHref)
-            ZipSourceHelper.readEntryBytes(appContext, source, resolvedCoverPath)
+            ZipSourceHelper.readEntryBytes(
+                appContext,
+                source,
+                resolvedCoverPath,
+                readBudget = readBudget
+            )
         }
 
         BookMetadata(
@@ -65,10 +77,15 @@ class EpubDocumentEngine(
         if (!ZipSourceHelper.isValidZipArchive(appContext, source)) {
             throw BookCorruptedException("EPUB archive is corrupted or unreadable: ${source.displayName}")
         }
-        val opfPath = resolveOpfPath(source)
+        val readBudget = BookReadBudget()
+        val opfPath = resolveOpfPath(source, readBudget)
             ?: throw BookCorruptedException("Missing OPF package in EPUB: ${source.displayName}")
-        val opfBytes = ZipSourceHelper.readEntryBytes(appContext, source, opfPath)
-            ?: throw BookCorruptedException("Cannot read OPF package in EPUB: $opfPath")
+        val opfBytes = ZipSourceHelper.readEntryBytes(
+            appContext,
+            source,
+            opfPath,
+            readBudget = readBudget
+        ) ?: throw BookCorruptedException("Cannot read OPF package in EPUB: $opfPath")
 
         val opfDir = opfPath.substringBeforeLast('/', "")
         val parsed = parseOpf(opfBytes)
@@ -95,7 +112,8 @@ class EpubDocumentEngine(
             fileHash = source.fileHash,
             opfDir = opfDir,
             parsed = parsed,
-            spineEntries = spineEntries
+            spineEntries = spineEntries,
+            readBudget = readBudget
         )
 
         EpubOpenedDocument(
@@ -104,7 +122,8 @@ class EpubDocumentEngine(
             title = parsed.title,
             language = parsed.language,
             spineEntries = spineEntries,
-            toc = tocEntries
+            toc = tocEntries,
+            readBudget = readBudget
         ).apply {
             preloadMetadataDocument()
         }
@@ -115,12 +134,18 @@ class EpubDocumentEngine(
         fileHash: String,
         opfDir: String,
         parsed: ParsedOpf,
-        spineEntries: List<String>
+        spineEntries: List<String>,
+        readBudget: BookReadBudget
     ): List<TocEntry> {
         val navItems = parsed.navHref?.let { rawNav ->
             val navPath = resolveRelativeHref(opfDir, rawNav)
             val navDir = navPath.substringBeforeLast('/', "")
-            ZipSourceHelper.readEntryBytes(appContext, source, navPath)?.let { bytes ->
+            ZipSourceHelper.readEntryBytes(
+                appContext,
+                source,
+                navPath,
+                readBudget = readBudget
+            )?.let { bytes ->
                 parseNavXhtml(bytes, navDir)
             }
         }.orEmpty()
@@ -129,7 +154,12 @@ class EpubDocumentEngine(
             parsed.ncxHref?.let { rawNcx ->
                 val ncxPath = resolveRelativeHref(opfDir, rawNcx)
                 val ncxDir = ncxPath.substringBeforeLast('/', "")
-                ZipSourceHelper.readEntryBytes(appContext, source, ncxPath)?.let { bytes ->
+                ZipSourceHelper.readEntryBytes(
+                    appContext,
+                    source,
+                    ncxPath,
+                    readBudget = readBudget
+                )?.let { bytes ->
                     parseNcx(bytes, ncxDir)
                 }
             }.orEmpty()
@@ -293,8 +323,16 @@ class EpubDocumentEngine(
         items
     }.getOrDefault(emptyList())
 
-    private fun resolveOpfPath(source: BookSource): String? {
-        val containerBytes = ZipSourceHelper.readEntryBytes(appContext, source, "META-INF/container.xml")
+    private fun resolveOpfPath(
+        source: BookSource,
+        readBudget: BookReadBudget? = null
+    ): String? {
+        val containerBytes = ZipSourceHelper.readEntryBytes(
+            appContext,
+            source,
+            "META-INF/container.xml",
+            readBudget = readBudget
+        )
         if (containerBytes != null) {
             val fromContainer = parseContainerXml(containerBytes)
             if (!fromContainer.isNullOrBlank()) {
@@ -594,7 +632,8 @@ class EpubDocumentEngine(
         private val title: String?,
         private val language: String?,
         private val spineEntries: List<String>,
-        override val toc: List<TocEntry>
+        override val toc: List<TocEntry>,
+        private val readBudget: BookReadBudget = BookReadBudget()
     ) : OpenedDocument, ReflowableBookProvider {
 
         private val cachedUnits = ConcurrentHashMap<Int, BookUnit>()
@@ -661,7 +700,12 @@ class EpubDocumentEngine(
 
         private fun parseUnitSync(index: Int): BookUnit {
             val entryName = spineEntries[index]
-            val bytes = ZipSourceHelper.readEntryBytes(appContext, source, entryName)
+            val bytes = ZipSourceHelper.readEntryBytes(
+                appContext,
+                source,
+                entryName,
+                readBudget = readBudget
+            )
             if (bytes == null) {
                 if (!BookSourceOpener.isSourceAccessible(appContext, source)) {
                     throw BookFileUnavailableException("EPUB file disappeared while open: ${source.displayName}")
@@ -677,17 +721,24 @@ class EpubDocumentEngine(
                     language = language
                 )
             }
-            val unit = runCatching {
+            val unit = try {
                 EpubXhtmlParser.parseUnit(
                     bytes = bytes,
                     entryPath = entryName,
                     title = tocTitleFor(entryName),
                     defaultLanguage = language,
                     imageLoader = { resolvedZipPath ->
-                        ZipSourceHelper.readEntryBytes(appContext, source, resolvedZipPath)
+                        ZipSourceHelper.readEntryBytes(
+                            appContext,
+                            source,
+                            resolvedZipPath,
+                            readBudget = readBudget
+                        )
                     }
                 )
-            }.getOrElse { err ->
+            } catch (err: BookTooLargeException) {
+                throw err
+            } catch (err: Throwable) {
                 throw BookCorruptedException("Failed to parse EPUB chapter $entryName: ${err.message}", err)
             }
             cachedUnits[index] = unit

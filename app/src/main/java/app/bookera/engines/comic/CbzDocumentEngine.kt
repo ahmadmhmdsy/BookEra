@@ -19,9 +19,11 @@ import app.bookera.engines.common.BookCorruptedException
 import app.bookera.engines.common.EngineCloseScope
 import app.bookera.engines.common.BookFileUnavailableException
 import app.bookera.engines.common.BookOpenException
+import app.bookera.engines.common.BookReadBudget
 import app.bookera.engines.common.BookSourceOpener
 import app.bookera.engines.common.NaturalOrderComparator
 import app.bookera.engines.common.ZipSourceHelper
+import app.bookera.engines.common.readBoundedEntry
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.util.Locale
@@ -38,7 +40,8 @@ import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 
 class CbzDocumentEngine(
-    private val appContext: Context
+    private val appContext: Context,
+    private val readBudgetFactory: () -> BookReadBudget = { BookReadBudget() }
 ) : DocumentEngine {
 
     companion object {
@@ -71,13 +74,19 @@ class CbzDocumentEngine(
     override val formats: Set<BookFormat> = setOf(BookFormat.CBZ)
 
     override suspend fun readMetadata(source: BookSource): BookMetadata = withContext(Dispatchers.IO) {
+        val readBudget = readBudgetFactory()
         val allEntries = ZipSourceHelper.listEntryNames(appContext, source)
         val comicInfoEntry = allEntries.firstOrNull {
             ZipSourceHelper.normalizeZipPath(it).equals("ComicInfo.xml", ignoreCase = true)
         }
         val comicInfo = comicInfoEntry?.let { entryName ->
-            ZipSourceHelper.readEntryBytes(appContext, source, entryName, ignoreCaseFallback = false)
-                ?.let(::parseComicInfo)
+            ZipSourceHelper.readEntryBytes(
+                appContext,
+                source,
+                entryName,
+                ignoreCaseFallback = false,
+                readBudget = readBudget
+            )?.let(::parseComicInfo)
         }
 
         val title = comicInfo?.title?.takeIf { it.isNotBlank() }
@@ -87,7 +96,13 @@ class CbzDocumentEngine(
             .minWithOrNull(NaturalOrderComparator)
 
         val coverBytes = firstImageEntry?.let { entryName ->
-            ZipSourceHelper.readEntryBytes(appContext, source, entryName, ignoreCaseFallback = false)
+            ZipSourceHelper.readEntryBytes(
+                appContext,
+                source,
+                entryName,
+                ignoreCaseFallback = false,
+                readBudget = readBudget
+            )
         }
 
         BookMetadata(
@@ -104,6 +119,7 @@ class CbzDocumentEngine(
         if (!BookSourceOpener.isSourceAccessible(appContext, source)) {
             throw BookFileUnavailableException("CBZ source unavailable: ${source.displayName}")
         }
+        val readBudget = readBudgetFactory()
         val localFile = BookSourceOpener.resolveLocalFile(source)?.takeIf { it.isFile }
         val openZip = localFile?.let { file ->
             runCatching { ZipFile(file) }.getOrElse { err ->
@@ -144,10 +160,16 @@ class CbzDocumentEngine(
             val comicInfo = comicInfoEntry?.let { entryName ->
                 val bytes = if (openZip != null) {
                     openZip.getEntry(entryName)?.let { ze ->
-                        openZip.getInputStream(ze).use { it.readBytes() }
+                        openZip.getInputStream(ze).use { it.readBoundedEntry(readBudget) }
                     }
                 } else {
-                    ZipSourceHelper.readEntryBytes(appContext, source, entryName, ignoreCaseFallback = false)
+                    ZipSourceHelper.readEntryBytes(
+                        appContext,
+                        source,
+                        entryName,
+                        ignoreCaseFallback = false,
+                        readBudget = readBudget
+                    )
                 }
                 bytes?.let(::parseComicInfo)
             }
@@ -157,7 +179,8 @@ class CbzDocumentEngine(
                 source = source,
                 zipFile = openZip,
                 pageEntries = sortedEntries,
-                preferRtlPageOrder = comicInfo?.isRtlManga == true
+                preferRtlPageOrder = comicInfo?.isRtlManga == true,
+                readBudget = readBudget
             )
         } catch (t: BookOpenException) {
             runCatching { openZip?.close() }
@@ -229,7 +252,8 @@ class CbzDocumentEngine(
         private val source: BookSource,
         private val zipFile: ZipFile?,
         private val pageEntries: List<String>,
-        override val preferRtlPageOrder: Boolean = false
+        override val preferRtlPageOrder: Boolean = false,
+        private val readBudget: BookReadBudget = BookReadBudget()
     ) : OpenedDocument, PagedPageRenderer, PagedReadingDirectionHint {
 
         private data class CachedPageBitmap(
@@ -365,7 +389,8 @@ class CbzDocumentEngine(
                 context = appContext,
                 source = source,
                 entryName = entryName,
-                ignoreCaseFallback = false
+                ignoreCaseFallback = false,
+                readBudget = readBudget
             ) ?: return null
             val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
@@ -419,7 +444,8 @@ class CbzDocumentEngine(
                 context = appContext,
                 source = source,
                 entryName = entryName,
-                ignoreCaseFallback = false
+                ignoreCaseFallback = false,
+                readBudget = readBudget
             ) ?: return null
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)

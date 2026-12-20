@@ -1,6 +1,7 @@
 package app.bookera.engines.epub
 
 import android.text.Html
+import app.bookera.engines.common.BookTooLargeException
 import app.bookera.engines.common.ZipSourceHelper
 import app.bookera.engines.model.BlockAlignment
 import app.bookera.engines.model.BlockDirection
@@ -52,14 +53,18 @@ internal object EpubXhtmlParser {
         val sanitizedXml = preprocessHtmlEntities(rawHtml)
         val entryDir = entryPath.substringBeforeLast('/', "")
 
-        val parsed = runCatching {
+        val parsed = try {
             parseWithXmlPull(
                 xml = sanitizedXml,
                 entryDir = entryDir,
                 defaultLanguage = defaultLanguage,
                 imageLoader = imageLoader
             )
-        }.getOrNull()
+        } catch (err: BookTooLargeException) {
+            throw err
+        } catch (_: Throwable) {
+            null
+        }
 
         val (blocks, detectedUnitLang) = if (parsed != null && parsed.first.isNotEmpty()) {
             parsed

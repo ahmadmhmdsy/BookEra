@@ -16,7 +16,9 @@ import app.bookera.domain.reader.ReflowAnchorProvider
 import app.bookera.domain.reader.ReflowableBookProvider
 import app.bookera.engines.common.BookCorruptedException
 import app.bookera.engines.common.BookFileUnavailableException
+import app.bookera.engines.common.BookReadBudget
 import app.bookera.engines.common.BookSourceOpener
+import app.bookera.engines.common.BookTooLargeException
 import app.bookera.engines.common.NaturalOrderComparator
 import app.bookera.engines.common.ZipSourceHelper
 import app.bookera.engines.model.BlockAlignment
@@ -43,7 +45,13 @@ class DocxDocumentEngine(
     override val formats: Set<BookFormat> = setOf(BookFormat.DOCX)
 
     override suspend fun readMetadata(source: BookSource): BookMetadata = withContext(Dispatchers.IO) {
-        val coreBytes = ZipSourceHelper.readEntryBytes(appContext, source, "docProps/core.xml")
+        val readBudget = BookReadBudget()
+        val coreBytes = ZipSourceHelper.readEntryBytes(
+            appContext,
+            source,
+            "docProps/core.xml",
+            readBudget = readBudget
+        )
         val (title, author) = if (coreBytes != null) {
             parseCoreXml(coreBytes)
         } else {
@@ -58,7 +66,13 @@ class DocxDocumentEngine(
             .minWithOrNull(NaturalOrderComparator)
 
         val coverBytes = firstMediaEntry?.let { entryName ->
-            ZipSourceHelper.readEntryBytes(appContext, source, entryName, ignoreCaseFallback = false)
+            ZipSourceHelper.readEntryBytes(
+                appContext,
+                source,
+                entryName,
+                ignoreCaseFallback = false,
+                readBudget = readBudget
+            )
         }
 
         BookMetadata(
@@ -78,33 +92,55 @@ class DocxDocumentEngine(
         if (!ZipSourceHelper.isValidZipArchive(appContext, source)) {
             throw BookCorruptedException("DOCX archive is corrupted or unreadable: ${source.displayName}")
         }
-        val docBytes = ZipSourceHelper.readEntryBytes(appContext, source, "word/document.xml")
-            ?: throw BookCorruptedException("Missing word/document.xml in DOCX: ${source.displayName}")
+        val readBudget = BookReadBudget()
+        val docBytes = ZipSourceHelper.readEntryBytes(
+            appContext,
+            source,
+            "word/document.xml",
+            readBudget = readBudget
+        ) ?: throw BookCorruptedException("Missing word/document.xml in DOCX: ${source.displayName}")
 
-        val coreBytes = ZipSourceHelper.readEntryBytes(appContext, source, "docProps/core.xml")
+        val coreBytes = ZipSourceHelper.readEntryBytes(
+            appContext,
+            source,
+            "docProps/core.xml",
+            readBudget = readBudget
+        )
         val (coreTitle, _) = if (coreBytes != null) parseCoreXml(coreBytes) else null to null
 
-        val rels = ZipSourceHelper.readEntryBytes(appContext, source, "word/_rels/document.xml.rels")
-            ?.let(::parseRelationships)
-            .orEmpty()
+        val rels = ZipSourceHelper.readEntryBytes(
+            appContext,
+            source,
+            "word/_rels/document.xml.rels",
+            readBudget = readBudget
+        )?.let(::parseRelationships).orEmpty()
 
-        val styles = ZipSourceHelper.readEntryBytes(appContext, source, "word/styles.xml")
-            ?.let(::parseStyles)
-            .orEmpty()
+        val styles = ZipSourceHelper.readEntryBytes(
+            appContext,
+            source,
+            "word/styles.xml",
+            readBudget = readBudget
+        )?.let(::parseStyles).orEmpty()
 
-        val footnotes = ZipSourceHelper.readEntryBytes(appContext, source, "word/footnotes.xml")
-            ?.let(::parseFootnotes)
-            .orEmpty()
+        val footnotes = ZipSourceHelper.readEntryBytes(
+            appContext,
+            source,
+            "word/footnotes.xml",
+            readBudget = readBudget
+        )?.let(::parseFootnotes).orEmpty()
 
         val fallbackTitle = coreTitle ?: BookFormatDetector.titleFromDisplayName(source.displayName)
-        val parsedBlocks = runCatching {
+        val parsedBlocks = try {
             parseDocumentBlocks(
                 source = source,
                 bytes = docBytes,
                 rels = rels,
-                styles = styles
+                styles = styles,
+                readBudget = readBudget
             )
-        }.getOrElse { err ->
+        } catch (err: BookTooLargeException) {
+            throw err
+        } catch (err: Throwable) {
             throw BookCorruptedException("Corrupted DOCX XML in ${source.displayName}: ${err.message}", err)
         }
 
@@ -322,7 +358,8 @@ class DocxDocumentEngine(
         source: BookSource,
         bytes: ByteArray,
         rels: Map<String, DocxRel>,
-        styles: Map<String, DocxStyleDef>
+        styles: Map<String, DocxStyleDef>,
+        readBudget: BookReadBudget
     ): List<ParsedDocBlock> {
         val parser = newPullParser(bytes)
         val parsedBlocks = mutableListOf<ParsedDocBlock>()
@@ -402,7 +439,12 @@ class DocxDocumentEngine(
             } else {
                 ZipSourceHelper.normalizeZipPath("word/$cleanTarget")
             }
-            val imgBytes = ZipSourceHelper.readEntryBytes(appContext, source, resolvedPath)
+            val imgBytes = ZipSourceHelper.readEntryBytes(
+                appContext,
+                source,
+                resolvedPath,
+                readBudget = readBudget
+            )
             val fallbackAlt = resolvedPath.substringAfterLast('/')
             return BookBlock.Image(
                 bytes = imgBytes,

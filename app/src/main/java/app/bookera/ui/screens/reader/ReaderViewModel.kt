@@ -45,6 +45,7 @@ import app.bookera.domain.reader.ReflowableBookProvider
 import app.bookera.engines.common.BookCorruptedException
 import app.bookera.engines.common.BookFileUnavailableException
 import app.bookera.engines.common.BookSourceOpener
+import app.bookera.engines.common.BookTooLargeException
 import app.bookera.engines.model.BookBlock
 import app.bookera.engines.model.BookModelText
 import app.bookera.engines.model.BookUnit
@@ -93,6 +94,7 @@ enum class ReaderErrorKind {
     FILE_UNAVAILABLE,
     FILE_DISAPPEARED,
     CORRUPTED_FILE,
+    TOO_LARGE,
     EMPTY_CONTENT,
     UNKNOWN
 }
@@ -576,6 +578,7 @@ class ReaderViewModel(
                 }
                 if (wasAlreadyOpen) ReaderErrorKind.FILE_DISAPPEARED else ReaderErrorKind.FILE_UNAVAILABLE
             }
+            is BookTooLargeException -> ReaderErrorKind.TOO_LARGE
             is BookCorruptedException,
             is java.util.zip.ZipException,
             is org.xmlpull.v1.XmlPullParserException -> ReaderErrorKind.CORRUPTED_FILE

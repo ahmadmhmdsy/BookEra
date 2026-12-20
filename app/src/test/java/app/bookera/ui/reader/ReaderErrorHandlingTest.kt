@@ -28,6 +28,7 @@ import app.bookera.domain.model.LibraryBook
 import app.bookera.domain.reader.ReaderTextUtils
 import app.bookera.engines.comic.CbzDocumentEngine
 import app.bookera.engines.common.BookCorruptedException
+import app.bookera.engines.common.BookReadBudget
 import app.bookera.engines.docx.DocxDocumentEngine
 import app.bookera.engines.epub.EpubDocumentEngine
 import app.bookera.engines.fb2.Fb2DocumentEngine
@@ -338,6 +339,56 @@ class ReaderErrorHandlingTest {
             val resolved = doc.resolve(locator)
             assertFalse(ReaderTextUtils.isHighlightAnchored(doc.unitText(0), resolved))
         }
+    }
+
+    @Test
+    fun `oversized book maps to TOO_LARGE and shows the too-large error card`() = runTest(testDispatcher) {
+        val cbzFile = File(tempFolder.newFolder("too_large"), "too_large.cbz")
+        ZipOutputStream(cbzFile.outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry("1.png"))
+            zip.write(byteArrayOf(1, 2, 3, 4))
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("ComicInfo.xml"))
+            zip.write("<ComicInfo><Title>Oversized</Title></ComicInfo>".toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+        }
+        libraryRepository.insertBook(
+            LibraryBook(
+                uri = cbzFile.toURI().toString(),
+                fileHash = "hash_too_large",
+                displayName = "too_large.cbz",
+                title = "Oversized CBZ",
+                format = BookFormat.CBZ,
+                fileSizeBytes = cbzFile.length(),
+                isAvailable = true
+            )
+        )
+        val vm = createVm(
+            "vm_too_large",
+            "hash_too_large",
+            DefaultEngineRegistry(
+                listOf(CbzDocumentEngine(context) { BookReadBudget(maxBytes = 10L) })
+            )
+        )
+        val deadline = System.currentTimeMillis() + 5_000L
+        while (System.currentTimeMillis() < deadline) {
+            testDispatcher.scheduler.advanceUntilIdle()
+            if (vm.uiState.value.contentState is ReaderContentState.Error) break
+            Thread.sleep(15)
+        }
+        val errState = vm.uiState.value.contentState as ReaderContentState.Error
+        assertEquals(ReaderErrorKind.TOO_LARGE, errState.kind)
+
+        composeRule.setContent {
+            BookEraTheme {
+                ReaderScreen(viewModel = vm, onNavigateBack = {})
+            }
+        }
+        composeRule.waitUntil(5_000L) {
+            composeRule.onAllNodes(hasTestTag("reader_error_card")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("reader_error_card").assertIsDisplayed()
+        composeRule.onNodeWithText("File too large to open").assertIsDisplayed()
     }
 
     @Test

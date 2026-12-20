@@ -9,6 +9,8 @@ import app.bookera.core.contracts.BookSource
 import app.bookera.core.contracts.LayoutKind
 import app.bookera.data.debug.SampleDocumentGenerator
 import app.bookera.domain.reader.PagedReadingDirectionHint
+import app.bookera.engines.common.BookTooLargeException
+import app.bookera.engines.common.BoundedRead
 import app.bookera.engines.comic.CbzDocumentEngine
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -149,6 +151,40 @@ class CbzDocumentEngineTest {
             assertFalse(ratio!!.isNaN())
             assertTrue(ratio in 0.65f..0.75f)
         }
+    }
+
+    @Test
+    fun `cbz open rejects an oversized ComicInfo entry with BookTooLargeException`() = runTest {
+        val cbzFile = File(tempFolder.newFolder("cbz_oversized"), "oversized.cbz")
+        cbzFile.outputStream().buffered().use { output ->
+            ZipOutputStream(output).use { zip ->
+                zip.putNextEntry(ZipEntry("1.png"))
+                zip.write(createPngBytes(16, 16, Color.BLACK))
+                zip.closeEntry()
+                zip.putNextEntry(ZipEntry("ComicInfo.xml"))
+                val chunk = ByteArray(64 * 1024)
+                var remaining = BoundedRead.MAX_ENTRY_BYTES + 1L
+                while (remaining > 0L) {
+                    val count = minOf(chunk.size.toLong(), remaining).toInt()
+                    zip.write(chunk, 0, count)
+                    remaining -= count
+                }
+                zip.closeEntry()
+            }
+        }
+        val source = BookSource(
+            uri = cbzFile.toURI().toString(),
+            fileHash = "hash_oversized_cbz",
+            format = BookFormat.CBZ,
+            displayName = "oversized.cbz"
+        )
+
+        val failure = runCatching { CbzDocumentEngine(context).open(source) }.exceptionOrNull()
+
+        assertTrue(
+            "Expected BookTooLargeException but got $failure",
+            failure is BookTooLargeException
+        )
     }
 
     private fun createPngBytes(width: Int, height: Int, color: Int): ByteArray {

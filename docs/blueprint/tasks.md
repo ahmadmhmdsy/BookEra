@@ -644,3 +644,29 @@ Confirm on a real phone what the emulator can't show.
 - [device] `device.ps1 -Logcat` after each scenario: no FATAL/ANR
 - [human] Results table in docs/evidence/T24/phone-round.md (scenario, phone, result, issue link)
 - [human] All blockers fixed or moved to v1.1 with the user's OK
+
+## T25 — Bounded input and honest partial import
+- status: doing
+- milestone: v1.0
+- depends: T21
+- fit: ai-studio=no (local); dsh=yes
+- size: M
+- split: bounded reads + font importer (T25a); backup limits, collision-safe font restore and partial import reporting (T25b)
+- loop-safe: no
+- done-in:
+- progress: 2026-12-20 (dsh): bounded ZIP/EPUB/DOCX/CBZ reads, backup font limits, collision-safe font restore and partial import reporting implemented; verify PASS (docs/evidence/T25/verify-20261220-142027.txt). Device checks pending: no emulator connected.
+
+### Goal
+A compressed archive or crafted backup cannot exhaust memory, and an import that restores only part of the data says so instead of claiming success.
+
+### Requirements
+- `InputStream.readBounded(maxBytes)` and `BookTooLargeException`; 64 MB per entry and 512 MB cumulative per book open; route ZipSourceHelper, CBZ, EPUB, DOCX and font import through it.
+- Reader maps `BookTooLargeException` to the error screen with "File too large to open" in both languages.
+- Backup import allows at most 50 fonts and 200 MB total, rejecting the whole archive while reading.
+- Font restore writes a temp file, validates it, never overwrites or deletes an existing font, returns the id actually used, and settings remap the active font to it.
+- Partial import reports `partial` and `failedParts` ("fonts", "settings"); the UI shows "Partially restored: …" in both languages.
+
+### Acceptance
+- [auto] verify passes (PASS 2026-12-20: docs/evidence/T25/verify-20261220-142027.txt — 100 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 90 warnings)
+- [device] Backup round trip still passes; repeat the T21b steps (OPEN: no device connected at commit time)
+- [device] A corrupted EPUB still shows the error screen (OPEN: no device connected at commit time)

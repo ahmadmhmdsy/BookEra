@@ -183,6 +183,7 @@
     <string name="reader_error_disappeared_body">The book file was moved or deleted while you were reading. Return to your library and rescan if you relocated it.</string>
     <string name="reader_error_corrupted_title">Corrupted or unreadable file</string>
     <string name="reader_error_corrupted_body">This file appears damaged or does not match a valid document structure. BookEra kept your library record intact.</string>
+    <string name="reader_error_too_large_body">File too large to open</string>
     <string name="reader_back_to_library">Back to library</string>
     <string name="reader_retry">Retry</string>
     <string name="reader_toc">Table of contents</string>
@@ -368,6 +369,10 @@
     <string name="backup_preview_confirm">Merge &amp; restore</string>
     <string name="backup_import_success">Restored %1$d books, %2$d progress records, %3$d annotations, %4$d collections</string>
     <string name="backup_import_error">Backup import failed: %1$s</string>
+    <string name="backup_import_partial">Partially restored: %1$s</string>
+    <string name="backup_import_part_fonts">fonts</string>
+    <string name="backup_import_part_settings">settings</string>
+    <string name="backup_import_part_other">some items</string>
     <string name="backup_error_unsupported_schema">Unsupported backup schema version (%1$d). Please update BookEra.</string>
 
     <!-- About Screen -->

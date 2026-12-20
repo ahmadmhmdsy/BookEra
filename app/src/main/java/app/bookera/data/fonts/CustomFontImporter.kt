@@ -5,8 +5,12 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.provider.OpenableColumns
 import app.bookera.domain.model.ImportedFont
+import app.bookera.engines.common.BookTooLargeException
+import app.bookera.engines.common.readBounded
 import java.io.File
 import java.io.IOException
+import java.nio.file.FileAlreadyExistsException
+import java.nio.file.Files
 import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -14,7 +18,8 @@ import kotlinx.coroutines.withContext
 
 class CustomFontImporter(
     private val appContext: Context,
-    private val fontsDir: File = File(appContext.filesDir, "imported_fonts")
+    private val fontsDir: File = File(appContext.filesDir, "imported_fonts"),
+    private val maxFontBytes: Long = MAX_FONT_BYTES.toLong()
 ) {
     companion object {
         private const val MAX_FONT_BYTES = 25 * 1024 * 1024 // 25 MB
@@ -56,11 +61,12 @@ class CustomFontImporter(
         runCatching {
             val rawName = resolveDisplayName(uri)
             val bytes = appContext.contentResolver.openInputStream(uri)?.use { stream ->
-                val buffer = stream.readBytes()
-                if (buffer.size > MAX_FONT_BYTES) {
-                    throw IOException("Font file exceeds 25 MB limit")
+                try {
+                    stream.readBounded(maxFontBytes)
+                } catch (err: BookTooLargeException) {
+                    val limitMb = maxFontBytes / (1024L * 1024L)
+                    throw IOException("Font file exceeds $limitMb MB limit", err)
                 }
-                buffer
             } ?: throw IOException("Unable to read selected font file")
 
             if (!hasValidFontHeader(bytes)) {
@@ -103,7 +109,7 @@ class CustomFontImporter(
         bytes: ByteArray,
         validateSystemTypeface: Boolean = true
     ): ImportedFont? = withContext(Dispatchers.IO) {
-        if (bytes.isEmpty() || bytes.size > MAX_FONT_BYTES || !hasValidFontHeader(bytes)) {
+        if (bytes.isEmpty() || bytes.size.toLong() > maxFontBytes || !hasValidFontHeader(bytes)) {
             return@withContext null
         }
         val safeId = id.replace(Regex("[^A-Za-z0-9_-]"), "").take(24).ifEmpty {
@@ -113,23 +119,54 @@ class CustomFontImporter(
         if (!fontsDir.exists()) {
             fontsDir.mkdirs()
         }
-        val destFile = File(fontsDir, "$safeId.$ext")
-        return@withContext runCatching {
-            destFile.writeBytes(bytes)
+        // Validate a private temp file first. An existing font with the same id is
+        // never overwritten or deleted; a collision is written under a new id.
+        val tempFile = File(fontsDir, ".restore-${UUID.randomUUID()}.tmp")
+        try {
+            tempFile.writeBytes(bytes)
             if (validateSystemTypeface) {
-                val tf = Typeface.createFromFile(destFile)
+                val tf = Typeface.createFromFile(tempFile)
                     ?: throw IllegalArgumentException("Invalid typeface")
                 tf.style
             }
-            ImportedFont(
-                id = safeId,
-                displayName = displayName.ifBlank { cleanDisplayName(fileName) },
-                fileName = fileName.ifBlank { destFile.name },
-                filePath = destFile.absolutePath
-            )
-        }.onFailure {
-            runCatching { destFile.delete() }
-        }.getOrNull()
+            var attempt = 1
+            while (true) {
+                val candidateId = if (attempt == 1) safeId else "${safeId.take(16)}_$attempt"
+                val destFile = File(fontsDir, "$candidateId.$ext")
+                if (destFile.exists()) {
+                    if (destFile.isFile &&
+                        destFile.length() == bytes.size.toLong() &&
+                        destFile.readBytes().contentEquals(bytes)
+                    ) {
+                        runCatching { Files.deleteIfExists(tempFile.toPath()) }
+                        return@withContext ImportedFont(
+                            id = candidateId,
+                            displayName = displayName.ifBlank { cleanDisplayName(fileName) },
+                            fileName = fileName.ifBlank { destFile.name },
+                            filePath = destFile.absolutePath
+                        )
+                    }
+                    attempt++
+                    continue
+                }
+                try {
+                    Files.move(tempFile.toPath(), destFile.toPath())
+                    return@withContext ImportedFont(
+                        id = candidateId,
+                        displayName = displayName.ifBlank { cleanDisplayName(fileName) },
+                        fileName = fileName.ifBlank { destFile.name },
+                        filePath = destFile.absolutePath
+                    )
+                } catch (_: FileAlreadyExistsException) {
+                    attempt++
+                }
+            }
+            @Suppress("UNREACHABLE_CODE")
+            null
+        } catch (_: Throwable) {
+            runCatching { Files.deleteIfExists(tempFile.toPath()) }
+            null
+        }
     }
 
     suspend fun deleteFontFile(font: ImportedFont) = withContext(Dispatchers.IO) {

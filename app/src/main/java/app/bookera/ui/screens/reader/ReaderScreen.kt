@@ -1250,6 +1250,8 @@ private fun ReaderErrorCard(
             stringResource(R.string.reader_error_disappeared_body)
         app.bookera.ui.screens.reader.ReaderErrorKind.CORRUPTED_FILE ->
             stringResource(R.string.reader_error_corrupted_body)
+        app.bookera.ui.screens.reader.ReaderErrorKind.TOO_LARGE ->
+            stringResource(R.string.reader_error_too_large_body)
         app.bookera.ui.screens.reader.ReaderErrorKind.EMPTY_CONTENT ->
             stringResource(R.string.reader_error_empty_content)
         app.bookera.ui.screens.reader.ReaderErrorKind.UNKNOWN ->

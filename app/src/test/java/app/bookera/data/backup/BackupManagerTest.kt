@@ -2,7 +2,9 @@ package app.bookera.data.backup
 
 import android.content.Context
 import android.net.Uri
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.room.Room
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
@@ -34,10 +36,12 @@ import app.bookera.domain.model.ReadingStatus
 import app.bookera.domain.model.ShellThemePreset
 import app.bookera.domain.model.StorageAccessTier
 import java.io.File
+import java.io.IOException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -45,6 +49,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -659,6 +664,282 @@ class BackupManagerTest {
             assertEquals(2000L, migratedWithoutLastOpened.updatedAt)
         } finally {
             migratedDb.close()
+        }
+    }
+
+    @Test
+    fun `import rejects more than 50 fonts before changing the database`() = runTest {
+        val ioDispatcher = UnconfinedTestDispatcher(testScheduler)
+        val db = newDb()
+        val settings = newSettings("font_count_prefs")
+        val manager = BackupManager(
+            appContext = context,
+            database = db,
+            settingsRepository = settings,
+            customFontImporter = CustomFontImporter(context),
+            ioDispatcher = ioDispatcher,
+            validateImportedTypefaceWithSystem = false
+        )
+        val fontRecords = (0 until 51).map { index ->
+            BackupImportedFontRecord(
+                id = "font_$index",
+                displayName = "Font $index",
+                fileName = "font_$index.ttf",
+                archivePath = "fonts/font_$index.ttf"
+            )
+        }
+        val entries = linkedMapOf<String, ByteArray>()
+        entries[BackupSchema.ENTRY_BACKUP_JSON] = json.encodeToString(
+            BookEraBackupArchive(
+                schemaVersion = BackupSchema.CURRENT_SCHEMA_VERSION,
+                appVersionName = "1.0",
+                exportedAt = 1000L,
+                exportDate = "2026-12-20",
+                books = listOf(BackupBookRecord(fileHash = "hash_many_fonts", title = "Many Fonts"))
+            )
+        ).toByteArray(Charsets.UTF_8)
+        entries[BackupSchema.ENTRY_SETTINGS_JSON] = json.encodeToString(
+            BackupSettingsRecord(importedFonts = fontRecords)
+        ).toByteArray(Charsets.UTF_8)
+        fontRecords.forEach { record ->
+            entries[record.archivePath] = fontBytes(0x10)
+        }
+        val zip = File(tempFolder.newFolder(), "many_fonts.zip").also { writeBackupZip(it, entries) }
+
+        val result = manager.importFromUri(Uri.fromFile(zip))
+
+        val error = result.exceptionOrNull()
+        assertTrue(
+            "Expected InvalidBackupArchiveException but got $error",
+            error is InvalidBackupArchiveException
+        )
+        assertTrue(error!!.message.orEmpty().contains("font", ignoreCase = true))
+        assertEquals(0, db.bookDao().getAllBooks().size)
+        assertTrue(settings.settings.first().importedFonts.isEmpty())
+    }
+
+    @Test
+    fun `import rejects fonts over the total size cap while reading`() = runTest {
+        val ioDispatcher = UnconfinedTestDispatcher(testScheduler)
+        val db = newDb()
+        val settings = newSettings("font_total_prefs")
+        val manager = BackupManager(
+            appContext = context,
+            database = db,
+            settingsRepository = settings,
+            customFontImporter = CustomFontImporter(context),
+            ioDispatcher = ioDispatcher,
+            validateImportedTypefaceWithSystem = false,
+            maxBackupFontTotalBytes = 250L
+        )
+        val fontRecords = (0 until 3).map { index ->
+            BackupImportedFontRecord(
+                id = "big_font_$index",
+                displayName = "Big Font $index",
+                fileName = "big_font_$index.ttf",
+                archivePath = "fonts/big_font_$index.ttf"
+            )
+        }
+        val entries = linkedMapOf<String, ByteArray>()
+        entries[BackupSchema.ENTRY_BACKUP_JSON] = json.encodeToString(
+            BookEraBackupArchive(
+                schemaVersion = BackupSchema.CURRENT_SCHEMA_VERSION,
+                appVersionName = "1.0",
+                exportedAt = 1000L,
+                exportDate = "2026-12-20",
+                books = listOf(BackupBookRecord(fileHash = "hash_big_fonts", title = "Big Fonts"))
+            )
+        ).toByteArray(Charsets.UTF_8)
+        entries[BackupSchema.ENTRY_SETTINGS_JSON] = json.encodeToString(
+            BackupSettingsRecord(importedFonts = fontRecords)
+        ).toByteArray(Charsets.UTF_8)
+        fontRecords.forEach { record ->
+            entries[record.archivePath] = ByteArray(100) { 0x41 }
+        }
+        val zip = File(tempFolder.newFolder(), "big_fonts.zip").also { writeBackupZip(it, entries) }
+
+        val result = manager.importFromUri(Uri.fromFile(zip))
+
+        val error = result.exceptionOrNull()
+        assertTrue(
+            "Expected InvalidBackupArchiveException but got $error",
+            error is InvalidBackupArchiveException
+        )
+        assertTrue(error!!.message.orEmpty().contains("total", ignoreCase = true))
+        assertEquals(0, db.bookDao().getAllBooks().size)
+        assertTrue(settings.settings.first().importedFonts.isEmpty())
+    }
+
+    @Test
+    fun `import keeps an existing font when the archive reuses its id`() = runTest {
+        val ioDispatcher = UnconfinedTestDispatcher(testScheduler)
+        val sourceDb = newDb()
+        val sourceSettings = newSettings("collision_source_prefs")
+        val sourceFontsDir = tempFolder.newFolder("collision_source_fonts")
+        val sourceBytes = fontBytes(0x21)
+        val sourceFontFile = File(sourceFontsDir, "shared_font.ttf").apply { writeBytes(sourceBytes) }
+        sourceSettings.addImportedFont(
+            ImportedFont(
+                id = "shared_font",
+                displayName = "Shared Font",
+                fileName = "shared_font.ttf",
+                filePath = sourceFontFile.absolutePath
+            ),
+            selectImmediately = true
+        )
+        val backupZip = File(tempFolder.newFolder(), "collision_backup.zip")
+        BackupManager(
+            appContext = context,
+            database = sourceDb,
+            settingsRepository = sourceSettings,
+            customFontImporter = CustomFontImporter(context, fontsDir = sourceFontsDir),
+            ioDispatcher = ioDispatcher,
+            validateImportedTypefaceWithSystem = false
+        ).exportToUri(Uri.fromFile(backupZip)).getOrThrow()
+
+        val targetDb = newDb()
+        val targetSettings = newSettings("collision_target_prefs")
+        val targetFontsDir = tempFolder.newFolder("collision_target_fonts")
+        val oldBytes = fontBytes(0x55)
+        val oldFontFile = File(targetFontsDir, "shared_font.ttf").apply { writeBytes(oldBytes) }
+        val targetManager = BackupManager(
+            appContext = context,
+            database = targetDb,
+            settingsRepository = targetSettings,
+            customFontImporter = CustomFontImporter(context, fontsDir = targetFontsDir),
+            ioDispatcher = ioDispatcher,
+            validateImportedTypefaceWithSystem = false
+        )
+
+        val result = targetManager.importFromUri(Uri.fromFile(backupZip)).getOrThrow()
+
+        assertFalse(result.partial)
+        assertEquals(1, result.fontsRestored)
+        assertArrayEquals(oldBytes, oldFontFile.readBytes())
+        val targetFiles = targetFontsDir.listFiles().orEmpty()
+        assertEquals(2, targetFiles.size)
+        val newFontFile = targetFiles.single { it.absolutePath != oldFontFile.absolutePath }
+        assertArrayEquals(sourceBytes, newFontFile.readBytes())
+        val applied = targetSettings.settings.first()
+        val restoredFont = applied.importedFonts.single()
+        assertTrue(restoredFont.id != "shared_font")
+        assertEquals(newFontFile.absolutePath, restoredFont.filePath)
+        assertEquals(restoredFont.id, applied.activeCustomFontId)
+    }
+
+    @Test
+    fun `settings failure after the database commit reports a partial import and keeps rows`() = runTest {
+        val ioDispatcher = UnconfinedTestDispatcher(testScheduler)
+        val db = newDb()
+        val failingSettings = newFailingSettings("partial_settings_prefs")
+        val manager = BackupManager(
+            appContext = context,
+            database = db,
+            settingsRepository = failingSettings,
+            customFontImporter = CustomFontImporter(context),
+            ioDispatcher = ioDispatcher,
+            validateImportedTypefaceWithSystem = false
+        )
+        val entries = linkedMapOf<String, ByteArray>(
+            BackupSchema.ENTRY_BACKUP_JSON to json.encodeToString(
+                BookEraBackupArchive(
+                    schemaVersion = BackupSchema.CURRENT_SCHEMA_VERSION,
+                    appVersionName = "1.0",
+                    exportedAt = 1000L,
+                    exportDate = "2026-12-20",
+                    books = listOf(BackupBookRecord(fileHash = "hash_partial", title = "Partial Book"))
+                )
+            ).toByteArray(Charsets.UTF_8),
+            BackupSchema.ENTRY_SETTINGS_JSON to json.encodeToString(
+                BackupSettingsRecord(shellThemePreset = ShellThemePreset.SLATE_DARK.storageKey)
+            ).toByteArray(Charsets.UTF_8)
+        )
+        val zip = File(tempFolder.newFolder(), "partial_settings.zip").also { writeBackupZip(it, entries) }
+
+        val result = manager.importFromUri(Uri.fromFile(zip)).getOrThrow()
+
+        assertTrue(result.partial)
+        assertEquals(listOf("settings"), result.failedParts)
+        assertFalse(result.settingsApplied)
+        assertEquals(1, result.booksUpdated)
+        val rows = db.bookDao().getAllBooks()
+        assertEquals(1, rows.size)
+        assertEquals("Partial Book", rows.single().title)
+    }
+
+    @Test
+    fun `font restore failure is reported as partial while settings still apply`() = runTest {
+        val ioDispatcher = UnconfinedTestDispatcher(testScheduler)
+        val db = newDb()
+        val settings = newSettings("partial_fonts_prefs")
+        val fontsDir = tempFolder.newFolder("partial_fonts_dir")
+        val manager = BackupManager(
+            appContext = context,
+            database = db,
+            settingsRepository = settings,
+            customFontImporter = CustomFontImporter(context, fontsDir = fontsDir),
+            ioDispatcher = ioDispatcher,
+            validateImportedTypefaceWithSystem = false
+        )
+        val entries = linkedMapOf<String, ByteArray>(
+            BackupSchema.ENTRY_BACKUP_JSON to json.encodeToString(
+                BookEraBackupArchive(
+                    schemaVersion = BackupSchema.CURRENT_SCHEMA_VERSION,
+                    appVersionName = "1.0",
+                    exportedAt = 1000L,
+                    exportDate = "2026-12-20",
+                    books = listOf(BackupBookRecord(fileHash = "hash_bad_font", title = "Bad Font"))
+                )
+            ).toByteArray(Charsets.UTF_8),
+            BackupSchema.ENTRY_SETTINGS_JSON to json.encodeToString(
+                BackupSettingsRecord(shellThemePreset = ShellThemePreset.SLATE_DARK.storageKey)
+            ).toByteArray(Charsets.UTF_8),
+            "fonts/bad_font.ttf" to "not a font".toByteArray(Charsets.UTF_8)
+        )
+        val zip = File(tempFolder.newFolder(), "partial_fonts.zip").also { writeBackupZip(it, entries) }
+
+        val result = manager.importFromUri(Uri.fromFile(zip)).getOrThrow()
+
+        assertTrue(result.partial)
+        assertEquals(listOf("fonts"), result.failedParts)
+        assertTrue(result.settingsApplied)
+        assertEquals(1, result.booksUpdated)
+        assertEquals(1, db.bookDao().getAllBooks().size)
+        assertTrue(fontsDir.listFiles().orEmpty().isEmpty())
+        val applied = settings.settings.first()
+        assertEquals(ShellThemePreset.SLATE_DARK, applied.shellThemePreset)
+        assertTrue(applied.importedFonts.isEmpty())
+    }
+
+    private fun newFailingSettings(name: String): SettingsRepository {
+        val file = File(tempFolder.newFolder(), "$name.preferences_pb")
+        val delegate = PreferenceDataStoreFactory.create(
+            scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
+            produceFile = { file }
+        )
+        return SettingsRepository(FailingSettingsDataStore(delegate))
+    }
+
+    private fun writeBackupZip(file: File, entries: Map<String, ByteArray>) {
+        ZipOutputStream(file.outputStream()).use { zip ->
+            entries.forEach { (name, bytes) ->
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(bytes)
+                zip.closeEntry()
+            }
+        }
+    }
+
+    private fun fontBytes(seed: Int): ByteArray =
+        byteArrayOf(0x00, 0x01, 0x00, 0x00, 0x00, 0x0A) + ByteArray(64) { seed.toByte() }
+
+    private class FailingSettingsDataStore(
+        private val delegate: DataStore<Preferences>
+    ) : DataStore<Preferences> {
+        override val data: Flow<Preferences> = delegate.data
+
+        override suspend fun updateData(transform: suspend (Preferences) -> Preferences): Preferences {
+            throw IOException("simulated settings write failure")
         }
     }
 }

@@ -16,3 +16,8 @@ class BookCorruptedException(
     message: String,
     cause: Throwable? = null
 ) : BookOpenException(message, cause)
+
+class BookTooLargeException(
+    message: String,
+    cause: Throwable? = null
+) : BookOpenException(message, cause)
