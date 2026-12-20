@@ -25,7 +25,7 @@ import app.bookera.data.local.entity.WatchedFolderEntity
         WatchedFolderEntity::class
     ],
     version = 4,
-    exportSchema = false
+    exportSchema = true
 )
 @TypeConverters(BookEraTypeConverters::class)
 abstract class BookEraDatabase : RoomDatabase() {

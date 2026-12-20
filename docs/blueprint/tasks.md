@@ -584,6 +584,8 @@ A signed, shrunk, benchmarked APK published on GitHub Releases.
 - R8 shrinking with keep rules for native libraries; per-ABI APK splits; release signing with an offline-backed-up key (the user creates and stores it, never the agent).
 - GitHub Releases + in-app "Check for updates" (off by default, the only network call).
 - Macrobenchmark with a 10,000-book library on a mid-range device.
+- Note: run the unit suite on Linux before release. `SettingsRepositoryTest` is skipped on Windows
+  (listed in `scripts/known-skips.txt`; DataStore 1.1.7 cannot rename over an existing file there).
 
 ### Acceptance
 - [auto] `gradlew assembleRelease` succeeds (signing config provided by the user)

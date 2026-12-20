@@ -39,6 +39,7 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.encodeToString
@@ -551,36 +552,60 @@ class BackupManagerTest {
     }
 
     @Test
-    fun `database migration 3 to 4 backfills updatedAt without losing existing books`() {
+    fun `database migration 3 to 4 backfills updatedAt on a real v3 schema`() = runBlocking {
         val dbFile = File(tempFolder.newFolder(), "mig34.db")
         val callback = object : SupportSQLiteOpenHelper.Callback(3) {
             override fun onCreate(db: SupportSQLiteDatabase) {
+                // Real v3 schema (v4 entities minus books.updatedAt), including every table and index
+                // Room validates when it opens the migrated database.
                 db.execSQL(
                     """
-                    CREATE TABLE IF NOT EXISTS books (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-                        uri TEXT NOT NULL,
-                        fileHash TEXT NOT NULL,
-                        displayName TEXT NOT NULL,
-                        title TEXT NOT NULL,
-                        author TEXT,
-                        series TEXT,
-                        seriesIndex REAL,
-                        language TEXT,
-                        format TEXT NOT NULL,
-                        fileSizeBytes INTEGER NOT NULL,
-                        lastModified INTEGER NOT NULL,
-                        coverPath TEXT,
-                        readingStatus TEXT NOT NULL,
-                        isFavorite INTEGER NOT NULL,
-                        isAvailable INTEGER NOT NULL,
-                        isInTrash INTEGER NOT NULL,
-                        addedAt INTEGER NOT NULL,
-                        lastOpenedAt INTEGER,
-                        folderUri TEXT,
-                        folderDisplayName TEXT
+                    CREATE TABLE IF NOT EXISTS `books` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `uri` TEXT NOT NULL,
+                        `treeUri` TEXT,
+                        `fileHash` TEXT NOT NULL,
+                        `displayName` TEXT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `author` TEXT,
+                        `series` TEXT,
+                        `seriesIndex` REAL,
+                        `language` TEXT,
+                        `format` TEXT NOT NULL,
+                        `coverPath` TEXT,
+                        `fileSizeBytes` INTEGER NOT NULL,
+                        `lastModifiedMs` INTEGER NOT NULL,
+                        `folderPath` TEXT,
+                        `readingStatus` TEXT NOT NULL,
+                        `isFavorite` INTEGER NOT NULL,
+                        `isAvailable` INTEGER NOT NULL,
+                        `isInTrash` INTEGER NOT NULL,
+                        `addedAt` INTEGER NOT NULL,
+                        `lastOpenedAt` INTEGER
                     )
                     """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_books_fileHash` ON `books` (`fileHash`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_books_readingStatus` ON `books` (`readingStatus`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_books_folderPath` ON `books` (`folderPath`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `reading_progress` (`fileHash` TEXT NOT NULL, `locatorJson` TEXT NOT NULL, `totalProgression` REAL NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`fileHash`))"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `annotations` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `fileHash` TEXT NOT NULL, `kind` TEXT NOT NULL, `locatorJson` TEXT NOT NULL, `endLocatorJson` TEXT, `quotedText` TEXT, `noteText` TEXT, `colorKey` TEXT NOT NULL, `bookTitleSnapshot` TEXT NOT NULL, `isOrphaned` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_annotations_fileHash` ON `annotations` (`fileHash`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `collections` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `book_collection_cross_ref` (`collectionId` INTEGER NOT NULL, `fileHash` TEXT NOT NULL, PRIMARY KEY(`collectionId`, `fileHash`))"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_book_collection_cross_ref_fileHash` ON `book_collection_cross_ref` (`fileHash`)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `watched_folders` (`treeUri` TEXT NOT NULL, `displayName` TEXT NOT NULL, `lastScannedAt` INTEGER NOT NULL, `bookCount` INTEGER NOT NULL, PRIMARY KEY(`treeUri`))"
                 )
             }
 
@@ -592,20 +617,48 @@ class BackupManagerTest {
                 .callback(callback)
                 .build()
         )
-        val v3 = helper.writableDatabase
-        v3.execSQL(
-            """
-            INSERT INTO books (uri, fileHash, displayName, title, format, fileSizeBytes, lastModified,
-                               readingStatus, isFavorite, isAvailable, isInTrash, addedAt, lastOpenedAt)
-            VALUES ('file:///a.txt', 'hash_a', 'a.txt', 'Book A', 'TXT', 100, 200,
-                    'READING_NOW', 1, 1, 0, 1000, 4500)
-            """.trimIndent()
-        )
-        BookEraDatabase.MIGRATION_3_4.migrate(v3)
-        v3.query("SELECT updatedAt FROM books WHERE fileHash = 'hash_a'").use { cursor ->
-            assertTrue(cursor.moveToFirst())
-            assertEquals(4500L, cursor.getLong(0))
+        try {
+            val v3 = helper.writableDatabase
+            v3.execSQL(
+                """
+                INSERT INTO `books` (`uri`, `treeUri`, `fileHash`, `displayName`, `title`, `format`,
+                                    `fileSizeBytes`, `lastModifiedMs`, `folderPath`, `readingStatus`,
+                                    `isFavorite`, `isAvailable`, `isInTrash`, `addedAt`, `lastOpenedAt`)
+                VALUES ('content://tree/books/a.txt', 'content://tree/books', 'hash_a', 'a.txt', 'Book A', 'TXT',
+                        100, 200, '/Books', 'READING_NOW', 1, 1, 0, 1000, 4500)
+                """.trimIndent()
+            )
+            v3.execSQL(
+                """
+                INSERT INTO `books` (`uri`, `fileHash`, `displayName`, `title`, `format`,
+                                    `fileSizeBytes`, `lastModifiedMs`, `readingStatus`,
+                                    `isFavorite`, `isAvailable`, `isInTrash`, `addedAt`, `lastOpenedAt`)
+                VALUES ('file:///b.txt', 'hash_b', 'b.txt', 'Book B', 'TXT',
+                        200, 300, 'NONE', 0, 1, 0, 2000, NULL)
+                """.trimIndent()
+            )
+        } finally {
+            helper.close()
         }
-        helper.close()
+
+        val migratedDb = Room.databaseBuilder(context, BookEraDatabase::class.java, dbFile.absolutePath)
+            .addMigrations(BookEraDatabase.MIGRATION_3_4)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val books = migratedDb.bookDao().getAllBooks()
+            assertEquals(2, books.size)
+            val migratedWithLastOpened = books.single { it.fileHash == "hash_a" }
+            assertEquals("Book A", migratedWithLastOpened.title)
+            assertEquals("content://tree/books", migratedWithLastOpened.treeUri)
+            assertEquals("content://tree/books/a.txt", migratedWithLastOpened.uri)
+            assertEquals("/Books", migratedWithLastOpened.folderPath)
+            assertEquals(4500L, migratedWithLastOpened.updatedAt)
+
+            val migratedWithoutLastOpened = books.single { it.fileHash == "hash_b" }
+            assertEquals(2000L, migratedWithoutLastOpened.updatedAt)
+        } finally {
+            migratedDb.close()
+        }
     }
 }

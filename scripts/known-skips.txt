@@ -1,0 +1,3 @@
+# Skips that the verify gate allows. Format: Class#method — reason
+# Any skipped test not listed here makes verify.ps1 fail.
+SettingsRepositoryTest#settings repository persists all shell, reader, and library preferences — DataStore 1.1.7 cannot rename over an existing file on a Windows JVM (FileStorage.kt:121); run the suite on Linux before release (T20)

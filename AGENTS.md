@@ -19,8 +19,9 @@ Package, namespace and applicationId: `app.bookera`.
    wait for the user's OK unless they said to proceed.
 3. Implement only what the task asks. Don't refactor unrelated code.
 4. Verify:
-   - `.\scripts\verify.ps1` (contract guard, assembleDebug, unit tests) must exit 0.
-     Focused tests: `.\scripts\verify.ps1 -Tests "*Paginator*"`.
+   - `.\scripts\verify.ps1` (contract guard, assembleDebug, unit tests, lintDebug, test counts and skip gate) must exit 0.
+     Focused tests: `.\scripts\verify.ps1 -Tests "*Paginator*"`. Quick loops: add `-NoLint`. Skipped tests are
+     only allowed when listed in `scripts/known-skips.txt`.
    - Run the task's `[device]` steps with `.\scripts\device.ps1`; save evidence under
      `docs/evidence/<task-id>/` (`-Task <id> -Name <what>`).
 5. If the same check fails 3 times with different fixes, stop and explain.

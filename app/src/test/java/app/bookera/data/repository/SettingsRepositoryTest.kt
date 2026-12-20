@@ -27,7 +27,7 @@ class SettingsRepositoryTest {
 
     @Test
     fun `settings repository persists all shell, reader, and library preferences`() = runTest {
-        // DataStore's atomic file rename fails on a Windows JVM when the target exists; Android is fine.
+        // DataStore 1.1.7 fails to rename over an existing file on a Windows JVM; the gate allowlists this skip.
         assumeFalse(System.getProperty("os.name").orEmpty().startsWith("Windows"))
         val dataStoreFile = File(tempFolder.newFolder(), "test_settings.preferences_pb")
         val dataStore = PreferenceDataStoreFactory.create(

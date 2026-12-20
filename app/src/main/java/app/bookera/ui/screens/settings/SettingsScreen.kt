@@ -81,6 +81,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -117,6 +118,7 @@ fun SettingsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val coroutineScope = rememberCoroutineScope()
     var hasAllFilesPermission by remember {
@@ -185,19 +187,19 @@ fun SettingsScreen(
         viewModel.developerFeedback.collect { feedback ->
             val message = when (feedback) {
                 is DeveloperFeedback.SeedSuccess ->
-                    context.getString(
+                    resources.getString(
                         R.string.developer_seed_success,
                         feedback.count,
                         feedback.folderDisplayPath
                     )
                 is DeveloperFeedback.SeedError ->
-                    context.getString(R.string.developer_seed_error, feedback.message)
+                    resources.getString(R.string.developer_seed_error, feedback.message)
                 is DeveloperFeedback.MoveSuccess ->
-                    context.getString(R.string.developer_move_success, feedback.destinationPath)
+                    resources.getString(R.string.developer_move_success, feedback.destinationPath)
                 DeveloperFeedback.MoveSourceNotFound ->
-                    context.getString(R.string.developer_move_not_found)
+                    resources.getString(R.string.developer_move_not_found)
                 is DeveloperFeedback.MoveError ->
-                    context.getString(R.string.developer_move_error, feedback.message)
+                    resources.getString(R.string.developer_move_error, feedback.message)
             }
             snackbarHostState.showSnackbar(message)
         }
@@ -207,23 +209,23 @@ fun SettingsScreen(
         viewModel.backupFeedback.collect { feedback ->
             val message = when (feedback) {
                 is BackupFeedback.ExportSuccess ->
-                    context.getString(
+                    resources.getString(
                         R.string.backup_export_success,
                         feedback.result.bookCount,
                         feedback.result.annotationCount,
                         feedback.result.collectionCount
                     )
                 is BackupFeedback.ExportError ->
-                    context.getString(R.string.backup_export_error, feedback.message)
+                    resources.getString(R.string.backup_export_error, feedback.message)
                 is BackupFeedback.ImportPreviewInvalidSchema ->
-                    context.getString(
+                    resources.getString(
                         R.string.backup_error_unsupported_schema,
                         feedback.foundVersion
                     )
                 is BackupFeedback.ImportPreviewError ->
-                    context.getString(R.string.backup_import_error, feedback.message)
+                    resources.getString(R.string.backup_import_error, feedback.message)
                 is BackupFeedback.ImportSuccess ->
-                    context.getString(
+                    resources.getString(
                         R.string.backup_import_success,
                         feedback.result.booksUpdated,
                         feedback.result.progressApplied,
@@ -231,7 +233,7 @@ fun SettingsScreen(
                         feedback.result.collectionsMerged
                     )
                 is BackupFeedback.ImportError ->
-                    context.getString(R.string.backup_import_error, feedback.message)
+                    resources.getString(R.string.backup_import_error, feedback.message)
             }
             snackbarHostState.showSnackbar(message)
         }

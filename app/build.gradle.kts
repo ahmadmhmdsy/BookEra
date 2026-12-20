@@ -135,6 +135,10 @@ dependencies {
   coreLibraryDesugaring(libs.desugar.jdk.libs)
 }
 
+ksp {
+  arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 // Robolectric reads assets from apk-for-local-test; AGP 9 does not invalidate that packaging task
 // when src/main/assets changes, so asset-backed tests could keep testing a stale APK.
 tasks.matching { it.name == "packageDebugUnitTestForUnitTest" }.configureEach {
