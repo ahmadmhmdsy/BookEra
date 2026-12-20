@@ -134,3 +134,12 @@ dependencies {
   "ksp"(libs.androidx.room.compiler)
   coreLibraryDesugaring(libs.desugar.jdk.libs)
 }
+
+// Robolectric reads assets from apk-for-local-test; AGP 9 does not invalidate that packaging task
+// when src/main/assets changes, so asset-backed tests could keep testing a stale APK.
+tasks.matching { it.name == "packageDebugUnitTestForUnitTest" }.configureEach {
+  dependsOn("mergeDebugAssets")
+  inputs.dir(layout.projectDirectory.dir("src/main/assets"))
+    .withPropertyName("mainAssetsForRobolectric")
+    .withPathSensitivity(org.gradle.api.tasks.PathSensitivity.RELATIVE)
+}

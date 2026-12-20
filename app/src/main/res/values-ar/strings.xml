@@ -382,7 +382,8 @@
     <string name="about_pledge_title">الخصوصية والعمل دون اتصال</string>
     <string name="about_pledge_body">تطبيق BookEra مجاني بالكامل بلا إعلانات، بلا حسابات، بلا تحليلات، وبلا أي اتصال بالشبكة. تبقى كتبك في مجلداتها الأصلية على جهازك.</string>
     <string name="about_license_title">رخصة البرمجيات الحرة (GNU GPLv3)</string>
-    <string name="about_license_notice">BookEra برنامج حر: يمكنك إعادة توزيعه و/أو تعديله وفق شروط رخصة جنو العمومية (GNU General Public License) كما نشرتها مؤسسة البرمجيات الحرة، سواء الإصدار الثالث من الرخصة أو أي إصدار أحدث.\n\nيُوزع هذا البرنامج على أمل أن يكون مفيداً، ولكن دون أي ضمانات، ولا حتى الضمان الضمني لقابلية التسويق أو الملاءمة لغرض معين.\n\nتوجد نسخة كاملة من نص الرخصة GNU GPLv3 مدمجة داخل هذا التطبيق.</string>
+    <string name="about_license_notice">BookEra برنامج حر: يمكنك إعادة توزيعه و/أو تعديله وفق شروط رخصة جنو العمومية (GNU General Public License) كما نشرتها مؤسسة البرمجيات الحرة، سواء الإصدار الثالث من الرخصة أو أي إصدار أحدث.\n\nيُوزع هذا البرنامج على أمل أن يكون مفيداً، ولكن دون أي ضمانات، ولا حتى الضمان الضمني لقابلية التسويق أو الملاءمة لغرض معين.</string>
+    <string name="about_license_unavailable">تعذر تحميل نص رخصة GNU GPLv3 الكامل من ملفات التطبيق.</string>
     <string name="about_view_gpl_button">قراءة نص رخصة GNU GPLv3 كاملاً</string>
     <string name="about_gpl_dialog_title">رخصة جنو العمومية الإصدار 3</string>
     <string name="about_gpl_loading">جارٍ تحميل نص الرخصة…</string>
@@ -390,6 +391,8 @@
     <string name="about_libraries_title">المكتبات مفتوحة المصدر</string>
     <string name="about_libraries_description">يعتمد BookEra دون اتصال على المكتبات مفتوحة المصدر التالية:</string>
     <string name="about_license_apache2">رخصة Apache 2.0</string>
+    <string name="about_license_bsd3">رخصة BSD 3-Clause</string>
+    <string name="about_license_gpl2_classpath">رخصة GNU GPLv2 مع استثناء Classpath</string>
 
     <!-- Settings > Developer (Debug only) -->
     <string name="settings_developer_section">المطور</string>

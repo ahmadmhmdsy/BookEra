@@ -378,7 +378,8 @@
     <string name="about_pledge_title">Privacy &amp; Offline Pledge</string>
     <string name="about_pledge_body">BookEra is completely free with no ads, no user accounts, no analytics, and no network access. Your books stay in their original folders on your device.</string>
     <string name="about_license_title">Open Source License (GNU GPLv3)</string>
-    <string name="about_license_notice">BookEra is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.\n\nThis program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.\n\nA complete copy of the GNU GPLv3 license is bundled inside this app.</string>
+    <string name="about_license_notice">BookEra is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.\n\nThis program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.</string>
+    <string name="about_license_unavailable">The full GNU GPLv3 license text could not be loaded from the app\'s assets.</string>
     <string name="about_view_gpl_button">Read full GNU GPLv3 license</string>
     <string name="about_gpl_dialog_title">GNU General Public License v3</string>
     <string name="about_gpl_loading">Loading license text…</string>
@@ -386,6 +387,8 @@
     <string name="about_libraries_title">Open-Source Libraries</string>
     <string name="about_libraries_description">BookEra is built offline using these open-source libraries:</string>
     <string name="about_license_apache2">Apache License 2.0</string>
+    <string name="about_license_bsd3">BSD 3-Clause License</string>
+    <string name="about_license_gpl2_classpath">GNU GPLv2 with Classpath Exception</string>
 
     <!-- Settings > Developer (Debug only) -->
     <string name="settings_developer_section">Developer</string>

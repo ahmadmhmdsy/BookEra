@@ -337,7 +337,7 @@ Implement SpeechController with android.speech.tts.TextToSpeech, used while the 
 - [device] Missing-voice sheet appears for Arabic when no Arabic voice exists (OPEN: not verified on a device; see T21)
 
 ## T12 — Backup, About and stabilization
-- status: done
+- status: doing
 - milestone: v0 (AI Studio)
 - depends: T01–T11
 - fit: ai-studio=yes; dsh=yes

@@ -57,16 +57,17 @@ import app.bookera.ui.theme.JetBrainsMonoFontFamily
 import app.bookera.ui.theme.LocalAppThemeTokens
 import app.bookera.BuildConfig
 import app.bookera.R
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private data class OpenSourceLibraryEntry(
+internal data class OpenSourceLibraryEntry(
     val name: String,
     val coordinate: String,
     val licenseRes: Int
 )
 
-private val bundledLibraries = listOf(
+internal val aboutLibraries = listOf(
     OpenSourceLibraryEntry(
         name = "Kotlin Standard Library",
         coordinate = "org.jetbrains.kotlin · 2.4.21",
@@ -85,6 +86,11 @@ private val bundledLibraries = listOf(
     OpenSourceLibraryEntry(
         name = "Jetpack Compose & Material 3",
         coordinate = "androidx.compose (BOM 2024.09.00)",
+        licenseRes = R.string.about_license_apache2
+    ),
+    OpenSourceLibraryEntry(
+        name = "AndroidX Core KTX",
+        coordinate = "androidx.core:core-ktx · 1.18.0",
         licenseRes = R.string.about_license_apache2
     ),
     OpenSourceLibraryEntry(
@@ -116,6 +122,26 @@ private val bundledLibraries = listOf(
         name = "Coil Compose",
         coordinate = "io.coil-kt:coil-compose · 2.7.0",
         licenseRes = R.string.about_license_apache2
+    ),
+    OpenSourceLibraryEntry(
+        name = "PdfiumAndroid",
+        coordinate = "io.legere:pdfiumandroid · 2.0.3",
+        licenseRes = R.string.about_license_apache2
+    ),
+    OpenSourceLibraryEntry(
+        name = "PDFium",
+        coordinate = "PDFium native library, bundled with PdfiumAndroid",
+        licenseRes = R.string.about_license_bsd3
+    ),
+    OpenSourceLibraryEntry(
+        name = "Readium Kotlin toolkit",
+        coordinate = "org.readium.kotlin-toolkit:readium-shared / streamer / navigator · 3.4.0",
+        licenseRes = R.string.about_license_bsd3
+    ),
+    OpenSourceLibraryEntry(
+        name = "Desugar JDK Libraries",
+        coordinate = "com.android.tools:desugar_jdk_libs · 2.1.5",
+        licenseRes = R.string.about_license_gpl2_classpath
     )
 )
 
@@ -127,16 +153,19 @@ fun AboutScreen(
 ) {
     val tokens = LocalAppThemeTokens.current
     val context = LocalContext.current
+    val licenseUnavailable = stringResource(R.string.about_license_unavailable)
     var showGplDialog by remember { mutableStateOf(false) }
     var gplText by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(showGplDialog) {
         if (showGplDialog && gplText == null) {
             gplText = withContext(Dispatchers.IO) {
-                runCatching {
-                    context.assets.open("gpl-3.0.txt").bufferedReader().use { it.readText() }
-                }.getOrElse {
-                    context.getString(R.string.about_license_notice)
+                try {
+                    context.assets.open("gpl-3.0.txt")
+                        .bufferedReader(Charsets.UTF_8)
+                        .use { it.readText() }
+                } catch (_: IOException) {
+                    licenseUnavailable
                 }
             }
         }
@@ -408,7 +437,7 @@ fun AboutScreen(
                             color = tokens.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(12.dp))
-                        bundledLibraries.forEachIndexed { index, lib ->
+                        aboutLibraries.forEachIndexed { index, lib ->
                             if (index > 0) {
                                 HorizontalDivider(
                                     color = tokens.outline.copy(alpha = 0.3f),

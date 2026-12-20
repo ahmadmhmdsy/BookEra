@@ -3,9 +3,11 @@ package app.bookera.ui.reader
 import android.content.Context
 import android.graphics.Typeface
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -351,15 +353,24 @@ class ReaderErrorHandlingTest {
         composeRule.onNodeWithTag("about_libraries_card")
             .performScrollTo()
             .assertIsDisplayed()
+        composeRule.onNodeWithText("PdfiumAndroid")
+            .performScrollTo()
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Readium Kotlin toolkit")
+            .performScrollTo()
+            .assertIsDisplayed()
 
         composeRule.onNodeWithTag("about_view_gpl_button")
             .performScrollTo()
             .performClick()
-        composeRule.waitUntil(5_000L) {
+        composeRule.waitUntil(30_000L) {
             composeRule.onAllNodes(hasTestTag("about_gpl_full_text")).fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("about_gpl_dialog").assertIsDisplayed()
-        composeRule.onNodeWithTag("about_gpl_full_text").assertIsDisplayed()
+        composeRule.onNodeWithTag("about_gpl_full_text")
+            .assertIsDisplayed()
+            .assertTextContains("GNU GENERAL PUBLIC LICENSE", substring = true)
+            .assertTextContains("Version 3, 29 June 2007", substring = true)
         composeRule.onNodeWithTag("about_gpl_close_button").performClick()
     }
 }

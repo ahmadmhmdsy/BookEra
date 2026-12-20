@@ -63,4 +63,6 @@ The AI Studio prompt is kept in `docs/ai-studio/`.
 
 ## License
 
-GPLv3. Add the full `LICENSE` text at the repo root before the first public release.
+BookEra is free software licensed under the GNU General Public License v3.0. The full text is
+in [`LICENSE`](LICENSE) at the repository root and is bundled inside the app as
+`assets/gpl-3.0.txt`; About → Open Source License shows it.
