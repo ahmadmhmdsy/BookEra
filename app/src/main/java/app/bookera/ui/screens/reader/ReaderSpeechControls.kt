@@ -93,6 +93,7 @@ fun ReaderSpeechMiniPlayer(
     val isPlaying = sessionState.isPlaying || (!sessionState.isActive && speechState.isSpeaking)
     val totalSentences = sessionState.sentences.size
     val currentSentenceNum = (sessionState.currentSentenceIndex + 1).coerceAtLeast(1)
+    val speakFailedMessage = stringResource(R.string.tts_speak_failed)
 
     Surface(
         shape = RoundedCornerShape(20.dp),
@@ -167,6 +168,15 @@ fun ReaderSpeechMiniPlayer(
                         modifier = Modifier.testTag("reader_tts_sentence_counter")
                     )
                 }
+            }
+
+            if (speechState.error == "speak_failed" || sessionState.error == "speak_failed") {
+                Text(
+                    text = speakFailedMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("reader_tts_error")
+                )
             }
 
             // Expandable Speed & Pitch tuning drawer

@@ -1,10 +1,12 @@
 # Decisions — BookEra
 
-Last updated: 2026-12-16
+Last updated: 2026-12-20
 
 | Area | Decision |
 | --- | --- |
 | Product | Offline, free, no ads, no accounts, no network calls in v1 |
+| Network policy | No network calls in v1: read-aloud uses on-device TTS voices only (network-required voices are excluded); no analytics, accounts, ads or in-app update check |
+| Update check | Moved from v1 to v1.1 (2026-12-20); v1 releases are downloaded manually from GitHub Releases |
 | License | Open source under GPLv3 (enables OpenReadEra's GPL engine later) |
 | Distribution | Direct APK only. One release signing key, backed up offline |
 | Languages | Arabic and English at launch, full RTL mirroring |

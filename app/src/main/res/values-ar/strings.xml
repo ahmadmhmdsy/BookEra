@@ -324,6 +324,7 @@
     <string name="tts_missing_voice_install">تثبيت بيانات الصوت</string>
     <string name="tts_missing_voice_dismiss">إغلاق</string>
     <string name="tts_missing_voice_unavailable">تعذر العثور على مثبّت بيانات الصوت على هذا الجهاز.</string>
+    <string name="tts_speak_failed">تعذّر بدء القراءة الصوتية. اضغط تشغيل للمحاولة مرة أخرى.</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">الإعدادات</string>
@@ -386,7 +387,7 @@
     <string name="about_version_detail">الإصدار %1$s (البناء %2$d)</string>
     <string name="about_tagline">قارئ هادئ وخاص يعمل دون اتصال للكتب والمستندات.</string>
     <string name="about_pledge_title">الخصوصية والعمل دون اتصال</string>
-    <string name="about_pledge_body">تطبيق BookEra مجاني بالكامل بلا إعلانات، بلا حسابات، بلا تحليلات، وبلا أي اتصال بالشبكة. تبقى كتبك في مجلداتها الأصلية على جهازك.</string>
+    <string name="about_pledge_body">تطبيق BookEra مجاني بالكامل بلا إعلانات، بلا حسابات، بلا تحليلات، وبلا أي اتصال بالشبكة. ولا تستخدم القراءة الصوتية إلا الأصوات المثبتة على جهازك. تبقى كتبك في مجلداتها الأصلية على جهازك.</string>
     <string name="about_license_title">رخصة البرمجيات الحرة (GNU GPLv3)</string>
     <string name="about_license_notice">BookEra برنامج حر: يمكنك إعادة توزيعه و/أو تعديله وفق شروط رخصة جنو العمومية (GNU General Public License) كما نشرتها مؤسسة البرمجيات الحرة، سواء الإصدار الثالث من الرخصة أو أي إصدار أحدث.\n\nيُوزع هذا البرنامج على أمل أن يكون مفيداً، ولكن دون أي ضمانات، ولا حتى الضمان الضمني لقابلية التسويق أو الملاءمة لغرض معين.</string>
     <string name="about_license_unavailable">تعذر تحميل نص رخصة GNU GPLv3 الكامل من ملفات التطبيق.</string>

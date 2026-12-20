@@ -320,6 +320,7 @@
     <string name="tts_missing_voice_install">Install voice data</string>
     <string name="tts_missing_voice_dismiss">Dismiss</string>
     <string name="tts_missing_voice_unavailable">No voice installer found on this device.</string>
+    <string name="tts_speak_failed">Couldn\'t start read-aloud. Tap Play to try again.</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
@@ -382,7 +383,7 @@
     <string name="about_version_detail">Version %1$s (Build %2$d)</string>
     <string name="about_tagline">A calm, private, offline reader for books and documents.</string>
     <string name="about_pledge_title">Privacy &amp; Offline Pledge</string>
-    <string name="about_pledge_body">BookEra is completely free with no ads, no user accounts, no analytics, and no network access. Your books stay in their original folders on your device.</string>
+    <string name="about_pledge_body">BookEra is completely free with no ads, no user accounts, no analytics, and no network access. Read-aloud uses only voices installed on your device. Your books stay in their original folders on your device.</string>
     <string name="about_license_title">Open Source License (GNU GPLv3)</string>
     <string name="about_license_notice">BookEra is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.\n\nThis program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.</string>
     <string name="about_license_unavailable">The full GNU GPLv3 license text could not be loaded from the app\'s assets.</string>

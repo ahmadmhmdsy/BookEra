@@ -8,7 +8,7 @@ Status as of 2026-12-19: AI Studio phase finished; local phase starts with T21.
 |---|---|---|
 | v0 (AI Studio) | T00–T12 | Built in AI Studio; T10–T12 wait for device checks in T21b |
 | **v1.0** | T21a → T21b → T22 → T13 → T14 → T17 → T23 → T24 → T20 | First public APK: PDF + EPUB done properly, background read-aloud, release-ready |
-| v1.1+ | T16, T18, T19, then sync / kashida / other stores | Multi-window, OpenReadEra formats, CBR |
+| v1.1+ | T16, T18, T19, in-app update check, then sync / kashida / other stores | Multi-window, OpenReadEra formats, CBR, update check |
 
 Decision due before T14: EPUB approach (keep own parser + Readium for complex books, or Readium for all). Format: android-app-blueprint `references/task-format.md`.
 T00–T12 come from the AI Studio plan; T13–T20 are the local (dsh) tasks.
@@ -320,6 +320,7 @@ Add annotation features to the reflow reader:
 - size: M
 - loop-safe: no
 - done-in: ai-studio (code done; device checks remain, see T21)
+- progress: 2026-12-20 (dsh): review fixes implemented — voice-selection failure stops with voice_unavailable and shows the install-voice sheet; first enqueue failure sets not-playing speak_failed shown in the mini player; unit-completed listeners are per fileHash; network-required voices are excluded (D1: no network in v1, update check moved to v1.1; decisions.md, T20/T23, About and README aligned). verify PASS (docs/evidence/T11/verify-20261220-152536.txt — 110 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings). Device/human checks pending: no emulator connected.
 
 ### Requirements
 
@@ -331,10 +332,15 @@ Implement SpeechController with android.speech.tts.TextToSpeech, used while the 
 - If the needed voice is missing, show a sheet explaining how to install it, with a button that opens TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA.
 - Request audio focus and pause on focus loss or when headphones are unplugged.
 - "Read aloud from here" in the selection toolbar starts from the selection.
+- v1 uses on-device voices only: voices with `isNetworkConnectionRequired` are excluded; if no local voice exists, report voice unavailable and show the install-voice sheet.
+- A failed voice selection stops with `SpeechState.error = "voice_unavailable"`; a failed first enqueue stops with `"speak_failed"` and the mini player shows a message.
+- Unit-completed callbacks are keyed by `fileHash` so stacked readers do not overwrite each other's auto-advance.
 
 ### Acceptance
-- [device] English TXT reads aloud and pages follow the voice (if the emulator has a TTS engine) (passed in AI Studio)
+- [auto] verify passes (PASS 2026-12-20: docs/evidence/T11/verify-20261220-152536.txt — 110 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings)
+- [device] English TXT reads aloud and pages follow the voice (if the emulator has a TTS engine) (passed in AI Studio; recheck on device OPEN: no emulator connected at commit time)
 - [device] Missing-voice sheet appears for Arabic when no Arabic voice exists (OPEN: not verified on a device; see T21)
+- [human] The Arabic missing-voice sheet appears; also covers the new voice_unavailable case (OPEN: needs the user's emulator check)
 
 ## T12 — Backup, About and stabilization
 - status: doing
@@ -587,7 +593,7 @@ A signed, shrunk, benchmarked APK published on GitHub Releases.
 
 ### Requirements
 - R8 shrinking with keep rules for native libraries; per-ABI APK splits; release signing with an offline-backed-up key (the user creates and stores it, never the agent).
-- GitHub Releases + in-app "Check for updates" (off by default, the only network call).
+- GitHub Releases; v1 releases are downloaded manually. In-app "Check for updates" moved to v1.1 (2026-12-20 decision: v1 makes no network calls).
 - Macrobenchmark with a 10,000-book library on a mid-range device.
 - Note: run the unit suite on Linux before release. `SettingsRepositoryTest` is skipped on Windows
   (listed in `scripts/known-skips.txt`; DataStore 1.1.7 cannot rename over an existing file there).
@@ -614,7 +620,7 @@ Everything a public v1 needs besides features.
 - Offline crash report: an uncaught-exception handler saves the last crash (stack trace, app version, device, Android version; no file names or book text) to app storage; the error screen and Settings → About show "Copy crash report". No network.
 - Accessibility: content descriptions on all icon buttons, TalkBack order on library and reader chrome, 200% font scale without clipping, WCAG AA contrast for text in all 5 reader modes and both shell themes.
 - Arabic QA: fix the issues found in a reading session with 2–3 real Arabic books (RTL paging, tashkeel clipping, justification, search, TTS language switching); list them in docs/evidence/T23/arabic-qa.md first.
-- Privacy statement in About (both languages): no data collected, no network access, files never copied; the same text in README.
+- Privacy statement in About (both languages): no data collected, no network access, files never copied, and read-aloud uses only on-device voices; the same text in README.
 - Final launcher icon (adaptive, monochrome for themed icons) replacing the AI Studio-generated image; app name "BookEra" / "بوك إيرا" (confirm Arabic name with the user).
 
 ### Acceptance

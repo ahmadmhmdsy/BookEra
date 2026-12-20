@@ -10,6 +10,7 @@ import android.media.AudioManager
 import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import androidx.core.content.ContextCompat
 import app.bookera.core.contracts.Locator
 import app.bookera.core.contracts.SpeechController
@@ -81,6 +82,33 @@ interface AudioFocusController {
     fun abandonFocus()
 }
 
+/**
+ * Picks the best on-device voice for [locale], ignoring voices that require a
+ * network connection: v1 makes no network calls. Returns null when the engine
+ * exposes voices but none of them is a local voice for that language.
+ */
+internal fun selectLocalVoiceForLocale(
+    voices: Collection<Voice>?,
+    locale: Locale
+): Voice? {
+    if (voices == null) return null
+    val targetLanguage = locale.language.lowercase(Locale.ROOT)
+    return voices
+        .asSequence()
+        .filter { voice ->
+            val voiceLocale = voice.locale ?: return@filter false
+            voiceLocale.language.lowercase(Locale.ROOT) == targetLanguage &&
+                !voice.isNetworkConnectionRequired
+        }
+        .sortedWith(
+            compareBy<Voice>(
+                { it.locale?.country != locale.country },
+                { -it.quality }
+            )
+        )
+        .firstOrNull()
+}
+
 class AndroidTtsEngineAdapter(
     context: Context
 ) : TtsEngineAdapter {
@@ -139,26 +167,22 @@ class AndroidTtsEngineAdapter(
 
     override fun selectVoiceForLocale(locale: Locale): Boolean {
         val engine = tts ?: return false
-        val targetLang = locale.language.lowercase(Locale.ROOT)
-        val matchingVoice = runCatching {
-            engine.voices.orEmpty()
-                .filter { voice ->
-                    voice.locale?.language?.lowercase(Locale.ROOT) == targetLang
-                }
-                .sortedWith(
-                    compareBy<android.speech.tts.Voice>(
-                        { it.isNetworkConnectionRequired },
-                        { it.locale?.country != locale.country },
-                        { -it.quality }
-                    )
-                )
-                .firstOrNull()
-        }.getOrNull()
-
-        if (matchingVoice != null) {
+        val voices = runCatching { engine.voices }.getOrElse { return false }
+        if (voices != null) {
+            val matchingVoice = selectLocalVoiceForLocale(voices, locale) ?: return false
             val voiceResult = runCatching { engine.setVoice(matchingVoice) }.getOrDefault(TextToSpeech.ERROR)
             if (voiceResult == TextToSpeech.SUCCESS) return true
+            // setVoice can still fail for a known local voice; only accept a
+            // setLanguage fallback when the engine confirms it picked a local voice.
+            val langResult = runCatching { engine.setLanguage(locale) }
+                .getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
+            if (langResult < TextToSpeech.LANG_AVAILABLE) return false
+            val selectedVoice = runCatching { engine.voice }.getOrNull() ?: return false
+            return !selectedVoice.isNetworkConnectionRequired &&
+                selectedVoice.locale?.language?.lowercase(Locale.ROOT) ==
+                locale.language.lowercase(Locale.ROOT)
         }
+        // Engines that do not expose a voice list can only be asked for a language.
         val langResult = runCatching { engine.setLanguage(locale) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
         return langResult >= TextToSpeech.LANG_AVAILABLE
     }
@@ -258,7 +282,16 @@ class DefaultSpeechController(
     private val _sessionState = MutableStateFlow(SpeechSessionState())
     val sessionState: StateFlow<SpeechSessionState> = _sessionState.asStateFlow()
 
-    var onUnitCompleted: ((fileHash: String, unitIndex: Int) -> Unit)? = null
+    private val unitCompletedListeners = mutableMapOf<String, (unitIndex: Int) -> Unit>()
+
+    /** Registers the only listener called when the unit of [fileHash] finishes. */
+    fun addUnitCompletedListener(fileHash: String, listener: (unitIndex: Int) -> Unit) {
+        unitCompletedListeners[fileHash] = listener
+    }
+
+    fun removeUnitCompletedListener(fileHash: String) {
+        unitCompletedListeners.remove(fileHash)
+    }
 
     private var isTtsInitialized = false
     private var isTtsInitInProgress = false
@@ -434,10 +467,9 @@ class DefaultSpeechController(
             }
         } else {
             val fh = session.fileHash
-            val unitIdx = session.unitIndex
-            val handler = onUnitCompleted
-            if (fh != null && handler != null && session.sleepTimerMode != SleepTimerMode.END_OF_CHAPTER) {
-                handler(fh, unitIdx)
+            val listener = fh?.let { unitCompletedListeners[it] }
+            if (fh != null && listener != null && session.sleepTimerMode != SleepTimerMode.END_OF_CHAPTER) {
+                listener(session.unitIndex)
             } else {
                 stop()
             }
@@ -521,6 +553,7 @@ class DefaultSpeechController(
 
     fun release() {
         stop()
+        unitCompletedListeners.clear()
         runCatching { ttsAdapter?.shutdown() }
         isTtsInitialized = false
         isTtsInitInProgress = false
@@ -637,11 +670,17 @@ class DefaultSpeechController(
         invalidateQueue()
         adapter.setSpeechRate(session.speechRate)
         adapter.setPitch(session.pitch)
-        adapter.selectVoiceForLocale(firstSentence.locale)
+        if (!adapter.selectVoiceForLocale(firstSentence.locale)) {
+            handleVoiceUnavailable(firstSentence.locale)
+            return
+        }
 
         activeBatchLanguage = firstSentence.locale.language.lowercase(Locale.ROOT)
         enqueuedUpToIndex = startIdx - 1
         enqueueLookahead(startIdx, flushFirst = true)
+        if (enqueuedUpToIndex < startIdx) {
+            handleSpeakFailed()
+        }
     }
 
     private fun enqueueLookahead(fromIndex: Int, flushFirst: Boolean) {
@@ -715,12 +754,11 @@ class DefaultSpeechController(
         val nextIdx = sentenceIdx + 1
         if (nextIdx >= session.sentences.size) {
             val fh = session.fileHash
-            val unitIdx = session.unitIndex
-            val handler = onUnitCompleted
+            val listener = fh?.let { unitCompletedListeners[it] }
             if (session.sleepTimerMode == SleepTimerMode.END_OF_CHAPTER) {
                 stop()
-            } else if (fh != null && handler != null) {
-                handler(fh, unitIdx)
+            } else if (fh != null && listener != null) {
+                listener(session.unitIndex)
             } else {
                 stop()
             }
@@ -740,7 +778,11 @@ class DefaultSpeechController(
                 return
             }
             activeBatchLanguage = nextSentence.locale.language.lowercase(Locale.ROOT)
-            ttsAdapter?.selectVoiceForLocale(nextSentence.locale)
+            if (ttsAdapter?.selectVoiceForLocale(nextSentence.locale) == false) {
+                updateCurrentSentenceOnly(nextIdx)
+                handleVoiceUnavailable(nextSentence.locale)
+                return
+            }
             _sessionState.update {
                 it.copy(
                     currentSentenceIndex = nextIdx,
@@ -769,6 +811,39 @@ class DefaultSpeechController(
         pause()
         _sessionState.update { it.copy(error = "tts_playback_error") }
         _state.update { it.copy(error = "tts_playback_error") }
+    }
+
+    private fun handleVoiceUnavailable(locale: Locale) {
+        invalidateQueue()
+        runCatching { ttsAdapter?.stop() }
+        releaseAudioObservers()
+        _sessionState.update {
+            it.copy(
+                isPlaying = false,
+                isPaused = true,
+                missingVoiceLocale = locale,
+                error = "voice_unavailable"
+            )
+        }
+        _state.update {
+            it.copy(isSpeaking = false, error = "voice_unavailable")
+        }
+    }
+
+    private fun handleSpeakFailed() {
+        invalidateQueue()
+        runCatching { ttsAdapter?.stop() }
+        releaseAudioObservers()
+        _sessionState.update {
+            it.copy(
+                isPlaying = false,
+                isPaused = true,
+                error = "speak_failed"
+            )
+        }
+        _state.update {
+            it.copy(isSpeaking = false, error = "speak_failed")
+        }
     }
 
     private fun handleMissingVoice(locale: Locale) {

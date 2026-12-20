@@ -341,8 +341,8 @@ class ReaderViewModel(
             }
         }
         val defaultSpeech = speechController as? DefaultSpeechController ?: return
-        defaultSpeech.onUnitCompleted = { completedFileHash, completedUnitIdx ->
-            handleSpeechUnitCompleted(completedFileHash, completedUnitIdx)
+        defaultSpeech.addUnitCompletedListener(fileHash) { completedUnitIdx ->
+            handleSpeechUnitCompleted(fileHash, completedUnitIdx)
         }
         viewModelScope.launch {
             defaultSpeech.sessionState.collect { session ->
@@ -2657,7 +2657,7 @@ class ReaderViewModel(
 
     override fun onCleared() {
         onPause()
-        (speechController as? DefaultSpeechController)?.onUnitCompleted = null
+        (speechController as? DefaultSpeechController)?.removeUnitCompletedListener(fileHash)
         speechController.stop()
         progressSaveJob?.cancel()
         repaginateJob?.cancel()

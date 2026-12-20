@@ -7,6 +7,12 @@ and English. Inspired by ReadEra; original code, name and design.
 **Coming:** PDF text/highlights (PDFium), full EPUB (Readium), MOBI/AZW3, DjVu, DOC, RTF, ODT,
 CHM (OpenReadEra), CBR. See `docs/blueprint/tasks.md`.
 
+## Privacy
+
+BookEra is offline by design. v1 makes no network calls: no ads, accounts, analytics, or in-app
+update check, and read-aloud uses only voices installed on the device. Books stay in their original
+folders; the app never copies or uploads them. An optional in-app update check is planned for v1.1.
+
 ## Run it (Windows)
 
 Requirements: Android Studio (for the SDK and its bundled JDK), one emulator (AVD) or a phone

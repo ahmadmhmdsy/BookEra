@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Typeface
 import android.media.AudioManager
 import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -16,6 +17,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.bookera.core.contracts.BookFormat
+import app.bookera.core.contracts.SpeechState
 import app.bookera.data.local.BookEraDatabase
 import app.bookera.data.repository.AnnotationRepository
 import app.bookera.data.repository.DefaultEngineRegistry
@@ -26,6 +28,7 @@ import app.bookera.engines.text.TxtDocumentEngine
 import app.bookera.reader.reflow.ReflowPaginator
 import app.bookera.ui.screens.reader.ReaderContentState
 import app.bookera.ui.screens.reader.ReaderScreen
+import app.bookera.ui.screens.reader.ReaderSpeechMiniPlayer
 import app.bookera.ui.screens.reader.ReaderViewModel
 import app.bookera.ui.screens.reader.TtsVoiceInstallHelper
 import app.bookera.ui.theme.BookEraTheme
@@ -90,6 +93,8 @@ class SpeechControllerAndReaderTtsTest {
         var stopCount: Int = 0
         var initReadyCallback: ((Boolean) -> Unit)? = null
         var autoReady: Boolean = true
+        var voiceSelectionSucceeds: Boolean = true
+        var speakFailuresRemaining: Int = 0
 
         override fun initialize(onReady: (Boolean) -> Unit) {
             if (autoReady) {
@@ -109,7 +114,7 @@ class SpeechControllerAndReaderTtsTest {
         override fun selectVoiceForLocale(locale: Locale): Boolean {
             currentLocale = locale
             selectedLocales.add(locale)
-            return isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE
+            return voiceSelectionSucceeds && isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE
         }
 
         override fun setSpeechRate(rate: Float) {
@@ -122,6 +127,10 @@ class SpeechControllerAndReaderTtsTest {
 
         override fun speak(text: String, queueMode: Int, utteranceId: String): Int {
             spokenCalls.add(SpokenCall(text, queueMode, utteranceId, currentLocale.language))
+            if (speakFailuresRemaining > 0) {
+                speakFailuresRemaining--
+                return TextToSpeech.ERROR
+            }
             return TextToSpeech.SUCCESS
         }
 
@@ -352,7 +361,7 @@ class SpeechControllerAndReaderTtsTest {
         )
 
         var completedCount = 0
-        controller.onUnitCompleted = { _, _ -> completedCount++ }
+        controller.addUnitCompletedListener("hash-sleep") { completedCount++ }
 
         controller.startReadingUnit("hash-sleep", 0, "u0", "Alpha. Beta.")
         advanceUntilIdle()
@@ -382,6 +391,138 @@ class SpeechControllerAndReaderTtsTest {
         assertTrue(controller.sessionState.value.isPaused)
         assertEquals(SleepTimerMode.OFF, controller.sessionState.value.sleepTimerMode)
         controller.release()
+    }
+
+    @Test
+    fun `only network voices available are rejected and report voice_unavailable`() = runTest(testDispatcher) {
+        val enUs = Locale.US
+        val networkEn = Voice("en-us-network", enUs, 500, 200, true, emptySet())
+        val localEn = Voice("en-us-local", enUs, 300, 200, false, emptySet())
+        val networkOnly = listOf(networkEn)
+
+        assertNull(selectLocalVoiceForLocale(networkOnly, enUs))
+        assertEquals(
+            "en-us-local",
+            selectLocalVoiceForLocale(listOf(networkEn, localEn), enUs)?.name
+        )
+
+        val fakeTts = FakeTtsAdapter().apply { voiceSelectionSucceeds = false }
+        val fakeFocus = FakeAudioFocus()
+        val controller = DefaultSpeechController(
+            context = context,
+            ttsAdapter = fakeTts,
+            audioFocusController = fakeFocus,
+            mainDispatcher = testDispatcher
+        )
+
+        controller.startReadingUnit("hash-network", 0, "u0", "Hello there.")
+        advanceUntilIdle()
+
+        assertEquals("voice_unavailable", controller.state.value.error)
+        assertFalse(controller.state.value.isSpeaking)
+        assertEquals("voice_unavailable", controller.sessionState.value.error)
+        assertFalse(controller.sessionState.value.isPlaying)
+        assertEquals("en", controller.sessionState.value.missingVoiceLocale?.language)
+        assertTrue(fakeTts.spokenCalls.isEmpty())
+        assertEquals(1, fakeFocus.abandonCount)
+        controller.release()
+    }
+
+    @Test
+    fun `first enqueue failure reports speak_failed and stops playing`() = runTest(testDispatcher) {
+        val fakeTts = FakeTtsAdapter().apply { speakFailuresRemaining = 1 }
+        val controller = DefaultSpeechController(
+            context = context,
+            ttsAdapter = fakeTts,
+            audioFocusController = FakeAudioFocus(),
+            mainDispatcher = testDispatcher
+        )
+
+        controller.startReadingUnit("hash-speak-fail", 0, "u0", "Only one sentence to try.")
+        advanceUntilIdle()
+
+        assertEquals("speak_failed", controller.state.value.error)
+        assertFalse(controller.state.value.isSpeaking)
+        assertEquals("speak_failed", controller.sessionState.value.error)
+        assertFalse(controller.sessionState.value.isPlaying)
+        assertTrue(controller.sessionState.value.isActive)
+        assertEquals(1, fakeTts.spokenCalls.size)
+        controller.release()
+    }
+
+    @Test
+    fun `unit completed listeners are called only for their own file hash`() = runTest(testDispatcher) {
+        val fakeTts = FakeTtsAdapter()
+        val controller = DefaultSpeechController(
+            context = context,
+            ttsAdapter = fakeTts,
+            audioFocusController = FakeAudioFocus(),
+            mainDispatcher = testDispatcher
+        )
+        val completedA = mutableListOf<Int>()
+        val completedB = mutableListOf<Int>()
+        controller.addUnitCompletedListener("hash-a") { completedA += it }
+        controller.addUnitCompletedListener("hash-b") { completedB += it }
+
+        controller.startReadingUnit("hash-a", 0, "u0", "Alpha.")
+        advanceUntilIdle()
+        val firstCall = fakeTts.spokenCalls.single()
+        fakeTts.emitStart(firstCall.utteranceId)
+        fakeTts.emitDone(firstCall.utteranceId)
+        advanceUntilIdle()
+
+        assertEquals(listOf(0), completedA)
+        assertTrue(completedB.isEmpty())
+
+        controller.startReadingUnit("hash-b", 3, "u3", "Beta.")
+        advanceUntilIdle()
+        val secondCall = fakeTts.spokenCalls.last()
+        fakeTts.emitStart(secondCall.utteranceId)
+        fakeTts.emitDone(secondCall.utteranceId)
+        advanceUntilIdle()
+
+        assertEquals(listOf(0), completedA)
+        assertEquals(listOf(3), completedB)
+
+        controller.removeUnitCompletedListener("hash-b")
+        controller.startReadingUnit("hash-b", 4, "u4", "Gamma.")
+        advanceUntilIdle()
+        val thirdCall = fakeTts.spokenCalls.last()
+        fakeTts.emitStart(thirdCall.utteranceId)
+        fakeTts.emitDone(thirdCall.utteranceId)
+        advanceUntilIdle()
+
+        assertEquals(listOf(0), completedA)
+        assertEquals(listOf(3), completedB)
+        assertFalse(controller.sessionState.value.isActive)
+        controller.release()
+    }
+
+    @Test
+    fun `speech mini player shows a failed start message`() = runTest(testDispatcher) {
+        composeRule.setContent {
+            BookEraTheme {
+                ReaderSpeechMiniPlayer(
+                    sessionState = SpeechSessionState(
+                        isActive = true,
+                        isPlaying = false,
+                        isPaused = true,
+                        error = "speak_failed"
+                    ),
+                    speechState = SpeechState(error = "speak_failed"),
+                    onPlayPause = {},
+                    onPreviousSentence = {},
+                    onNextSentence = {},
+                    onStop = {},
+                    onSpeedChange = {},
+                    onPitchChange = {},
+                    onSleepTimerSelect = {}
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("reader_tts_error").assertIsDisplayed()
     }
 
     @Test
@@ -516,6 +657,18 @@ class SpeechControllerAndReaderTtsTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("tts_missing_voice_sheet").assertIsDisplayed()
         composeRule.onNodeWithTag("tts_install_voice_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("tts_dismiss_voice_button").performClick()
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.speechSessionState.missingVoiceLocale)
+
+        // A language whose only voices require the network is treated as voice unavailable
+        fakeTts.availableLanguages["en"] = TextToSpeech.LANG_AVAILABLE
+        fakeTts.voiceSelectionSucceeds = false
+        composeRule.onNodeWithTag("reader_read_aloud_button").performClick()
+        advanceUntilIdle()
+        composeRule.waitForIdle()
+        assertEquals("voice_unavailable", speechController.state.value.error)
+        composeRule.onNodeWithTag("tts_missing_voice_sheet").assertIsDisplayed()
         composeRule.onNodeWithTag("tts_dismiss_voice_button").performClick()
         advanceUntilIdle()
         assertNull(vm.uiState.value.speechSessionState.missingVoiceLocale)
