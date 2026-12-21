@@ -1,0 +1,69 @@
+T27 — 360dp chrome: device notes
+
+Build: HEAD fe9f807 (debug), app-debug.apk built 2026-12-20 15:53:05,
+sha256 269DD0334C88234E189778BF4567391F0BAC2812C3FD60BFB71353627540E486.
+Devices: Small_Phone (2026-12-20 afternoon) and Nawa_Phone (2026-12-21 08:26–08:31).
+Both AVDs share the same display profile: 720x1280 px at 320 dpi = 360dp wide, Android 16 /
+API 36, sdk_gphone64_x86_64; Nawa AVD config uses hw.device.name=small_phone as well.
+The AVDs differ only in data/snapshot state, so a layout difference would be a real
+device-state difference; none was found. Emulators were run sequentially.
+
+What was checked at 360dp: library chrome (EN + AR), library overflow menu (EN + AR),
+reader chrome with the long test title (EN + AR), reader overflow menu (EN + AR),
+selection/highlight toolbar (EN + AR).
+
+Findings (identical on both devices):
+  Library:
+   - EN title "All books" bounds [112,82][512,141], fully visible; AR title "كل الكتب"
+     [208,76][608,148], fully visible; no clipping or ellipsis. Menu/search/overflow icons
+     remain on screen.
+   - Overflow menu (EN): Sort books [502,204][647,244], Grid view [502,300][623,340],
+     Refresh library [502,396][688,436] — all inside the 720px width.
+     AR menu is RTL-mirrored: ترتيب الكتب [55,200][179,248], عرض شبكي [60,296][179,344],
+     تحديث المكتبة [32,392][179,440].
+   - Long title rows wrap to two lines and ellipsize: "The Complete Guide to Calm Reading
+     and Marginal Notes" [136,352][520,440] (AR library dump); EN long-title screenshot
+     shows two lines + ellipsis. Book rows keep status/percentage/progress bars aligned.
+   Reader:
+   - EN long title "The Complete Guide to Calm Reading and Marginal Notes" renders in full
+     on two lines at [112,68][608,156] (both devices); AR long title
+     "كتاب القراءة الهادئة وملاحظات الحواشي" fits in full at [133,85][608,139].
+   - Top bar is a solid scrim: the long title sits over an opaque bar; page text is not
+     visible through it. Page body starts below the top bar.
+   - Reader overflow (EN): Table of contents [459,204][688,244], Read aloud [459,300][608,340],
+     Search in book [459,396][654,436], Bookmarks [459,492][608,532],
+     Reader settings [459,588][667,628]. AR items are RTL-mirrored:
+     جدول المحتويات, قراءة صوتية, البحث في الكتاب, العلامات المرجعية, إعدادات القارئ,
+     all fully visible.
+   - Selection toolbar: 5 color swatches at y204–300, Note action and Copy/Share/Dictionary/
+     Search in book row at y341–376. EN Note [609,235][676,270]; AR ملاحظة [44,228][123,276];
+     all buttons inside the screen (EN Search in book [665,341][696,376]; AR بحث في الكتاب
+     [24,334][135,382]). Selection highlight visible behind the toolbar; no clipping.
+  Pre-existing (out of T27 scope): the bottom reader bar still uses 96% alpha
+  (ReaderScreen.kt:1085-1090), so page text can ghost through it (seen in earlier screenshots);
+  T27 changed the top bar only.
+
+Evidence (keep set):
+  Small_Phone EN:
+    library-now-160619.png/.xml; library-overflow-360dp-160811.png + 160809.xml;
+    reader-en-360dp-160702.png/.xml; reader-en-overflow-360dp-160725.png + 160726.xml;
+    reader-en-selection-360dp-160741.png/.xml;
+    reader-en-longtitle-360dp-161655.png + 161656.xml.
+  Small_Phone AR:
+    library-ar-360dp-161231.png/.xml; library-ar-overflow-161515.xml;
+    library-ar-refreshed-161530.png + 161531.xml;
+    reader-ar-longtitle-360dp-161544.png/.xml; reader-ar-overflow-360dp-161559.png/.xml;
+    reader-ar-selection-360dp-161612.png/.xml.
+  Nawa_Phone EN:
+    nawa-library-en-360dp-082648.png/.xml; nawa-library-overflow-360dp-082700.png/.xml;
+    nawa-reader-en-longtitle-360dp-082759.png + 082800.xml;
+    nawa-reader-en-overflow-360dp-082803.png + 082804.xml;
+    nawa-reader-en-selection-360dp-082816.png/.xml.
+  Nawa_Phone AR:
+    nawa-library-ar-360dp-082835.png/.xml; nawa-library-ar-overflow-360dp-082847.png/.xml;
+    nawa-reader-ar-longtitle-360dp-083126.png + 083127.xml;
+    nawa-reader-ar-overflow-360dp-083137.png/.xml;
+    nawa-reader-ar-selection-360dp-083143.png/.xml.
+
+Result: [device] PASS on both devices at 360dp for EN and AR; [human] review of the
+screenshots by the user is still pending (T27 stays in progress until then).

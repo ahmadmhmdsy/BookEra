@@ -1,0 +1,109 @@
+T25 — bounded input and honest partial import: device roundtrip evidence
+
+Build: HEAD fe9f807 (debug), app-debug.apk built 2026-12-20 15:53:05,
+sha256 269DD0334C88234E189778BF4567391F0BAC2812C3FD60BFB71353627540E486.
+Devices: Small_Phone (2026-12-21 08:01–08:08) and Nawa_Phone (2026-12-21 08:19–08:25),
+both Android 16 / API 36, 720x1280 @ 320dpi (360dp), run sequentially.
+
+Host inspection of the Small_Phone backup archive:
+  - BookEra-backup-2026-12-21.zip, 2144 bytes, entries backup.json (7529 bytes) and
+    settings.json (940 bytes).
+  - backup.json: schemaVersion 1, 9 books, 3 readingProgress, 1 annotation
+    (kind HIGHLIGHT, quotedText "normalize", fileHash fc214537…, charOffset 1107,
+    progression 0.8555, color YELLOW, bookTitleSnapshot "english"; text "normalize").
+  - settings.json: reader/library preferences, 940 bytes.
+  (Extracted under %TEMP%\bookera-t25 for inspection; not committed.)
+  Backups contain metadata/preferences, never book files.
+
+A) Small_Phone — same-device roundtrip, full uninstall/reinstall
+  Before: english.txt open at Chapter 2 page 2 of 3, 1%; a yellow highlight on
+  "normalize" on page 3; Quotes & notes screen captured with the Highlights tab
+  showing english / "normalize" (quotes-before-export-080134.png + .xml 080135).
+  Export: Settings -> Backup & Restore -> Export backup -> system save picker
+  (export-picker-080205.png/.xml, 080206) -> export-done-080220.png/.xml.
+  Uninstall: adb uninstall app.bookera; reinstall debug APK; onboarding shows
+  fresh-install-080303.png/.xml; library scan repopulated the 9 files from the device.
+  Import: Import & merge backup -> picker import-picker-080523.png/.xml -> Restore Backup
+  dialog restore-dialog-080537.png/.xml:
+    "Exported 2026-12-21 · BookEra 1.0 (schema v1)"
+    "Books: 9 · Progress: 3 · Annotations: 1 · Collections: 0 · Fonts: 0"
+    "Merges by file hash: newer changes win and duplicate annotations are skipped."
+    Buttons: Cancel / Merge & restore.
+  Result snackbar (restore-result-080549.png + .xml 080550):
+    "Restored 0 books, 3 progress records, 1 annotations, 0 collections"
+  Post-import checks:
+    - Library: library-after-restore-080601.png/.xml (080602), all 9 files present.
+    - Reader reopened english at Chapter 2 page 2 of 3, 1%:
+      reader-resumed-after-import-080745.png/.xml.
+    - Page 3 of 3 shows the restored yellow highlight on "normalize":
+      highlight-after-import-080800.png/.xml (text nodes in dump show chapter/page; the
+      highlight itself is visual in the screenshot).
+    - Quotes & notes after import: quotes-after-import-080616.png/.xml still lists
+      english / "normalize" under Highlights.
+    - Corrupt file: bad.epub shows the error card (bad-epub-error-080113.png/.xml 080114):
+      "Corrupted or unreadable file" / "This file appears damaged or does not match a
+      valid document structure. BookEra kept your library record intact." /
+      "Back to library" / "Retry". No blank screen or crash.
+
+B) Nawa_Phone — cross-device import (Small_Phone backup) and own roundtrip
+  Cross-device import:
+    - Small_Phone backup zip imported on Nawa_Phone (fresh app data, its own scanned
+      library with the same 9 fixtures plus two long-title test books and bad.epub).
+    - Restore dialog nawa-restore-dialog-081908.png/.xml shows the same counts:
+      "Books: 9 · Progress: 3 · Annotations: 1 · Collections: 0 · Fonts: 0".
+    - Result snackbar (nawa-restore-result-081919.png + .xml 081920):
+      "Restored 4 books, 3 progress records, 1 annotations, 0 collections".
+    - Progress/annotation matched english.txt: search result shows english at 1%
+      (nawa-search-english-restored-082013.png/.xml); reader resumed at Chapter 2 page 2
+      of 3, 1% (nawa-reader-resumed-082027.png + .xml 082028); page 3 shows the restored
+      yellow highlight (nawa-highlight-restored-082032.png + .xml 082033).
+    - The "4 books" are backup placeholders: Nawa DB (pulled + queried on host) had 12
+      available local rows and 4 unavailable rows with uri "backup://<hash>" and
+      isAvailable=0:
+        sample (DOCX, hash 528f8e9e78), BookEra EPUB 3 Sample (EPUB, c524df25c3),
+        sample (CBZ, 8380fd290f), bad (EPUB, 16a0113b5e).
+      These are exactly the four Small_Phone backup books whose content hashes are not
+      present on Nawa_Phone. The other five (english, arabic, arabic-windows1256,
+      Bilingual FictionBook Sample, sample PDF) hash-matched Nawa's copies and relinked.
+    - Cause: the DOCX/EPUB/CBZ fixtures (and the truncated bad EPUB) are ZIP containers
+      generated locally on each device; archive timestamps make their bytes/hashes differ
+      between devices. TXT/PDF/FB2 fixtures are byte-identical and matched.
+    - Effect: expected merge-by-hash behaviour (BackupManager.kt:336-354 keeps
+      progress/annotations for unmatched hashes by inserting unavailable placeholder rows;
+      BookReconciler.kt:190 leaves backup:// rows untouched). User-visible: those rows
+      appear as "File not found"/0-byte books, and the restore message counts them as
+      "restored books". No crash; progress and annotation are intact. See "Cross-device
+      finding" below.
+  Nawa_Phone own roundtrip:
+    - Exported its own backup (BookEra-backup-2026-12-21.zip, 2537 bytes on device),
+      uninstalled, reinstalled, completed onboarding, scanned the device library, then
+      imported its own backup.
+    - Restore dialog nawa-roundtrip-dialog-082351.png; result snackbar in
+      nawa-roundtrip-result-082353.png (the 082354 XML was captured after the snackbar
+      dismissed, so the screenshot is the evidence):
+      "Restored 4 books, 3 progress records, 1 annotations, 0 collections".
+      The 4 books are the same placeholders (already in Nawa's library/backup); progress
+      and annotation matched and restored.
+    - english at 1% (nawa-roundtrip-progress-082403.png/.xml 082404); reader shows
+      Chapter 2 page 3 of 3, 1% with the restored yellow highlight on "normalize" in
+      nawa-roundtrip-highlight-prev-082442.png/.xml.
+    - bad.epub error card (nawa-bad-epub-error-082510.png/.xml): "Corrupted or unreadable
+      file", same body text, "Back to library", "Retry". No crash/FATAL.
+
+Cross-device finding (for the user; not fixed, board only):
+  - Backups are metadata-only and merge by fileHash, which is correct for the same files.
+    Identically named files generated independently (ZIP-based DOCX/EPUB/CBZ/bad EPUB) have
+    different hashes on another device, so their progress/annotations land on unavailable
+    placeholder rows ("File not found") and the snackbar counts them as restored books.
+  - The record is preserved, nothing is lost, and order/duplicates are not corrupted; the
+    issue is UX wording/clutter. Suggested follow-up (not implemented): count only matched
+    books in the snackbar, or label/expose placeholders more clearly. Awaiting user decision.
+
+Result:
+  - [device] PASS: Small_Phone same-device roundtrip restores 3 progress records + 1
+    annotation with 0 duplicate books; bad.epub shows the clear error card; no crash.
+  - [device] PASS: Nawa_Phone own roundtrip (after cross-device import) restores progress and
+    highlight; bad.epub error card shown; no crash/FATAL.
+  - [device] Cross-device import: metadata merges correctly for matching files; 4
+    unavailable placeholders created for non-matching generated fixtures (expected per
+    design; UX note above).

@@ -1,0 +1,19 @@
+T10 / T21b — Arabic search human check: why the agent could not complete it
+
+Date: 2026-12-21 (Asia/Baghdad), Nawa_Phone (Android 16 / API 36 emulator image), debug build;
+the same limitation (no agent text-entry path for Arabic) applies to both AVDs, so the check was
+left for the user on both.
+Check: search `كتب` in arabic.txt and confirm it finds the vowelled word `كَتَبَ` (T10; T21b human item).
+The plan itself expects the user to type this with the emulator's Arabic keyboard because adb cannot type Arabic.
+
+What was tried: agent-side text entry.
+  - adb shell input text cannot send Arabic on this image (ASCII input only), so no Arabic query was injected.
+  - Clipboard route checked on Nawa_Phone: adb shell cmd clipboard help returned
+    "No shell command implementation.", so there is no shell way to put `كتب` on the clipboard and paste it.
+  - No alternate IME is installed for shell text injection.
+  - During the same pass, fast adb typing of the Latin query "english" arrived as "eishn"; retyping
+    letter by letter with delays worked. That was Latin input only and was not an Arabic attempt.
+
+Result: BLOCKED for the agent; needs the user's Arabic keyboard. Steps: open arabic.txt in the
+reader, open Search in book, type `كتب`, and confirm the results list shows the match in the
+vowelled word `كَتَبَ` and tapping the result highlights it on the page.

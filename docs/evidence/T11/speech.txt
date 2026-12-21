@@ -1,0 +1,51 @@
+T11 — Read aloud and bilingual speech: device evidence
+
+Build: HEAD fe9f807 (debug), app-debug.apk built 2026-12-20 15:53:05,
+sha256 269DD0334C88234E189778BF4567391F0BAC2812C3FD60BFB71353627540E486.
+Devices: Small_Phone (2026-12-21 07:58–08:00) and Nawa_Phone (2026-12-21 08:37–08:38),
+both Android 16 / API 36, 720x1280 @ 320dpi (360dp), run sequentially.
+
+Flow: set app locale (Settings language or device.ps1 -Locale); open english.txt or arabic.txt
+in the reader; overflow menu -> Read aloud (or select text -> Read aloud when shown); observe
+the playback bar and controls. For the missing-voice simulation: adb shell pm disable-user
+--user 0 com.google.android.tts, reopen the Arabic reader, choose Read aloud; afterwards
+adb shell pm enable com.google.android.tts.
+
+Small_Phone:
+  - English read aloud on english.txt: playback bar shown at bottom over Chapter 2 page 2 of 3
+    (1%); controls exposed as Previous sentence, Pause (playing state), Next sentence,
+    Speed & pitch (1.00x), Sleep timer, Stop; sentence position EN 8/9; page sentence
+    highlighted. Evidence: read-aloud-en-075842.png + .xml (075843).
+  - Arabic read aloud on arabic.txt: playback bar with the same controls (Pause shown),
+    Arabic sentence highlighted, position AR 2/8, Chapter 1 page 1 of 1 (0%).
+    Evidence: read-aloud-ar-075915.png + .xml (075917).
+  - Missing Arabic voice simulation (Google TTS disabled): read aloud on arabic.txt showed the
+    bottom sheet "Voice data needed" with the explanation that the device lacks an Arabic
+    TTS voice and buttons "Dismiss" / "Install voice data".
+    Evidence: read-aloud-ar-missing-voice-sim-080044.png + .xml.
+    TTS re-enabled afterwards (com.google.android.tts enabled=1).
+
+Nawa_Phone:
+  - English read aloud on english.txt: same playback bar and controls (Pause shown, 1.00x);
+    Chapter 2 page 2 of 3 (1%), position EN 8/9.
+    Evidence: nawa-read-aloud-en-083726.png + .xml (083727).
+  - Arabic read aloud on arabic.txt: playback bar and controls (Pause shown); position AR 2/8;
+    Arabic sentence highlighted. Evidence: nawa-read-aloud-ar-083829.png + .xml (083830).
+  - Missing Arabic voice simulation: disabled Google TTS, reopened arabic.txt, Read aloud ->
+    "Voice data needed" sheet with Dismiss / Install voice data.
+    Evidence: nawa-read-aloud-ar-missing-voice-sim-083848.png + .xml (083849).
+    TTS re-enabled (pm list packages confirms enabled=1); sheet dismissed.
+
+Tooling notes:
+  - Disabling Google TTS is a simulation of a missing Arabic voice on the emulator image; the
+    phones/emulators do ship a Google TTS engine. The sheet's text and actions matched on both
+    devices. A real missing-voice check on the user's device (or a device image without Arabic
+    voice data) is still a [human] item.
+  - Audio itself could not be listened to by the agent; "playing" is inferred from the Pause
+    control/sentence highlight and absence of error state. No TTS/network error appeared.
+  - Page auto-follow was not separately observed/timed in this pass: the playback bar and sentence
+    highlight were seen on the current page (EN Chapter 2 page 2 of 3; AR Chapter 1 page 1 of 1).
+  - Network voices remain excluded per D1; no network was used for these checks.
+
+Result: [device] PASS for EN/AR read aloud UI and simulated missing-voice sheet on both devices;
+remaining [human]: actual missing-voice sheet confirmation on the user's device.

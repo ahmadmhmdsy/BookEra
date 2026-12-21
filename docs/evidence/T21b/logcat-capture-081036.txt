@@ -1,0 +1,4 @@
+--------- beginning of main
+12-21 08:09:55.562 E/FeatureFlagsImplExport(20326): android.os.flagging.AconfigStorageReadException: ERROR_PACKAGE_NOT_FOUND: package android.xr cannot be found on the device
+--------- beginning of system
+12-21 08:10:03.186 E/WindowManager(  761): Unknown window type: 1002

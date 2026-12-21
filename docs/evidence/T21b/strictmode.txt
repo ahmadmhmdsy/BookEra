@@ -1,3 +1,33 @@
 # T21b StrictMode check, 2026-12-19 12:51, emulator-5554 Small_Phone, debug build (StrictMode on)
 # adb logcat -c; 20 library swipes + Refresh library; adb logcat -d -s StrictMode
 # Result: 0 violations (before the fix: LocalStorageWalker.walk on main via pull-to-refresh, coil FileKeyer.key)
+
+# --- Recapture after T25/T15/T11/T27 on 2026-12-21 ---
+# Device: emulator-5554 (AVD Small_Phone), sdk_gphone64_x86_64, Android 16 (API 36)
+# Build: HEAD fe9f807 (debug), APK built 2026-12-20 15:53:05, sha256 269DD0334C88234E189778BF4567391F0BAC2812C3FD60BFB71353627540E486
+# Timestamp: 2026-12-21T08:10:15+03:00 (Asia/Baghdad)
+# Commands: adb logcat -c; 20 library swipes (10 scroll-down, 10 scroll-up); library overflow -> Refresh library; adb logcat -d -s StrictMode
+# Screen checks: docs/evidence/T21b/strictmode-before-080934.xml (library; Show duplicates (1) / english 1%)
+# and strictmode-overflow-080956.xml (overflow menu: Sort books, Grid view, Refresh library).
+# Command output: adb logcat -d -s StrictMode > strictmode-raw.txt
+# line count: 0, byte count: 0
+# Raw output (empty - nothing between the markers):
+<raw output begins>
+<raw output ends>
+# Follow-up: adb logcat -d | Select-String 'FATAL EXCEPTION|Process: app.bookera' returned no matches.
+# Full logcat after the run: 432 lines (system noise only), saved at docs/evidence/T21b/logcat-capture-081036.txt; no FATAL EXCEPTION and no StrictMode lines.
+
+# --- Second device: Nawa_Phone, 2026-12-21 ---
+# Device: emulator-5554 (AVD Nawa_Phone), sdk_gphone64_x86_64, Android 16 (API 36)
+# Profile: hw.device.name=small_phone, 720x1280, 320dpi (same 360dp profile as Small_Phone)
+# Build: HEAD fe9f807 (debug), APK built 2026-12-20 15:53:05, sha256 269DD0334C88234E189778BF4567391F0BAC2812C3FD60BFB71353627540E486
+# Timestamp: 2026-12-21T08:27:30+03:00 (Asia/Baghdad)
+# Commands: adb logcat -c; 20 library swipes (10 scroll-down, 10 scroll-up); library overflow -> Refresh library; adb logcat -d -s StrictMode
+# Screen check: docs/evidence/T21b/nawa-strictmode-after-refresh-082727.xml shows the library after Refresh (Show duplicates / bad / english rows).
+# line count: 0, byte count: 0
+# Raw output (empty - nothing between the markers):
+<raw output begins>
+<raw output ends>
+# Follow-up: adb logcat -d | Select-String 'FATAL EXCEPTION|Process: app.bookera' returned no matches.
+# Full logcat after the run: 461 lines (system noise only); no FATAL EXCEPTION and no StrictMode lines.
+

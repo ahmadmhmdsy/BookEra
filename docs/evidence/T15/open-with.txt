@@ -1,0 +1,54 @@
+T15 — Open With: device evidence
+
+Build: HEAD fe9f807 (debug), app-debug.apk built 2026-12-20 15:53:05,
+sha256 269DD0334C88234E189778BF4567391F0BAC2812C3FD60BFB71353627540E486.
+Devices: Small_Phone (2026-12-21 07:57) and Nawa_Phone (2026-12-21 08:35), both Android 16 /
+API 36, 720x1280 @ 320dpi (360dp), run sequentially. App data was cleared or already at a
+known library state before the checks.
+
+1) External FB2 content URI while the reader is rotating to landscape (both devices)
+   URI: content://media/external/file/39 (Download/BookEra-test/sample.fb2, 307802 B)
+   MIME: application/x-fictionbook+xml; action VIEW with FLAG_GRANT_READ_URI_PERMISSION.
+   Small_Phone:
+     - exact commands: adb shell am force-stop app.bookera; settings put system
+       accelerometer_rotation 0; user_rotation 0; am start -a android.intent.action.VIEW
+       -d content://media/external/file/39 -t application/x-fictionbook+xml
+       --grant-read-uri-permission app.bookera; immediately user_rotation 1; wait.
+     - Reader opened the FB2 in landscape (1280x720) at title "sample",
+       "Chapter 1: English Section", 0%, page 1 of 2.
+     - Evidence: open-with-fb2-rotated-075734.png + .xml (xml 075735).
+   Nawa_Phone (same flow; no prior app state needed beyond installed):
+     - Reader opened the same FB2 in landscape (1280x720) at "sample",
+       "Chapter 1: English Section", 0%, page 1 of 2.
+     - Evidence: nawa-open-with-fb2-rotated-083551.png + .xml (xml 083552); no FATAL.
+   Note: the FB2 display title is the file base name "sample" on both devices.
+   Rotation reset afterwards (user_rotation 0; accelerometer_rotation 1).
+
+2) Unsupported file via external content URI (both devices)
+   URI: content://media/external/file/48 (Download/BookEra-test/unsupported.xyz, 64 B)
+   MIME: application/octet-stream.
+   Small_Phone: snackbar "Couldn't open this file" — open-with-invalid-snackbar-075759.png + .xml.
+   Nawa_Phone: same snackbar "Couldn't open this file" (bounds [88,1118][374,1153]) —
+   nawa-open-with-invalid-snackbar-083530.png + .xml (xml 083531). No crash/FATAL.
+
+3) Files-app "Open with" chooser (Small_Phone, T21b)
+   - open-with-chooser.png: Files app offered BookEra in the Open with chooser.
+   - open-with-reader.png: chooser redirected into BookEra's reader.
+   (These two files are also listed in docs/evidence/T21b; they were the Open With flow used there.)
+
+Coverage notes:
+  - Real PDF content URI was not separately opened; the same VIEW/content-URI path was exercised
+    with FB2 and with the invalid file, and PDF rendering itself is covered by existing tests and
+    earlier T15 work.
+  - Stacked-reader back behaviour is covered by the Robolectric test
+    BookEraAppOpenWithTest > external open from reader stacks a second reader and back returns to
+    the first book; it was not repeated on the emulator in this pass.
+  - Observed edge case (not fixed; noted for the user): when a corrupt EPUB is VIEW-opened
+    while another book's reader is already open, the error card's "Back to library" button
+    calls onNavigateBack() (ReaderScreen.kt:444-447), which pops the stacked reader and
+    returns to the previous book rather than to the library. This matches the new
+    stacked-reader back model but differs from the button label. Seen once during T21b
+    setup on Nawa_Phone (no crash, no FATAL); not part of the T15 acceptance checks.
+
+Result: [device] PASS on both devices for external FB2 rotation and invalid-file snackbar;
+Files-app chooser PASS (Small_Phone, T21b). No crashes.

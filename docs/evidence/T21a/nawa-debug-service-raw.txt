@@ -1,0 +1,36 @@
+ACTIVITY MANAGER SERVICES (dumpsys activity services)
+  User 0 active services:
+  * ServiceRecord{9dacfc9 u0 app.bookera/.data.speech.DebugMediaPlaybackService c:app.bookera}
+    intent={cmp=app.bookera/.data.speech.DebugMediaPlaybackService}
+    packageName=app.bookera
+    processName=app.bookera
+    targetSdkVersion=36
+    baseDir=/data/app/~~B89M0NruYiGeTW1SAhxKAQ==/app.bookera-TJ8gVpaqJSeF9wkvgCN6eg==/base.apk
+    dataDir=/data/user/0/app.bookera
+    app=ProcessRecord{4880675 12081:app.bookera/u0a228}
+    useNewWiuLogic_forCapabilities()=true
+    useNewWiuLogic_forStart()=true
+    useNewBfslLogic()=true
+    mAllowWiu_noBinding=PROC_STATE_TOP
+    mAllowWiu_inBindService=DENIED
+    mAllowWiu_byBindings=DENIED
+    getFgsAllowWiu_legacy=PROC_STATE_TOP
+    getFgsAllowWiu_new=PROC_STATE_TOP
+    getFgsAllowWiu_forStart=PROC_STATE_TOP
+    getFgsAllowWiu_forCapabilities=PROC_STATE_TOP
+    allowUiJobScheduling=true
+    recentCallingPackage=app.bookera
+    recentCallingUid=10228
+    mAllowStart_noBinding=PROC_STATE_TOP
+    mAllowStart_inBindService=DENIED
+    mAllowStart_byBindings=DENIED
+    getFgsAllowStart_legacy=PROC_STATE_TOP
+    getFgsAllowStart_new=PROC_STATE_TOP
+    getFgsAllowStart=PROC_STATE_TOP
+    startForegroundCount=1
+    infoAllowStartForeground=[callingPackage: app.bookera; callingUid: 10228; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=app.bookera/.data.speech.DebugMediaPlaybackService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+    isForeground=true foregroundId=4201 types=0x00000002 foregroundNoti=Notification(channel=bookera_debug_media_playback shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|NO_CLEAR|FOREGROUND_SERVICE color=0x00000000 category=service actions=1 vis=PRIVATE)
+    createTime=-5s76ms startingBgTimeout=--
+    lastActivity=-5s75ms restartTime=-5s75ms createdFromFg=true
+    startRequested=true delayedStop=false stopIfKilled=true callStart=true lastStartId=1
+ startCommandResult=2

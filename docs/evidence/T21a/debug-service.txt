@@ -1,0 +1,49 @@
+T21a r4 — debug-only media playback foreground service: device evidence
+
+Build: HEAD fe9f807 (debug), app-debug.apk built 2026-12-20 15:53:05,
+sha256 269DD0334C88234E189778BF4567391F0BAC2812C3FD60BFB71353627540E486.
+Devices (run sequentially, never concurrently):
+  Pass 1: AVD Small_Phone (emulator-5554), Android 16 / API 36, sdk_gphone64_x86_64, 720x1280 @ 320dpi.
+  Pass 2: AVD Nawa_Phone (emulator-5554), same profile; AVD not wiped between passes.
+
+Debug-only proof (not device):
+  docs/evidence/T21a/release-manifest-check.txt — release merged manifest has no
+  DebugMediaPlaybackService; debug merged manifest and debug classes do.
+  Unit test: IntentAndForegroundServiceExperimentTest > debug bridge requests the media playback foreground service PASS.
+
+Flow: drawer -> Settings -> scroll to Developer -> "Test media playback service".
+Android 13+ notification permission is requested on first use; after Allow the app
+starts the foreground service and shows "Media playback foreground service started".
+
+Small_Phone (files settings-161954.png/.xml, settings-dev-162006.png, settings-dev2-162018.png/.xml,
+debug-playback-service-162029.png, debug-playback-service-started-162043.png):
+  - The Developer section was reached at 360dp; the "Test media playback service" row and
+    debug information were visible (screenshots/dumps).
+  - Notification permission prompt appeared on first tap; after Allow the service started and
+    the snackbar confirmed it.
+  - dumpsys activity services app.bookera, observed 2026-12-20 16:20:39 (command output in
+    session log; raw text not saved):
+      * ServiceRecord{61093de u0 app.bookera/.data.speech.DebugMediaPlaybackService c:app.bookera}
+      * isForeground=true foregroundId=4201 types=0x00000002
+      * foregroundNoti=Notification(channel=bookera_debug_media_playback ... flags=ONGOING_EVENT|NO_CLEAR|FOREGROUND_SERVICE)
+      * logcat: 12-20 16:20:39.777 I ActivityManager: Background started FGS: Allowed [... app.bookera ...]
+  - Debug service was later stopped by the am force-stop run for T15; not re-triggered on this AVD.
+
+Nawa_Phone (files nawa-settings-dev3-083951.xml, nawa-debug-playback-service-083445.png/.xml,
+nawa-debug-playback-service-started-084004.png/.xml, nawa-debug-service.txt, nawa-debug-service-raw.txt):
+  - Fresh install: first tap at 08:34:45 showed the system dialog
+    "Allow BookEra to send you notifications?"; after Allow, service started and the snackbar
+    "Media playback foreground service started" was captured at 08:34:56.
+  - After T15's am force-stop killed it, re-triggered at 08:40:04; saved dumpsys at
+    2026-12-21T08:40:07+03:00 (nawa-debug-service.txt, selected lines):
+      * ServiceRecord{9dacfc9 u0 app.bookera/.data.speech.DebugMediaPlaybackService c:app.bookera}
+      * isForeground=true foregroundId=4201 types=0x00000002
+      * foreground notification channel bookera_debug_media_playback, ongoing/no-clear/foreground-service
+      * android.title=String (BookEra media playback test)
+      * effectiveNotificationChannel: id bookera_debug_media_playback, name "Media playback experiment"
+  - Raw command: adb -s emulator-5554 shell dumpsys activity services app.bookera;
+    full raw output in nawa-debug-service-raw.txt.
+
+Result: [device] PASS on both AVDs (start, notification permission prompt, foreground notification,
+dumpsys foreground flags). No crash/FATAL observed around either trigger.
+Note: this is a debug experiment only; release manifest check shows it is excluded from release.

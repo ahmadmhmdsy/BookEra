@@ -1,0 +1,36 @@
+T12 — About / bundled GPLv3 license: device evidence
+
+Build: HEAD fe9f807 (debug), app-debug.apk built 2026-12-20 15:53:05,
+sha256 269DD0334C88234E189778BF4567391F0BAC2812C3FD60BFB71353627540E486.
+Devices: Small_Phone (2026-12-20) and Nawa_Phone (2026-12-21), both Android 16 / API 36,
+720x1280 @ 320dpi (360dp), run sequentially.
+
+Flow: navigation drawer -> About; scroll to the Open Source License section ->
+"Read full GNU GPLv3 license"; scroll the dialog to the end; Close.
+
+Small_Phone:
+  - about-161843.png + about-161843.xml: About screen, "BookEra", "Version 1.0 (Build 1)",
+    privacy pledge and license/library section.
+  - about-scrolled-161904.png + about-scrolled-161905.xml: Open Source License section.
+  - license-dialog-top-161917.png + .xml: "GNU General Public License v3" dialog with the
+    bundled GPLv3 text and Close.
+  - license-dialog-end-161933.png + license-dialog-end-161934.xml: scrolled through the full
+    license text to the end; Close still reachable.
+
+Nawa_Phone:
+  - nawa-about-083229.png + nawa-about-083230.xml, nawa-about-scrolled-083241.png/.xml:
+    same About version/privacy/license content after reinstall.
+  - nawa-license-dialog-top-083253.png + .xml: GPLv3 dialog opens with the full text.
+  - nawa-license-dialog-end-083350.png + .xml: scrolled to the end of the GPLv3 text
+    ("How to Apply These Terms" final paragraphs and the FSF URL); Close visible.
+
+Auto checks:
+  - jar tf app/build/outputs/apk/debug/app-debug.apk lists assets/gpl-3.0.txt (checked 2026-12-21).
+  - AboutLicenseTest: gpl license asset contains the full GPLv3 text (>30,000 chars);
+    aboutLibraries covers every shipped dependency group and its license.
+  - verify: docs/evidence/T12/verify-20261220-133133.txt (PASS); rerun at current HEAD
+    docs/evidence/T21b/verify-20261221-084701.txt — 115 tests, 0 failures, 1 skipped,
+    lint 0 errors, 91 warnings, VERIFY: PASSED.
+
+Result: [device] PASS on both devices (About shows Version 1.0 (Build 1) and the licence dialog
+opens, scrolls to the end and closes). User review of wording is still welcome.

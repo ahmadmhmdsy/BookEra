@@ -1,6 +1,6 @@
 # Tasks — BookEra
 
-Status as of 2026-12-19: AI Studio phase finished; local phase starts with T21.
+Status as of 2026-12-21: AI Studio phase finished; local phase started with T21. T12, T26, T25 and T15 are done; T11 fixes, T21a and T27 are implemented (T27 device-captured on Small_Phone + Nawa_Phone, awaiting review); T10, T11, T21 and T27 stay doing on the remaining [human] checks.
 
 ## Milestones
 
@@ -294,6 +294,7 @@ Add a reader settings bottom sheet:
 - split: T10a selection + highlights + re-anchoring tests; T10b bookmarks, contents panel, search, quotes hub
 - loop-safe: no
 - done-in: ai-studio (code done; device checks remain, see T21)
+- progress: 2026-12-21 (dsh): the remaining Arabic search device check could not be run by adb: per plan it needs the user's Arabic keyboard, and the only alternative (setting the clipboard from the shell) is unavailable on the emulator image ("No shell command implementation", checked on Nawa_Phone); see docs/evidence/T21b/arabic-search-attempt.txt. Other T10 device checks remain as passed in AI Studio.
 
 ### Requirements
 
@@ -309,7 +310,7 @@ Add annotation features to the reflow reader:
 
 ### Acceptance
 - [device] Highlight across a page break works and survives a font size change (passed in AI Studio)
-- [device] Searching كتب finds كَتَبَ in arabic.txt (OPEN: not verified on a device; see T21)
+- [device] Searching كتب finds كَتَبَ in arabic.txt (OPEN: needs the user's Arabic keyboard; adb cannot type Arabic and the shell clipboard command is unavailable — docs/evidence/T21b/arabic-search-attempt.txt)
 - [device] Quotes hub opens the book at the quote (passed in AI Studio)
 
 ## T11 — Text-to-speech (in-app)
@@ -321,6 +322,7 @@ Add annotation features to the reflow reader:
 - loop-safe: no
 - done-in: ai-studio (code done; device checks remain, see T21)
 - progress: 2026-12-20 (dsh): review fixes implemented — voice-selection failure stops with voice_unavailable and shows the install-voice sheet; first enqueue failure sets not-playing speak_failed shown in the mini player; unit-completed listeners are per fileHash; network-required voices are excluded (D1: no network in v1, update check moved to v1.1; decisions.md, T20/T23, About and README aligned). verify PASS (docs/evidence/T11/verify-20261220-152536.txt — 110 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings). Device/human checks pending: no emulator connected.
+- progress: 2026-12-21 (dsh): device pass on Small_Phone then Nawa_Phone (docs/evidence/T11/speech.txt): EN and AR read aloud open the playback bar with sentence highlight and Pause shown (EN 8/9, AR 2/8); disabling Google TTS reproduces the "Voice data needed" sheet on both (Dismiss / Install voice data), and TTS was re-enabled afterwards. No network voice used. Auto page-follow was not separately timed; actual missing-voice confirmation remains [human].
 
 ### Requirements
 
@@ -338,19 +340,20 @@ Implement SpeechController with android.speech.tts.TextToSpeech, used while the 
 
 ### Acceptance
 - [auto] verify passes (PASS 2026-12-20: docs/evidence/T11/verify-20261220-152536.txt — 110 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings)
-- [device] English TXT reads aloud and pages follow the voice (if the emulator has a TTS engine) (passed in AI Studio; recheck on device OPEN: no emulator connected at commit time)
-- [device] Missing-voice sheet appears for Arabic when no Arabic voice exists (OPEN: not verified on a device; see T21)
-- [human] The Arabic missing-voice sheet appears; also covers the new voice_unavailable case (OPEN: needs the user's emulator check)
+- [device] English TXT reads aloud and pages follow the voice (if the emulator has a TTS engine) (PARTIAL 2026-12-21, both AVDs: read-aloud UI PASS — playback bar, Pause/playing state, sentence progression EN 8/9 and highlight, no error state — docs/evidence/T11/speech.txt; audio was not listened to and page auto-follow was not separately observed/timed)
+- [device] Missing-voice sheet appears for Arabic when no Arabic voice exists (PASS by disabling Google TTS on 2026-12-21, both AVDs: docs/evidence/T11/speech.txt; TTS re-enabled afterwards)
+- [human] The Arabic missing-voice sheet appears; also covers the new voice_unavailable case (OPEN: sheet captured by simulation on both AVDs; user confirmation on the missing-voice device is still needed — docs/evidence/T11/speech.txt)
 
 ## T12 — Backup, About and stabilization
-- status: doing
+- status: done
 - milestone: v0 (AI Studio)
 - depends: T01–T11
 - fit: ai-studio=yes; dsh=yes
 - size: L
 - split: T12a backup/restore + round-trip test; T12b About + stabilization + tests
 - loop-safe: no
-- done-in: ai-studio; device checks claude-code in T21b (2026-12-19)
+- done-in: ai-studio; device checks claude-code in T21b (2026-12-19); T12 reopen dsh (2026-12-20/21)
+- progress: 2026-12-20 (dsh): reopened and fixed — GPLv3 LICENSE + app/src/main/assets/gpl-3.0.txt bundled, About reads the asset and lists Pdfium/PDFium/Readium/Coil truthfully; AboutLicenseTest added; verify PASS (docs/evidence/T12/verify-20261220-133133.txt); jar tf on the debug APK lists assets/gpl-3.0.txt. 2026-12-21 (dsh): About and full GPLv3 dialog (top to end, Close) verified on Small_Phone and Nawa_Phone (docs/evidence/T12/about-license.txt); final full verify PASS (docs/evidence/T21b/verify-20261221-084701.txt — 115 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings).
 
 ### Requirements
 
@@ -361,9 +364,9 @@ Implement SpeechController with android.speech.tts.TextToSpeech, used while the 
 3) Stabilization pass: make sure no file I/O, hashing, parsing or pagination runs on the main thread (enable StrictMode in debug), handle corrupted files with a friendly error screen, handle a book whose file disappears while open, and add tests for: hash reconciliation, encoding detection, Arabic search normalization, Locator resolve() after a text edit, backup round-trip.
 
 ### Acceptance
-- [device] Export, uninstall, reinstall, import: progress and highlights come back (PASS 2026-12-19 T21b: docs/evidence/T21b/quotes-after-import.xml, reader-resumed-after-import.png)
-- [device] A corrupted EPUB shows an error screen, not a crash (PASS 2026-12-19 T21b: docs/evidence/T21b/bad-epub-error.png)
-- [auto] StrictMode shows no main-thread disk access while scrolling the library (PASS 2026-12-19 T21b after fixes: docs/evidence/T21b/strictmode.txt)
+- [device] Export, uninstall, reinstall, import: progress and highlights come back (PASS 2026-12-19 T21b: docs/evidence/T21b/quotes-after-import.xml, reader-resumed-after-import.png; re-verified 2026-12-21 on Small_Phone + Nawa_Phone: docs/evidence/T25/roundtrip.txt)
+- [device] A corrupted EPUB shows an error screen, not a crash (PASS 2026-12-19 T21b: docs/evidence/T21b/bad-epub-error.png; re-verified 2026-12-21 both AVDs: docs/evidence/T25/roundtrip.txt)
+- [auto] StrictMode shows no main-thread disk access while scrolling the library (PASS 2026-12-19 T21b after fixes; recaptured 2026-12-21 on both AVDs: 0 lines / 0 bytes — docs/evidence/T21b/strictmode.txt)
 
 ## T21 — Handoff clean-up and verification (first local task)
 - status: doing
@@ -372,7 +375,8 @@ Implement SpeechController with android.speech.tts.TextToSpeech, used while the 
 - fit: ai-studio=no (local build); dsh=yes
 - size: M
 - split: T21a build + identity clean-up; T21b device verification of open items
-- progress: T21a in progress 2026-12-20 (dsh): r4 moved DebugMediaPlaybackService into src/debug + debug manifest and added a no-op release bridge; assembleRelease passes and release manifest/classes contain no debug service (docs/evidence/T21a/release-manifest-check.txt). T12 reopened 2026-12-20 (dsh): GPLv3 LICENSE + asset, truthful About, license/library tests pass; device About screenshot pending. T21b device checks 2026-12-19 (claude-code): corrupted EPUB, backup round trip, open-with FB2, StrictMode all PASS (docs/evidence/T21b/); fixed main-thread scan + Coil cover key; waiting on device checks (T12 About, T21a developer FGS action) and [human] كتب search and missing-Arabic-voice sheet (T10, T11), and T15 device checks
+- progress: 2026-12-20 (dsh): T21a r4 moved DebugMediaPlaybackService into src/debug + debug manifest and added a no-op release bridge; assembleRelease passes and release manifest/classes contain no debug service (docs/evidence/T21a/release-manifest-check.txt). T12 reopened 2026-12-20: GPLv3 LICENSE + asset, truthful About, license/library tests. T21b device checks 2026-12-19 (claude-code): corrupted EPUB, backup round trip, open-with FB2, StrictMode (docs/evidence/T21b/).
+- progress: 2026-12-21 (dsh): both AVDs exercised sequentially, Small_Phone first then Nawa_Phone (same 720x1280 / 320dpi Android 16 profile). StrictMode recaptured in the library: 0 lines / 0 bytes on both, no FATAL (docs/evidence/T21b/strictmode.txt). Device checks now PASS on both: About/license (T12/about-license.txt), debug playback foreground service start + dumpsys (T21a/debug-service.txt), backup roundtrip + bad EPUB (T25/roundtrip.txt), Open With rotation/snackbar (T15/open-with.txt), EN/AR read-aloud UI + simulated missing-voice sheet (T11/speech.txt), 360dp chrome EN/AR (T27/device-notes.txt). T12, T26, T25 and T15 are done; T15/T25 carry two seen-issue notes for the user. T21 stays doing: T21b [human] checks OPEN — search كتب in arabic.txt (adb cannot type Arabic and the shell clipboard command is unavailable; docs/evidence/T21b/arabic-search-attempt.txt) and the actual missing-voice sheet (simulated only); T27 screenshots await user review.
 - loop-safe: no
 - done-in:
 
@@ -389,15 +393,15 @@ Turn the AI Studio export into a clean local project that builds with gradlew.ba
 - Device verification (emulator): the four open checks of T10–T12 and T15.
 
 ### Acceptance
-- [auto] `.\scripts\verify.ps1` exits 0
-- [auto] `git grep -n "com.example" -- app/src` returns nothing
-- [device] `.\scripts\run-app.ps1 -NoBuild` (or device.ps1 -Install -Launch): app opens; seed test library; library shows the samples
-- [device] Corrupted EPUB: `adb push` a truncated .epub to /sdcard/Download/BookEra-test/, rescan, open → error screen, no FATAL in `device.ps1 -Logcat`
-- [device] Backup: export → `adb uninstall app.bookera` → reinstall → import → progress and highlights restored (UI dump)
-- [device] Open with: `device.ps1 -OpenUri` with a sample file (content URI via the Files app) opens the reader
-- [device] StrictMode: `adb logcat -d -s StrictMode` while scrolling the library shows no disk-read/write violations on main
-- [human] Search كتب in arabic.txt finds the vowelled word (type with the emulator's Arabic keyboard; adb can't type Arabic)
-- [human] Read-aloud on arabic.txt without an Arabic voice shows the install-voice sheet
+- [auto] `.\scripts\verify.ps1` exits 0 (PASS 2026-12-21: docs/evidence/T21b/verify-20261221-084701.txt — 115 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings)
+- [auto] `git grep -n "com.example" -- app/src` returns nothing (PASS 2026-12-21: no matches)
+- [device] `.\scripts\run-app.ps1 -NoBuild` (or device.ps1 -Install -Launch): app opens; seed test library; library shows the samples (PASS 2026-12-21 on both AVDs: onboarding, seeded libraries and bad.epub captured in docs/evidence/T25/roundtrip.txt and docs/evidence/T27/device-notes.txt)
+- [device] Corrupted EPUB: `adb push` a truncated .epub to /sdcard/Download/BookEra-test/, rescan, open → error screen, no FATAL in `device.ps1 -Logcat` (PASS 2026-12-21 on both AVDs: docs/evidence/T25/roundtrip.txt; bad-epub-error-080113.png, nawa-bad-epub-error-082510.png)
+- [device] Backup: export → `adb uninstall app.bookera` → reinstall → import → progress and highlights restored (UI dump) (PASS 2026-12-21 on both AVDs: docs/evidence/T25/roundtrip.txt — see the cross-device placeholder note)
+- [device] Open with: `device.ps1 -OpenUri` with a sample file (content URI via the Files app) opens the reader (PASS 2026-12-21 on both AVDs: docs/evidence/T15/open-with.txt — FB2 content URI, invalid-file snackbar, Files-app chooser)
+- [device] StrictMode: `adb logcat -d -s StrictMode` while scrolling the library shows no disk-read/write violations on main (PASS 2026-12-21 on both AVDs: 0 lines / 0 bytes, no FATAL — docs/evidence/T21b/strictmode.txt)
+- [human] Search كتب in arabic.txt finds the vowelled word (type with the emulator's Arabic keyboard; adb can't type Arabic) (OPEN: needs the user's Arabic keyboard; shell clipboard unavailable — docs/evidence/T21b/arabic-search-attempt.txt)
+- [human] Read-aloud on arabic.txt without an Arabic voice shows the install-voice sheet (OPEN: sheet reproduced by disabling Google TTS on both AVDs — docs/evidence/T11/speech.txt; user confirmation still needed)
 
 ## T22a — Split ReaderViewModel
 - status: todo
@@ -501,14 +505,15 @@ EPUB already opens through BookEra's own parser (`EpubXhtmlParser` → BookModel
 - [human] Highlights and fonts look right
 
 ## T15 — "Open with BookEra" intent filters
-- status: doing
+- status: done
 - milestone: v1.0
 - depends: T03
 - fit: ai-studio=spike (manifest, probe C); dsh=yes
 - size: S
 - loop-safe: no
-- done-in: ai-studio (implemented: intent filters + ExternalBookIntentOpener; device checks remain, see T21)
+- done-in: ai-studio (initial); dsh (fixes + device checks 2026-12-21)
 - progress: 2026-12-20 (dsh): review fixes implemented — a refused persistable grant opens the book transiently without indexing a broken row; pending intent survives rotation/recreation; failed Open With shows a snackbar; leaving a stacked reader keeps the remaining reader's active hash; verify PASS (docs/evidence/T15/verify-20261220-151521.txt — 106 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings). Device checks pending: no emulator connected.
+- progress: 2026-12-21 (dsh): device checks done on Small_Phone and Nawa_Phone (docs/evidence/T15/open-with.txt): FB2 content URI rotated to landscape opens the reader; unsupported content URI shows the "Couldn't open this file" snackbar; content URI via am start works (optional content URI check covered with FB2; PDF URI not separately run); Files-app chooser PASS (2026-12-19 T21b). Stacked-reader back is covered by BookEraAppOpenWithTest (Robolectric), not repeated on the emulator. T15 done (the optional PDF content-URI variant was not separately run).
 
 ### Goal
 Files shared or opened from other apps (Telegram, WhatsApp, Files, email) open in BookEra.
@@ -519,11 +524,14 @@ Files shared or opened from other apps (Telegram, WhatsApp, Files, email) open i
 
 ### Acceptance
 - [auto] verify passes (PASS 2026-12-20: docs/evidence/T15/verify-20261220-151521.txt — 106 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings)
-- [device] Open an FB2 from Files, rotate before it loads, and it still opens (OPEN: no emulator connected at commit time)
-- [device] Opening an invalid file shows the snackbar (OPEN: no emulator connected at commit time)
-- [device] `adb shell am start -a android.intent.action.VIEW -d <content-uri> -t application/pdf` opens the reader (OPEN: optional item, no emulator connected)
+- [device] Open an FB2 from Files, rotate before it loads, and it still opens (PASS 2026-12-21 both AVDs via external FB2 content URI + rotation: docs/evidence/T15/open-with.txt; open-with-fb2-rotated-075734.png, nawa-open-with-fb2-rotated-083551.png; Files-app chooser verified 2026-12-19 T21b)
+- [device] Opening an invalid file shows the snackbar (PASS 2026-12-21 on both AVDs: open-with-invalid-snackbar-075759.png, nawa-open-with-invalid-snackbar-083530.png; docs/evidence/T15/open-with.txt)
+- [device] `adb shell am start -a android.intent.action.VIEW -d <content-uri> -t application/pdf` opens the reader (NOT RUN 2026-12-21: optional PDF content URI was not separately opened; VIEW content-URI handling was exercised with FB2 and an invalid file on both AVDs — docs/evidence/T15/open-with.txt)
 - [device] Opening from the Files app offers BookEra (PASS 2026-12-19 T21b: docs/evidence/T21b/open-with-chooser.png, open-with-reader.png)
-- [device] A reader stacked over another reader: back returns to the first reader and keeps its active hash (OPEN: covered by Robolectric test, device check pending)
+- [device] A reader stacked over another reader: back returns to the first reader and keeps its active hash (PASS by Robolectric BookEraAppOpenWithTest "external open from reader stacks a second reader and back returns to the first book"; not repeated on the emulator 2026-12-21)
+
+### Seen issue (2026-12-21, not fixed; for user decision)
+When a corrupt EPUB is opened via VIEW while another reader is already open, the error card's "Back to library" calls onNavigateBack() (ReaderScreen.kt:444-447), which pops the stacked reader and returns to the previous book, not the library. Not part of the T15 acceptance; seen once during T21b setup on Nawa_Phone; no crash.
 
 ## T16 — Multi-document ReaderActivity
 - status: todo
@@ -682,15 +690,16 @@ Confirm on a real phone what the emulator can't show.
 - [human] All blockers fixed or moved to v1.1 with the user's OK
 
 ## T25 — Bounded input and honest partial import
-- status: doing
+- status: done
 - milestone: v1.0
 - depends: T21
 - fit: ai-studio=no (local); dsh=yes
 - size: M
 - split: bounded reads + font importer (T25a); backup limits, collision-safe font restore and partial import reporting (T25b)
 - loop-safe: no
-- done-in:
+- done-in: dsh
 - progress: 2026-12-20 (dsh): bounded ZIP/EPUB/DOCX/CBZ reads, backup font limits, collision-safe font restore and partial import reporting implemented; verify PASS (docs/evidence/T25/verify-20261220-142027.txt). Device checks pending: no emulator connected.
+- progress: 2026-12-21 (dsh): device checks on Small_Phone then Nawa_Phone (docs/evidence/T25/roundtrip.txt): Small same-device uninstall/reinstall import restored 0 new books, 3 progress records and 1 annotation; reader resumed Chapter 2 page 2 of 3 and the yellow highlight on "normalize" (page 3) came back; bad.epub error card shown, no crash. Nawa cross-device import restored 3 progress + 1 annotation for english; the 4 Small-generated ZIP fixtures (DOCX/EPUB/CBZ/bad EPUB) whose hashes differ on Nawa came back as unavailable backup:// placeholders (expected merge-by-hash behaviour), and Nawa's own roundtrip preserved the progress and highlight. T25 done; placeholder wording noted below for the user.
 
 ### Goal
 A compressed archive or crafted backup cannot exhaust memory, and an import that restores only part of the data says so instead of claiming success.
@@ -703,9 +712,36 @@ A compressed archive or crafted backup cannot exhaust memory, and an import that
 - Partial import reports `partial` and `failedParts` ("fonts", "settings"); the UI shows "Partially restored: …" in both languages.
 
 ### Acceptance
-- [auto] verify passes (PASS 2026-12-20: docs/evidence/T25/verify-20261220-142027.txt — 100 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 90 warnings)
-- [device] Backup round trip still passes; repeat the T21b steps (OPEN: no device connected at commit time)
-- [device] A corrupted EPUB still shows the error screen (OPEN: no device connected at commit time)
+- [auto] verify passes (PASS 2026-12-20: docs/evidence/T25/verify-20261220-142027.txt — 100 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 90 warnings; final verify at current HEAD 2026-12-21: docs/evidence/T21b/verify-20261221-084701.txt — 115 tests, 0 failures, 1 allowlisted skip, lint 0 errors, 91 warnings)
+- [device] Backup round trip still passes; repeat the T21b steps (PASS 2026-12-21 on both AVDs: docs/evidence/T25/roundtrip.txt; Small_Phone same-device roundtrip and Nawa_Phone cross-device + own roundtrip; see the cross-device placeholder note in the same file)
+- [device] A corrupted EPUB still shows the error screen (PASS 2026-12-21 on both AVDs: bad-epub-error-080113.png/.xml, nawa-bad-epub-error-082510.png/.xml; no crash — docs/evidence/T25/roundtrip.txt)
+
+### Seen issue (2026-12-21, not fixed; for user decision)
+Cross-device backup import counts unavailable `backup://` placeholders as "restored books" in the snackbar ("Restored 4 books, 3 progress records, 1 annotations, 0 collections") and shows them in the library as 0-byte / "File not found" rows. This is the designed merge-by-hash behaviour when a backed-up file hash is absent on the target device (BackupManager.kt:336-354; BookReconciler.kt:190), and no progress/annotation data is lost. Details in docs/evidence/T25/roundtrip.txt. Suggested follow-up: count only matched books in the message and/or label placeholders more clearly. Awaiting user decision.
+
+## T26 — A gate that can fail
+- status: done
+- milestone: v1.0
+- depends: T12, T21a
+- fit: ai-studio=no (local); dsh=yes
+- size: M
+- loop-safe: no
+- done-in: dsh
+- progress: 2026-12-20 (dsh): verify.ps1 now runs lintDebug by default, parses TEST-*.xml and prints tests/failures/errors/skipped, and exits 1 on skipped tests missing from scripts/known-skips.txt; the 12 lint errors were fixed, SettingsRepositoryTest's Windows skip is allowlisted (and noted for Linux runs under T20), schema export was enabled and the real 3→4 migration fixture replaced the made-up one. verify PASS (docs/evidence/T26/verify-20261220-135759.txt, verify-20261220-135918.txt — 83 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 90 warnings). 2026-12-21 (dsh): manual skip-gate check re-run and recorded (docs/evidence/T26/skip-gate.txt): a temporary @Ignore on AboutLicenseTest made verify exit 1 with the unallowlisted skip listed; reverted, full verify PASS (docs/evidence/T21b/verify-20261221-084701.txt — 115 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings).
+
+### Goal
+Make `verify.ps1` a gate that can actually fail: lint errors, skipped tests and test counts must be visible and enforce a non-zero exit.
+
+### Requirements
+- Run `lintDebug` by default; keep `-NoLint` for quick loops; fix the 12 existing lint errors.
+- Parse `TEST-*.xml`, print `tests / failures / errors / skipped`, and exit 1 on skipped tests not listed in `scripts/known-skips.txt` (format `Class#method — reason`).
+- Try once to make `SettingsRepositoryTest` pass on Windows; if it still fails, keep the skip, allowlist it and add a T20 note to run on Linux before release.
+- Turn on Room schema export and test the real v3→v4 migration using the actual v3 CREATE TABLE statements from git history.
+- Update the `-Lint` mention in AGENTS.md / CLAUDE.md to the new default.
+
+### Acceptance
+- [auto] `verify.ps1` exits 0, prints the counts, and reports 0 lint errors (PASS 2026-12-20: docs/evidence/T26/verify-20261220-135918.txt — 83 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 90 warnings; re-passed 2026-12-21 with 115 tests in docs/evidence/T21b/verify-20261221-084701.txt)
+- [auto] Adding a temporary `@Ignore` makes it exit 1 (PASS 2026-12-21: docs/evidence/T26/skip-gate.txt + verify-20261221-084428.txt; reverted afterwards)
 
 ## T27 — First-contact chrome at 360dp
 - status: doing
@@ -716,6 +752,7 @@ A compressed archive or crafted backup cannot exhaust memory, and an import that
 - loop-safe: no
 - done-in:
 - progress: 2026-12-20 (dsh): compact library title shortened to "All books"/"كل الكتب"; compact reader top bar wraps the book title over two lines, uses a solid scrim, and moves TOC/read aloud/search/bookmarks/settings into the overflow menu (five icons stay at >=480dp); selection toolbar sits below the top bar and keeps Note visible while swatches scroll. verify PASS (docs/evidence/T27/verify-20261220-155546.txt — 115 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings). Device screenshots/UI dumps and human review pending: no emulator connected.
+- progress: 2026-12-21 (dsh): EN + AR 360dp capture on Small_Phone then Nawa_Phone (both 720x1280 @ 320dpi, same Android 16 profile; docs/evidence/T27/device-notes.txt): library titles "All books"/"كل الكتب" fully visible; library and reader overflow menus fully on-screen; long reader title wraps over two lines with full text under a solid top-bar scrim; selection toolbar sits below the top bar with all swatches + Note/Copy/Share/Dictionary/Search in book reachable; AR layouts mirror correctly. Both devices behaved identically (only data state differed). T27 remains doing until the user reviews the screenshots.
 
 ### Goal
 At a 360dp phone width, the library title, reader title and selection toolbar are readable and reachable without clipping or overlap.
@@ -728,6 +765,6 @@ At a 360dp phone width, the library title, reader title and selection toolbar ar
 - Strings in both languages; start/end only.
 
 ### Acceptance
-- [auto] verify passes (PASS 2026-12-20: docs/evidence/T27/verify-20261220-155546.txt — 115 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings)
-- [device] EN + AR screenshots and UI dumps at 360dp in docs/evidence/T27/ (OPEN: no emulator connected at commit time)
-- [human] Review the 360dp screenshots and UI dumps (OPEN: user review after device capture)
+- [auto] verify passes (PASS 2026-12-20: docs/evidence/T27/verify-20261220-155546.txt — 115 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings; re-passed 2026-12-21: docs/evidence/T21b/verify-20261221-084701.txt)
+- [device] EN + AR screenshots and UI dumps at 360dp in docs/evidence/T27/ (PASS 2026-12-21 on Small_Phone + Nawa_Phone: docs/evidence/T27/device-notes.txt lists the screenshot/dump pairs for library, overflow, reader, long title and selection toolbar)
+- [human] Review the 360dp screenshots and UI dumps (OPEN: screenshots/dumps captured on both AVDs 2026-12-21 — see docs/evidence/T27/device-notes.txt; user review pending)

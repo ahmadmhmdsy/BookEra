@@ -1,0 +1,29 @@
+T26 — skip gate manual check (temporary @Ignore makes verify exit 1)
+
+Build: HEAD fe9f807; host Windows; date 2026-12-21 08:44:28 +03:00 (Asia/Baghdad).
+Purpose: verify.ps1 must fail when a test is skipped and not listed in
+scripts/known-skips.txt (so a silently skipped test cannot pass CI).
+
+Procedure:
+  1. Temporarily added @Ignore("temporary T26 skip-gate check") to
+     AboutLicenseTest#`gpl license asset contains the full GPLv3 text`
+     (app/src/test/java/app/bookera/ui/screens/about/AboutLicenseTest.kt).
+  2. Ran:
+       . .\scripts\env.ps1 -Quiet
+       .\scripts\verify.ps1 -Tests "*AboutLicenseTest*" -NoLint -Task T26
+     (the command output was saved by verify to docs/evidence/T26/verify-20261221-084428.txt).
+  3. Observed (exit code 1):
+       tests=2 failures=0 errors=0 skipped=1
+       Unallowlisted skipped tests (add to scripts/known-skips.txt or fix):
+         AboutLicenseTest#gpl license asset contains the full GPLv3 text
+       FAILED: test results
+       VERIFY: FAILED
+  4. Removed the temporary @Ignore and the unused import; git diff for the test file is
+     empty (file restored to HEAD).
+  5. Re-ran full verify after revert:
+       docs/evidence/T21b/verify-20261221-084701.txt
+       tests=115 failures=0 errors=0 skipped=1; lint 0 errors, 91 warnings; VERIFY: PASSED.
+     The single skip is the known/allowlisted one; no unknown skips.
+
+Result: PASS — the skip gate correctly fails on an unallowlisted skip and passes after
+the temporary skip is removed.
