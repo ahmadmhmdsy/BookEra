@@ -1,13 +1,13 @@
 # Tasks — BookEra
 
-Status as of 2026-12-21: AI Studio phase finished; local phase started with T21. T12, T26, T25, T15, T10, T11, T27, T21 and T28 are done: the user accepted T11's missing-voice simulation, T27's 360dp screenshots (no issues) and skipping T15's optional PDF content-URI check on 2026-12-21; T28 makes the reader error card's "Back to library" button return to the library root. Next: T22a (split ReaderViewModel). Open for user decision: T25 placeholder wording, T10's pre-submit "No matches found", voice packs and vowel-sensitive search, plus a follow-up observed in T28 (a corrupt EPUB opened through a non-persistable content URI opens blank instead of showing the error card; see T28).
+Status as of 2026-12-21: AI Studio phase finished; local phase started with T21. T12, T26, T25, T15, T10, T11, T27, T21, T28 and T29 are done or awaiting device evidence: the user accepted T11's missing-voice simulation, T27's 360dp screenshots (no issues) and skipping T15's optional PDF content-URI check on 2026-12-21; T28 makes the reader error card's "Back to library" button return to the library root; T29 fixes the T28 follow-up (a corrupt EPUB opened through a non-persistable content URI now shows the error card, and transient external opens stack over an open reader) with auto checks passing and its device check pending while the user's emulator is in use. The user approved T30 (vowel-sensitive search toggle) and T31 (Voices & engines directory, Phase 1); T30 and T31 are next, then T22a (split ReaderViewModel) when the user gives the go-ahead. Still open for user decision: T25 placeholder wording, voice Phase 2 / in-app voice packs, and the listening test.
 
 ## Milestones
 
 | Milestone | Tasks (in order) | Meaning |
 |---|---|---|
 | v0 (AI Studio) | T00–T12 | Built in AI Studio; T10–T12 wait for device checks in T21b |
-| **v1.0** | T12 → T21a → T26 → T25 → T15 → T11 → T21b → T27 → T28 → T22a → T22b → T13 → T14 → T17 → T23 → T24 → T20 | First public APK: PDF + EPUB done properly, background read-aloud, release-ready |
+| **v1.0** | T12 → T21a → T26 → T25 → T15 → T11 → T21b → T27 → T28 → T29 → T22a → T22b → T13 → T14 → T17 → T23 → T24 → T20 | First public APK: PDF + EPUB done properly, background read-aloud, release-ready |
 | v1.1+ | T16, T18, T19, in-app update check, then sync / kashida / other stores | Multi-window, OpenReadEra formats, CBR, update check |
 
 Decision due before T14: EPUB approach (keep own parser + Readium for complex books, or Readium for all). Format: android-app-blueprint `references/task-format.md`.
@@ -800,5 +800,32 @@ Tapping "Back to library" on the reader's corrupt/unreadable error card lands on
 - [auto] verify passes (PASS 2026-12-21: docs/evidence/T28/verify-20261221-100320.txt — 116 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 92 warnings; focused BookEraAppOpenWithTest 3/3 in docs/evidence/T28/verify-20261221-095754.txt)
 - [device] With an English reader open, VIEW a corrupt EPUB, see the error card, tap "Back to library", and land on the library root, not the previous reader (PASS 2026-12-21 Small_Phone: docs/evidence/T28/device-notes.txt; error-card-stacked-final-101019.png, library-after-error-back-101025.png, back-to-library-result-100930.png)
 
-### Follow-up observed (2026-12-21, open — not fixed in T28)
-Opening the same corrupt EPUB through a non-persistable MediaStore content URI takes the transient reader path and does not show the error card: the UI shows a blank reader titled "bad" with "Chapter 1: Foundations" / "Page 1 of 1 in chapter" / 0%. The truncated ZIP's readable prefix is accepted by the streaming ZipInputStream path (the file:// path uses ZipFile and rejects it). One top-bar Back from that screen goes straight to the library, so the previous reader is not beneath it; the transient branch navigates with `launchSingleTop = true` (BookEraApp.kt:353). Evidence: docs/evidence/T28/followup-transient-content-uri-blank-reader-095953.png, followup-transient-content-uri-blank-reader2-100015.png, followup-transient-content-uri-back-one-tap-100251.png and docs/evidence/T28/device-notes.txt. Proposed follow-up (candidate T29): reject this corrupt archive on the streaming path and stop transient external opens from replacing an open reader. Needs the user's decision; no code changed for it in T28.
+### Follow-up observed (2026-12-21, fixed in T29)
+Opening the same corrupt EPUB through a non-persistable MediaStore content URI takes the transient reader path and does not show the error card: the UI shows a blank reader titled "bad" with "Chapter 1: Foundations" / "Page 1 of 1 in chapter" / 0%. The truncated ZIP's readable prefix is accepted by the streaming ZipInputStream path (the file:// path uses ZipFile and rejects it). One top-bar Back from that screen goes straight to the library, so the previous reader is not beneath it; the transient branch navigates with `launchSingleTop = true` (BookEraApp.kt:353). Evidence: docs/evidence/T28/followup-transient-content-uri-blank-reader-095953.png, followup-transient-content-uri-blank-reader2-100015.png, followup-transient-content-uri-back-one-tap-100251.png and docs/evidence/T28/device-notes.txt. Fixed in T29: the streaming path now validates streamed archives through a bounded temp file and ZipFile, and transient external opens stack instead of replacing the open reader. No code was changed for it in T28; see T29 for the fix and its evidence.
+
+## T29 — Reject truncated streamed archives and stack transient external readers
+- status: doing
+- milestone: v1.0
+- depends: T28
+- fit: ai-studio=no (local follow-up); dsh=yes
+- size: S
+- loop-safe: no
+- done-in:
+- progress: 2026-12-21 (dsh): fixed both parts of the T28 follow-up, as approved by the user. `ZipSourceHelper.isValidZipArchive` now copies a content-URI stream to a temp file in `context.cacheDir` bounded by `BoundedRead.MAX_BOOK_BYTES` (cleaned up in `finally`; `BookTooLargeException` still propagates) and validates it with `ZipFile`, so a truncated archive without its central directory is rejected on the transient path exactly like the local `file://` path. Removed `launchSingleTop = true` from the transient external-open navigation in `BookEraApp` so it stacks over an open reader; the top-bar back returns to the previous reader and its active hash. Added `ZipSourceHelperTest` cases for a valid and a truncated remote ZIP, and a `BookEraAppOpenWithTest` case using an injected `takePersistableReadPermission = { _, _ -> false }` that opens Alpha, delivers a corrupt content URI, sees the error card, verifies no library row was added, and one Back restores Alpha. Focused runs PASS (ZipSourceHelperTest 4/4, BookEraAppOpenWithTest 4/4); full verify PASS: docs/evidence/T29/verify-20261221-144706.txt — 119 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 92 warnings. Device check pending: the user's emulator was in use when this landed, so no adb/device command was run. No contract or dependency change.
+
+### Goal
+A corrupt or truncated book opened through a non-persistable content URI shows the reader's error card instead of a blank reader, and a transient external open stacks over an open reader instead of replacing it.
+
+### Requirements
+- Reject truncated/corrupt streamed archives through the content-URI path with the error card, while preserving bounded reads and the existing local-file validation.
+- Transient external opens stack over an open reader; the top-bar back returns to the previous reader and its active hash. The error-card "Back to library" button still goes to the library root.
+- Add regression tests: a truncated remote ZIP is rejected; a corrupt transient content URI shows the error card and keeps the previous reader beneath; a valid transient archive path still works.
+
+### Acceptance
+- [auto] verify passes (PASS 2026-12-21: docs/evidence/T29/verify-20261221-144706.txt — 119 tests, 0 failures, 0 errors, 1 allowlisted skip; lint 0 errors, 92 warnings; focused ZipSourceHelperTest 4/4 and BookEraAppOpenWithTest 4/4)
+- [device] Pending (2026-12-21: emulator in use by the user; do not disturb). With an English reader open, VIEW a corrupt EPUB through a MediaStore content URI, see the error card, and tap top-bar Back to return to the previous reader. Repeat with a valid content-URI book to confirm it stacks.
+- [human] Confirm the error card and Back behaviour on a free emulator/device.
+
+### Notes for the agent
+- Root cause and the original device evidence are recorded under T28's follow-up and `docs/evidence/T28/` (followup-transient-content-uri-*.png).
+- `ShadowContentResolver.takePersistableUriPermission` always succeeds under Robolectric, so the UI test injects a false permission grant through `BookEraApp`'s defaulted `takePersistableReadPermission` hook.

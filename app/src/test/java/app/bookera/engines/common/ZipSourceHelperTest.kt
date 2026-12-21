@@ -10,7 +10,9 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -72,6 +74,67 @@ class ZipSourceHelperTest {
             ZipSourceHelper.readEntryBytes(context, source, "large.bin", readBudget = budget)
         }
     }
+
+    @Test
+    fun `remote valid zip passes archive validation`() {
+        val zipBytes = buildZipWithText(
+            linkedMapOf(
+                "mimetype" to "application/epub+zip",
+                "META-INF/container.xml" to "<container/>",
+                "OEBPS/content.opf" to "<package/>"
+            )
+        )
+        val uri = Uri.parse("content://bookera.test/valid.epub")
+        Shadows.shadowOf(context.contentResolver).registerInputStreamSupplier(uri) {
+            ByteArrayInputStream(zipBytes)
+        }
+        val source = BookSource(
+            uri = uri.toString(),
+            fileHash = "hash_valid_remote_zip",
+            format = BookFormat.EPUB,
+            displayName = "valid.epub"
+        )
+
+        assertTrue(ZipSourceHelper.isValidZipArchive(context, source))
+    }
+
+    @Test
+    fun `remote truncated zip is rejected even when its local entries are readable`() {
+        val zipBytes = buildZipWithText(
+            linkedMapOf(
+                "mimetype" to "application/epub+zip",
+                "META-INF/container.xml" to "<container/>",
+                "OEBPS/content.opf" to "<package/>"
+            )
+        )
+        // Drop only the end-of-central-directory record: the entries stay readable
+        // by ZipInputStream, which is why the old streaming validation accepted it.
+        val truncated = zipBytes.copyOf(zipBytes.size - 22)
+        val uri = Uri.parse("content://bookera.test/truncated.epub")
+        Shadows.shadowOf(context.contentResolver).registerInputStreamSupplier(uri) {
+            ByteArrayInputStream(truncated)
+        }
+        val source = BookSource(
+            uri = uri.toString(),
+            fileHash = "hash_truncated_remote_zip",
+            format = BookFormat.EPUB,
+            displayName = "truncated.epub"
+        )
+
+        assertFalse(ZipSourceHelper.isValidZipArchive(context, source))
+    }
+
+    private fun buildZipWithText(entries: Map<String, String>): ByteArray =
+        ByteArrayOutputStream().use { out ->
+            ZipOutputStream(out).use { zip ->
+                entries.forEach { (name, text) ->
+                    zip.putNextEntry(ZipEntry(name))
+                    zip.write(text.toByteArray(Charsets.UTF_8))
+                    zip.closeEntry()
+                }
+            }
+            out.toByteArray()
+        }
 
     private fun writeZipWithZeros(file: File, entries: Map<String, Long>) {
         file.outputStream().buffered().use { output ->

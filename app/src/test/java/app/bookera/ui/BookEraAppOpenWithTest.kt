@@ -21,7 +21,11 @@ import app.bookera.data.scan.FileHasher
 import app.bookera.di.AppContainer
 import app.bookera.domain.model.LibraryBook
 import app.bookera.domain.model.StorageAccessTier
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -34,6 +38,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -249,6 +254,101 @@ class BookEraAppOpenWithTest {
         composeRule.onNodeWithTag("reader_error_card").assertDoesNotExist()
         composeRule.onNodeWithTag("reader_reflow_paged_canvas").assertDoesNotExist()
         assertNull(runBlocking { container.settingsRepository.getActiveReaderFileHash() })
+    }
+
+    @Test
+    fun `truncated transient content URI shows the error card and keeps the previous reader beneath`() {
+        val dir = tempFolder.newFolder("transient_corrupt")
+        val alphaFile = File(dir, "Alpha Book.txt").apply { writeText(longBookText("Alpha"), Charsets.UTF_8) }
+        val container = AppContainer(context).also { containers.add(it) }
+        val owner = newSessionOwner()
+        val alphaHash = "hash_alpha_transient_corrupt"
+        val alphaId = runBlocking {
+            container.settingsRepository.setStorageAccessTier(StorageAccessTier.ALL_FILES)
+            container.settingsRepository.setActiveReaderFileHash(null)
+            container.libraryRepository.insertBook(
+                LibraryBook(
+                    uri = alphaFile.toURI().toString(),
+                    fileHash = alphaHash,
+                    displayName = "Alpha Book.txt",
+                    title = "Alpha Book",
+                    format = BookFormat.TXT,
+                    fileSizeBytes = alphaFile.length(),
+                    isAvailable = true
+                )
+            )
+        }
+
+        val badUri = Uri.parse("content://bookera.test/transient-bad.epub")
+        val badBytes = truncatedEpubBytes()
+        Shadows.shadowOf(context.contentResolver).registerInputStreamSupplier(badUri) {
+            ByteArrayInputStream(badBytes)
+        }
+        val badIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(badUri, "application/epub+zip")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val pendingIntent = mutableStateOf<Intent?>(null)
+
+        composeRule.setContent {
+            CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                BookEraApp(
+                    appContainer = container,
+                    externalIntent = pendingIntent.value,
+                    onExternalIntentConsumed = { pendingIntent.value = null },
+                    takePersistableReadPermission = { _, _ -> false }
+                )
+            }
+        }
+
+        // Open Alpha from the library, then deliver the corrupt content URI while it is open.
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.waitForIdle()
+            composeRule.onAllNodes(hasTestTag("book_item_$alphaId")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("book_item_$alphaId").performClick()
+        waitForReader()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.waitForIdle()
+            runBlocking { container.settingsRepository.getActiveReaderFileHash() } == alphaHash
+        }
+
+        composeRule.runOnUiThread { pendingIntent.value = badIntent }
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            composeRule.waitForIdle()
+            composeRule.onAllNodes(hasTestTag("reader_error_card")).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertTrue(runBlocking { container.libraryRepository.observeAllBooks().first().size == 1 })
+
+        // The transient reader must be stacked, not replace Alpha: one top-bar Back returns to Alpha.
+        composeRule.onNodeWithTag("reader_back_button").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.waitForIdle()
+            runBlocking { container.settingsRepository.getActiveReaderFileHash() } == alphaHash &&
+                composeRule.onAllNodes(hasText("Alpha Book")).fetchSemanticsNodes().isNotEmpty()
+        }
+        waitForReader()
+        composeRule.onNodeWithTag("reader_error_card").assertDoesNotExist()
+    }
+
+    private fun truncatedEpubBytes(): ByteArray {
+        val bytes = ByteArrayOutputStream().use { out ->
+            ZipOutputStream(out).use { zip ->
+                linkedMapOf(
+                    "mimetype" to "application/epub+zip",
+                    "META-INF/container.xml" to "<container/>",
+                    "OEBPS/content.opf" to "<package/>"
+                ).forEach { (name, text) ->
+                    zip.putNextEntry(ZipEntry(name))
+                    zip.write(text.toByteArray(Charsets.UTF_8))
+                    zip.closeEntry()
+                }
+            }
+            out.toByteArray()
+        }
+        // Remove only the end-of-central-directory record; the readable prefix that
+        // ZipInputStream used to accept remains intact.
+        return bytes.copyOf(bytes.size - 22)
     }
 
     @Test

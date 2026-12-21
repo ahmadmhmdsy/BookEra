@@ -1,6 +1,8 @@
 package app.bookera.ui
 
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -97,6 +99,7 @@ import app.bookera.core.contracts.ReaderLauncher
 import app.bookera.data.repository.SettingsRepository
 import app.bookera.data.scan.ExternalBookIntentOpener
 import app.bookera.data.scan.ResolvedExternalBook
+import app.bookera.data.scan.StorageAccessHelper
 import app.bookera.di.AppContainer
 import app.bookera.domain.model.LibraryBook
 import app.bookera.domain.model.ShellThemePreset
@@ -308,7 +311,10 @@ private val PrimaryDestinations: List<NavDestinationSpec> = listOf(
 fun BookEraApp(
     appContainer: AppContainer,
     externalIntent: Intent? = null,
-    onExternalIntentConsumed: () -> Unit = {}
+    onExternalIntentConsumed: () -> Unit = {},
+    takePersistableReadPermission: (Context, Uri) -> Boolean = { context, uri ->
+        StorageAccessHelper.takePersistableReadPermission(context.contentResolver, uri)
+    }
 ) {
     val shellPreset by appContainer.settingsRepository.shellThemePreset
         .collectAsStateWithLifecycle(initialValue = ShellThemePreset.CLASSIC_TEAL_WARM_PAPER)
@@ -344,14 +350,14 @@ fun BookEraApp(
             if (target.durable) {
                 readerLauncher.open(target.fileHash)
             } else {
+                // Stack the transient reader like a durable one: launchSingleTop
+                // would replace an open reader and lose it from the back stack.
                 navController.navigate(
                     BookEraRoute.Reader(
                         fileHash = target.fileHash,
                         transientBookJson = Json.encodeToString(target.toTransientReaderBook())
                     )
-                ) {
-                    launchSingleTop = true
-                }
+                )
             }
         }
 
@@ -519,7 +525,8 @@ fun BookEraApp(
                     appContext = appContext,
                     request = request,
                     bookDao = appContainer.database.bookDao(),
-                    metadataExtractor = appContainer.metadataExtractor
+                    metadataExtractor = appContainer.metadataExtractor,
+                    takePersistablePermission = takePersistableReadPermission
                 )
                 result.onSuccess { target ->
                     withContext(Dispatchers.Main.immediate) {
