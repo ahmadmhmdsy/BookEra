@@ -14,6 +14,8 @@ import app.bookera.domain.reader.AnchorLocation
 import app.bookera.domain.reader.ReaderTextUtils
 import app.bookera.domain.reader.ReflowAnchorProvider
 import app.bookera.domain.reader.ReflowableBookProvider
+import app.bookera.domain.reader.SearchOptionsAware
+import app.bookera.domain.reader.TextSearchOptions
 import app.bookera.engines.common.BookCorruptedException
 import app.bookera.engines.common.BookFileUnavailableException
 import app.bookera.engines.common.BookReadBudget
@@ -1178,7 +1180,7 @@ class DocxDocumentEngine(
         override val bookDocument: BookDocument,
         override val toc: List<TocEntry>,
         private val anchors: Map<String, AnchorLocation>
-    ) : OpenedDocument, ReflowableBookProvider, ReflowAnchorProvider {
+    ) : OpenedDocument, ReflowableBookProvider, ReflowAnchorProvider, SearchOptionsAware {
 
         private val unitTexts: List<String> = bookDocument.units.map { it.toPlainText() }
         override val unitHrefs: List<String> = bookDocument.units.map { it.href }
@@ -1206,14 +1208,17 @@ class DocxDocumentEngine(
             return anchors[stripped]
         }
 
-        override suspend fun search(query: String): List<Locator> = withContext(Dispatchers.Default) {
+        override suspend fun search(query: String): List<Locator> = search(query, TextSearchOptions())
+
+        override suspend fun search(query: String, options: TextSearchOptions): List<Locator> = withContext(Dispatchers.Default) {
             ReaderTextUtils.searchUnits(
                 fileHash = fileHash,
                 unitsCount = units,
                 layoutKind = layoutKind,
                 unitHref = { idx -> unitHrefs.getOrNull(idx) },
                 unitTextProvider = { idx -> unitTexts.getOrElse(idx) { "" } },
-                query = query
+                query = query,
+                options = options
             )
         }
 

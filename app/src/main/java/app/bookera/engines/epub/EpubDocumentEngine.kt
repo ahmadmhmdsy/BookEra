@@ -11,6 +11,8 @@ import app.bookera.core.contracts.OpenedDocument
 import app.bookera.core.contracts.TocEntry
 import app.bookera.domain.reader.ReaderTextUtils
 import app.bookera.domain.reader.ReflowableBookProvider
+import app.bookera.domain.reader.SearchOptionsAware
+import app.bookera.domain.reader.TextSearchOptions
 import app.bookera.engines.common.BookCorruptedException
 import app.bookera.engines.common.BookFileUnavailableException
 import app.bookera.engines.common.BookReadBudget
@@ -634,7 +636,7 @@ class EpubDocumentEngine(
         private val spineEntries: List<String>,
         override val toc: List<TocEntry>,
         private val readBudget: BookReadBudget = BookReadBudget()
-    ) : OpenedDocument, ReflowableBookProvider {
+    ) : OpenedDocument, ReflowableBookProvider, SearchOptionsAware {
 
         private val cachedUnits = ConcurrentHashMap<Int, BookUnit>()
         private val cachedTexts = ConcurrentHashMap<Int, String>()
@@ -673,14 +675,17 @@ class EpubDocumentEngine(
             return cachedTexts.getOrPut(index) { unit.toPlainText() }
         }
 
-        override suspend fun search(query: String): List<Locator> = withContext(Dispatchers.Default) {
+        override suspend fun search(query: String): List<Locator> = search(query, TextSearchOptions())
+
+        override suspend fun search(query: String, options: TextSearchOptions): List<Locator> = withContext(Dispatchers.Default) {
             ReaderTextUtils.searchUnits(
                 fileHash = source.fileHash,
                 unitsCount = units,
                 layoutKind = layoutKind,
                 unitHref = { idx -> spineEntries.getOrNull(idx) },
                 unitTextProvider = { idx -> unitText(idx) },
-                query = query
+                query = query,
+                options = options
             )
         }
 

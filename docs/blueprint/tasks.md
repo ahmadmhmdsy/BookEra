@@ -1,13 +1,13 @@
 # Tasks — BookEra
 
-Status as of 2026-12-21: AI Studio phase finished; local phase started with T21. T12, T26, T25, T15, T10, T11, T27, T21, T28 and T29 are done or awaiting device evidence: the user accepted T11's missing-voice simulation, T27's 360dp screenshots (no issues) and skipping T15's optional PDF content-URI check on 2026-12-21; T28 makes the reader error card's "Back to library" button return to the library root; T29 fixes the T28 follow-up (a corrupt EPUB opened through a non-persistable content URI now shows the error card, and transient external opens stack over an open reader) with auto checks passing and its device check pending while the user's emulator is in use. The user approved T30 (vowel-sensitive search toggle) and T31 (Voices & engines directory, Phase 1); T30 and T31 are next, then T22a (split ReaderViewModel) when the user gives the go-ahead. Still open for user decision: T25 placeholder wording, voice Phase 2 / in-app voice packs, and the listening test.
+Status as of 2026-12-21: AI Studio phase finished; local phase started with T21. T12, T26, T25, T15, T10, T11, T27, T21, T28, T29 and T30 are done or awaiting evidence: the user accepted T11's missing-voice simulation, T27's 360dp screenshots (no issues) and skipping T15's optional PDF content-URI check on 2026-12-21; T28 makes the reader error card's "Back to library" button return to the library root; T29 fixes the T28 follow-up (a corrupt EPUB opened through a non-persistable content URI now shows the error card, and transient external opens stack over an open reader) with auto checks passing; T30 fixes T10's pre-submit "No matches found" and adds the optional "Match typed tashkeel" search mode with auto checks passing; T29 and T30 await device checks while the user's emulator is in use. The user approved T31 (Voices & engines directory, Phase 1); T31 is next, then T22a (split ReaderViewModel) when the user gives the go-ahead. Still open for user decision: T25 placeholder wording, voice Phase 2 / in-app voice packs, and the listening test.
 
 ## Milestones
 
 | Milestone | Tasks (in order) | Meaning |
 |---|---|---|
 | v0 (AI Studio) | T00–T12 | Built in AI Studio; T10–T12 wait for device checks in T21b |
-| **v1.0** | T12 → T21a → T26 → T25 → T15 → T11 → T21b → T27 → T28 → T29 → T22a → T22b → T13 → T14 → T17 → T23 → T24 → T20 | First public APK: PDF + EPUB done properly, background read-aloud, release-ready |
+| **v1.0** | T12 → T21a → T26 → T25 → T15 → T11 → T21b → T27 → T28 → T29 → T30 → T31 → T22a → T22b → T13 → T14 → T17 → T23 → T24 → T20 | First public APK: PDF + EPUB done properly, background read-aloud, release-ready |
 | v1.1+ | T16, T18, T19, in-app update check, then sync / kashida / other stores | Multi-window, OpenReadEra formats, CBR, update check |
 
 Decision due before T14: EPUB approach (keep own parser + Readium for complex books, or Readium for all). Format: android-app-blueprint `references/task-format.md`.
@@ -314,8 +314,8 @@ Add annotation features to the reflow reader:
 - [device] Searching كتب finds the vowelled word in arabic.txt (PASS 2026-12-21 dsh on Small_Phone: 100 matches incl. الْكُتُبِ, highlighted in the results list; the written word كَتَبَ is not in arabic.txt — corrected to الْكُتُبِ; docs/evidence/T10/search.txt, ar-search-results-091529.png/.xml)
 - [device] Quotes hub opens the book at the quote (passed in AI Studio)
 
-### Seen issue (2026-12-21, not fixed; for user decision)
-While typing in "Search in book" before pressing Search, the panel shows "No matches found" even though matches exist; results only appear after the search button / IME Search is pressed. ReaderScreen.kt:1367-1373 shows reader_search_no_results whenever the query is non-blank and results are empty, while ReaderViewModel.executeSearch() only runs on submit. With كتب typed, the false message appeared while 100 matches existed (docs/evidence/T10/search.txt, ar-search-before-submit-0914.png). Suggested small follow-up: show no-results only after a search ran for the current query, or debounce search-as-you-type.
+### Seen issue (2026-12-21, fixed in T30)
+While typing in "Search in book" before pressing Search, the panel shows "No matches found" even though matches exist; results only appear after the search button / IME Search is pressed. ReaderScreen.kt:1367-1373 shows reader_search_no_results whenever the query is non-blank and results are empty, while ReaderViewModel.executeSearch() only runs on submit. With كتب typed, the false message appeared while 100 matches existed (docs/evidence/T10/search.txt, ar-search-before-submit-0914.png). Suggested small follow-up: show no-results only after a search ran for the current query, or debounce search-as-you-type. Fixed in T30: "No matches found" is now shown only after a search for the current submitted query has completed with zero results. T10's fixture and evidence are unchanged.
 
 ## T11 — Text-to-speech (in-app)
 - status: done
@@ -829,3 +829,37 @@ A corrupt or truncated book opened through a non-persistable content URI shows t
 ### Notes for the agent
 - Root cause and the original device evidence are recorded under T28's follow-up and `docs/evidence/T28/` (followup-transient-content-uri-*.png).
 - `ShadowContentResolver.takePersistableUriPermission` always succeeds under Robolectric, so the UI test injects a false permission grant through `BookEraApp`'s defaulted `takePersistableReadPermission` hook.
+
+## T30 — Typed-tashkeel search toggle and pre-submit "No matches found" fix
+- status: doing
+- milestone: v1.0
+- depends: T10
+- fit: ai-studio=no (local follow-up); dsh=yes
+- size: M
+- loop-safe: no
+- done-in:
+- progress: 2026-12-21 (dsh): implemented the user-approved hybrid option. Default search is unchanged (ignores tashkeel/tatweel and keeps the Arabic letter folds); with the new session-only "Match typed tashkeel" switch ON, a query that contains tashkeel requires every typed mark (by count) on its base-letter cluster, while untyped text marks remain wildcards and substring matching is preserved. Unvowelled or tatweel-only queries stay broad even with the switch ON. The switch is off by default and appears only for Arabic content or a query containing Arabic script; changing it re-runs an already submitted query immediately and leaves an edited, unsubmitted query alone. Hints explain when to type tashkeel (ON) or that tashkeel is ignored (OFF). "No matches found" now appears only after a search for the exact submitted query completes with zero results, fixing the T10 false negative while typing before submit. Wired through an optional `SearchOptionsAware` side interface in `domain/reader` (no `core/contracts/` change), implemented by the TXT/EPUB/DOCX/FB2 engines; PDF/CBZ already return no search results and the search UI is reflowable-only. Added `ArabicTashkeelSearchFixture` (minimal pairs, separate from T10's fixture) with 4 pure tests (broad default, typed marks/wildcards, letter folding, raw offsets) and 2 Compose UI tests (toggle visibility, labels/state, hints, re-run on toggle, no pre-submit no-results, post-submit no-results). Focused runs PASS (`ArabicTashkeelSearchTest` 4/4, `ReflowAnnotationsAndSearchTest` 7/7); full verify PASS: docs/evidence/T30/verify-20261221-151405.txt — 125 tests, 0 failures, 0 errors, 1 allowlisted skip; lint 0 errors, 92 warnings. Device/human checks pending while the user's emulator is in use; no adb/device command was run. No contract or dependency change.
+
+### Goal
+A reader searching an Arabic book can require the tashkeel they typed without changing default search, and never sees a false "No matches found" while typing before submitting.
+
+### Requirements
+- Default search stays unchanged: it ignores tashkeel/tatweel and keeps the Arabic letter folds (أ إ آ ٱ→ا, ى→ي, ة→ه). An unvowelled or tatweel-only query remains broad even with the toggle ON.
+- Add a session-only "Match typed tashkeel" switch to the search panel, default OFF, shown only for Arabic content or a query containing Arabic script; it is not persisted.
+- With the switch ON and tashkeel typed in the query: match normalized/folded base letters plus every typed mark on its base-letter cluster, untyped text marks allowed, tatweel stripped, and substring matching kept (`كَتَبَ` matches inside `وَكَتَبَ` and `كَتَبَتْ`). Typed marks are required by count (`كُتُبٌ` matches only `كُتُبٌ`, while `كُتُب` matches `كُتُبٌ` and `الْكُتُبِ`). This is not a whole-word or clitic-aware search.
+- Changing the switch re-runs an already submitted query immediately; editing the query without submitting does not start a search.
+- "No matches found" appears only after a search for the currently submitted query has completed with zero results; never before submit or while a search is running.
+- Show one hint when the switch is ON with a non-blank query that has no tashkeel ("Type tashkeel to narrow"), and another when it is OFF with a query that has tashkeel ("Tashkeel is ignored…").
+- Keep T10's fixture and evidence untouched; no `core/contracts/` change, no new dependencies, no network.
+
+### Acceptance
+- [auto] verify passes (PASS 2026-12-21: docs/evidence/T30/verify-20261221-151405.txt — 125 tests, 0 failures, 0 errors, 1 allowlisted skip; lint 0 errors, 92 warnings).
+- [auto] Typed-tashkeel fixture tests and search-panel UI tests pass (PASS: `ArabicTashkeelSearchTest` 4/4; focused `ReflowAnnotationsAndSearchTest` 7/7).
+- [device] Pending (2026-12-21: emulator in use by the user; do not disturb). On a free emulator/device, open an Arabic book (e.g. arabic.txt), open Search, and check: switch off by default; typing كتب shows no "No matches found" before submit; submitting returns results; typing a vowelled query with the switch ON narrows results to the typed marks; turning the switch OFF re-runs the submitted query broad; the narrow/ignored hints appear in the right states; an English book shows no switch until an Arabic query is typed.
+- [human] Confirm the switch and hint wording and behaviour in English and Arabic, and that the T10 false "No matches found" before submit is gone.
+
+### Notes for the agent
+- The new fixture is `app/src/test/java/app/bookera/domain/reader/ArabicTashkeelSearchFixture.kt`; tests are `ArabicTashkeelSearchTest.kt` and `ReflowAnnotationsAndSearchTest.kt`. T10's fixture and `docs/evidence/T10/` were not changed.
+- `SearchOptionsAware` is a `domain/reader` side interface so the frozen `DocumentEngine` contract did not change. Engines without it still use `search(query)`; the search panel is only reachable on reflowable books.
+- `ReaderViewModel.searchRequestId` drops stale results when Search is closed or a newer search starts. A submitted query re-runs on toggle only when `searchSubmittedQuery == searchQuery.trim()`; "No matches found" uses the same condition plus `!isSearching` and an empty result list.
+- At 360dp the top bar keeps Search in the overflow menu; the UI tests open Search through `reader_overflow_button` and advance the test dispatcher between ViewModel-driven state changes and Compose assertions.

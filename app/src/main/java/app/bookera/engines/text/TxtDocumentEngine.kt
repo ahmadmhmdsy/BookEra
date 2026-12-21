@@ -12,6 +12,8 @@ import app.bookera.core.contracts.TocEntry
 import app.bookera.data.scan.BookFormatDetector
 import app.bookera.domain.reader.ReaderTextUtils
 import app.bookera.domain.reader.ReflowableBookProvider
+import app.bookera.domain.reader.SearchOptionsAware
+import app.bookera.domain.reader.TextSearchOptions
 import app.bookera.engines.common.BookCorruptedException
 import app.bookera.engines.common.BookFileUnavailableException
 import app.bookera.engines.common.BookSourceOpener
@@ -386,7 +388,7 @@ class TxtDocumentEngine(
         private val fileHash: String,
         override val bookDocument: BookDocument,
         override val toc: List<TocEntry>
-    ) : OpenedDocument, ReflowableBookProvider {
+    ) : OpenedDocument, ReflowableBookProvider, SearchOptionsAware {
 
         private val unitTexts: List<String> = bookDocument.units.map { it.toPlainText() }
         override val unitHrefs: List<String> = bookDocument.units.map { it.href }
@@ -402,14 +404,17 @@ class TxtDocumentEngine(
         override suspend fun unitText(index: Int): String =
             unitTexts.getOrElse(index) { "" }
 
-        override suspend fun search(query: String): List<Locator> = withContext(Dispatchers.Default) {
+        override suspend fun search(query: String): List<Locator> = search(query, TextSearchOptions())
+
+        override suspend fun search(query: String, options: TextSearchOptions): List<Locator> = withContext(Dispatchers.Default) {
             ReaderTextUtils.searchUnits(
                 fileHash = fileHash,
                 unitsCount = units,
                 layoutKind = layoutKind,
                 unitHref = { idx -> unitHrefs.getOrNull(idx) },
                 unitTextProvider = { idx -> unitTexts.getOrElse(idx) { "" } },
-                query = query
+                query = query,
+                options = options
             )
         }
 

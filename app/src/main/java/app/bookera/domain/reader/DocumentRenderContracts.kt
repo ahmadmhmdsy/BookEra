@@ -34,15 +34,35 @@ interface ReflowAnchorProvider {
     fun resolveAnchor(target: String): AnchorLocation?
 }
 
+data class TextSearchOptions(
+    val matchTypedTashkeel: Boolean = false
+)
+
+/**
+ * Optional capability for reflowable documents whose search can honour the user's
+ * typed Arabic tashkeel. The frozen [app.bookera.core.contracts.DocumentEngine] search
+ * contract stays diacritic-insensitive; callers that want the narrower mode use this
+ * side interface.
+ */
+interface SearchOptionsAware {
+    suspend fun search(query: String, options: TextSearchOptions): List<Locator>
+}
+
 object ReaderTextUtils {
 
-    fun isArabicDiacriticOrTatweel(ch: Char): Boolean {
+    fun isArabicTashkeelMark(ch: Char): Boolean {
         val code = ch.code
         return code in 0x064B..0x065F ||
             code == 0x0670 ||
-            code in 0x06D6..0x06ED ||
-            code == 0x0640
+            code in 0x06D6..0x06ED
     }
+
+    fun isArabicDiacriticOrTatweel(ch: Char): Boolean =
+        isArabicTashkeelMark(ch) || ch.code == 0x0640
+
+    fun containsArabicTashkeel(text: String): Boolean = text.any(::isArabicTashkeelMark)
+
+    fun containsArabicScript(text: String): Boolean = text.any { it.code in 0x0600..0x06FF }
 
     fun normalizeArabicSearchChar(ch: Char): Char = when (ch) {
         '\u0623', // أ
@@ -98,10 +118,45 @@ object ReaderTextUtils {
         unitHref: (Int) -> String?,
         unitTextProvider: suspend (Int) -> String,
         query: String,
+        options: TextSearchOptions = TextSearchOptions(),
         maxMatches: Int = 100
     ): List<Locator> {
         val trimmedQuery = query.trim()
         if (trimmedQuery.isEmpty() || unitsCount <= 0) return emptyList()
+
+        // Default search keeps the historical broad behaviour exactly. Only when the
+        // user turns the toggle on and actually types tashkeel do we require those marks.
+        if (!options.matchTypedTashkeel || !containsArabicTashkeel(trimmedQuery)) {
+            return searchUnitsBroad(
+                fileHash = fileHash,
+                unitsCount = unitsCount,
+                layoutKind = layoutKind,
+                unitHref = unitHref,
+                unitTextProvider = unitTextProvider,
+                trimmedQuery = trimmedQuery,
+                maxMatches = maxMatches
+            )
+        }
+        return searchUnitsMatchingTypedTashkeel(
+            fileHash = fileHash,
+            unitsCount = unitsCount,
+            layoutKind = layoutKind,
+            unitHref = unitHref,
+            unitTextProvider = unitTextProvider,
+            trimmedQuery = trimmedQuery,
+            maxMatches = maxMatches
+        )
+    }
+
+    private suspend fun searchUnitsBroad(
+        fileHash: String,
+        unitsCount: Int,
+        layoutKind: LayoutKind,
+        unitHref: (Int) -> String?,
+        unitTextProvider: suspend (Int) -> String,
+        trimmedQuery: String,
+        maxMatches: Int
+    ): List<Locator> {
         val normalizedQuery = normalizeArabicForSearch(trimmedQuery).lowercase()
         if (normalizedQuery.isEmpty()) return emptyList()
 
@@ -124,27 +179,16 @@ object ReaderTextUtils {
                 } else {
                     rawText.length
                 }
-
-                val beforeStart = (rawStart - 32).coerceAtLeast(0)
-                val afterEnd = (rawEnd + 32).coerceAtMost(rawText.length)
-                val unitProg = if (rawText.isNotEmpty()) {
-                    (rawStart.toDouble() / rawText.length.toDouble()).coerceIn(0.0, 1.0)
-                } else {
-                    0.0
-                }
-                val totalProg = ((unitIndex.toDouble() + unitProg) / unitsCount.toDouble()).coerceIn(0.0, 1.0)
-
                 results.add(
-                    Locator(
+                    buildSearchLocator(
                         fileHash = fileHash,
+                        unitIndex = unitIndex,
+                        unitsCount = unitsCount,
+                        layoutKind = layoutKind,
                         href = if (layoutKind == LayoutKind.REFLOWABLE) unitHref(unitIndex) else null,
-                        page = if (layoutKind == LayoutKind.PAGED) unitIndex else null,
-                        charOffset = if (layoutKind == LayoutKind.REFLOWABLE) rawStart else null,
-                        progression = unitProg,
-                        totalProgression = totalProg,
-                        textBefore = rawText.substring(beforeStart, rawStart),
-                        highlight = rawText.substring(rawStart, rawEnd.coerceAtLeast(rawStart)),
-                        textAfter = rawText.substring(rawEnd.coerceAtLeast(rawStart), afterEnd)
+                        rawText = rawText,
+                        rawStart = rawStart,
+                        rawEnd = rawEnd
                     )
                 )
                 searchFrom = matchIdx + normalizedQuery.length.coerceAtLeast(1)
@@ -152,6 +196,159 @@ object ReaderTextUtils {
             if (results.size >= maxMatches) break
         }
         return results
+    }
+
+    /**
+     * Tashkeel-aware mode: letters and tatweel behave as in default search, and every
+     * tashkeel mark typed in the query must be present on its base letter in the text.
+     * Marks that were not typed are wildcards, so a fully vowelled query still matches
+     * a text word with an extra case ending (e.g. `كُتُب` matches `كُتُبٌ`), while typing
+     * that ending (e.g. `كُتُبٌ`) requires it. This is a letter/mark filter, not a
+     * whole-word match: `كَتَبَ` still matches inside `وَكَتَبَ` and `كَتَبَتْ`.
+     */
+    private suspend fun searchUnitsMatchingTypedTashkeel(
+        fileHash: String,
+        unitsCount: Int,
+        layoutKind: LayoutKind,
+        unitHref: (Int) -> String?,
+        unitTextProvider: suspend (Int) -> String,
+        trimmedQuery: String,
+        maxMatches: Int
+    ): List<Locator> {
+        val queryClusters = buildSearchClusters(trimmedQuery)
+        if (queryClusters.isEmpty()) return emptyList()
+
+        val results = mutableListOf<Locator>()
+        for (unitIndex in 0 until unitsCount) {
+            val rawText = unitTextProvider(unitIndex)
+            if (rawText.isEmpty()) continue
+            val textClusters = buildSearchClusters(rawText)
+            var startCluster = 0
+            while (
+                startCluster + queryClusters.size <= textClusters.size &&
+                results.size < maxMatches
+            ) {
+                if (clustersMatchAt(queryClusters, textClusters, startCluster)) {
+                    val rawStart = textClusters[startCluster].rawStart
+                    val rawEnd = textClusters[startCluster + queryClusters.lastIndex].rawEnd
+                    results.add(
+                        buildSearchLocator(
+                            fileHash = fileHash,
+                            unitIndex = unitIndex,
+                            unitsCount = unitsCount,
+                            layoutKind = layoutKind,
+                            href = if (layoutKind == LayoutKind.REFLOWABLE) unitHref(unitIndex) else null,
+                            rawText = rawText,
+                            rawStart = rawStart,
+                            rawEnd = rawEnd
+                        )
+                    )
+                    startCluster += queryClusters.size
+                } else {
+                    startCluster++
+                }
+            }
+            if (results.size >= maxMatches) break
+        }
+        return results
+    }
+
+    private fun buildSearchLocator(
+        fileHash: String,
+        unitIndex: Int,
+        unitsCount: Int,
+        layoutKind: LayoutKind,
+        href: String?,
+        rawText: String,
+        rawStart: Int,
+        rawEnd: Int
+    ): Locator {
+        val safeStart = rawStart.coerceIn(0, rawText.length)
+        val safeEnd = rawEnd.coerceIn(safeStart, rawText.length)
+        val beforeStart = (safeStart - 32).coerceAtLeast(0)
+        val afterEnd = (safeEnd + 32).coerceAtMost(rawText.length)
+        val unitProg = if (rawText.isNotEmpty()) {
+            (safeStart.toDouble() / rawText.length.toDouble()).coerceIn(0.0, 1.0)
+        } else {
+            0.0
+        }
+        val totalProg = ((unitIndex.toDouble() + unitProg) / unitsCount.toDouble()).coerceIn(0.0, 1.0)
+        return Locator(
+            fileHash = fileHash,
+            href = href,
+            page = if (layoutKind == LayoutKind.PAGED) unitIndex else null,
+            charOffset = if (layoutKind == LayoutKind.REFLOWABLE) safeStart else null,
+            progression = unitProg,
+            totalProgression = totalProg,
+            textBefore = rawText.substring(beforeStart, safeStart),
+            highlight = rawText.substring(safeStart, safeEnd),
+            textAfter = rawText.substring(safeEnd, afterEnd)
+        )
+    }
+
+    private data class SearchCluster(
+        val base: Char,
+        val marks: MutableList<Char>,
+        val rawStart: Int,
+        var rawEnd: Int
+    )
+
+    private fun buildSearchClusters(text: String): List<SearchCluster> {
+        val clusters = mutableListOf<SearchCluster>()
+        for (index in text.indices) {
+            val ch = text[index]
+            if (ch.code == 0x0640) {
+                // Tatweel is elongation, not a letter or a tashkeel mark; keep it
+                // inside the match span but skip it when comparing.
+                if (clusters.isNotEmpty()) clusters[clusters.lastIndex].rawEnd = index + 1
+                continue
+            }
+            if (isArabicTashkeelMark(ch)) {
+                if (clusters.isNotEmpty()) {
+                    clusters[clusters.lastIndex].marks.add(ch)
+                    clusters[clusters.lastIndex].rawEnd = index + 1
+                }
+                continue
+            }
+            clusters.add(
+                SearchCluster(
+                    base = normalizeArabicSearchChar(ch).lowercaseChar(),
+                    marks = mutableListOf(),
+                    rawStart = index,
+                    rawEnd = index + 1
+                )
+            )
+        }
+        return clusters
+    }
+
+    private fun clustersMatchAt(
+        query: List<SearchCluster>,
+        text: List<SearchCluster>,
+        start: Int
+    ): Boolean {
+        for (offset in query.indices) {
+            val required = query[offset]
+            val actual = text[start + offset]
+            if (required.base != actual.base) return false
+            if (!hasRequiredMarks(required.marks, actual.marks)) return false
+        }
+        return true
+    }
+
+    private fun hasRequiredMarks(required: List<Char>, actual: List<Char>): Boolean {
+        if (required.isEmpty()) return true
+        if (actual.isEmpty()) return false
+        // Arabic marks are few per letter; count occurrences so duplicated query marks
+        // cannot be satisfied by a single text mark. Extra untyped marks are allowed.
+        for (mark in required) {
+            var needed = 0
+            var available = 0
+            for (candidate in required) if (candidate == mark) needed++
+            for (candidate in actual) if (candidate == mark) available++
+            if (available < needed) return false
+        }
+        return true
     }
 
     fun resolveLocator(

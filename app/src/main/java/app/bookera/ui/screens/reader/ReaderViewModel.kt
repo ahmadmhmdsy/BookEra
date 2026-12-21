@@ -42,6 +42,8 @@ import app.bookera.domain.reader.PagedReadingDirectionHint
 import app.bookera.domain.reader.ReaderTextUtils
 import app.bookera.domain.reader.ReflowAnchorProvider
 import app.bookera.domain.reader.ReflowableBookProvider
+import app.bookera.domain.reader.SearchOptionsAware
+import app.bookera.domain.reader.TextSearchOptions
 import app.bookera.engines.common.BookCorruptedException
 import app.bookera.engines.common.BookFileUnavailableException
 import app.bookera.engines.common.BookSourceOpener
@@ -146,6 +148,8 @@ data class ReaderUiState(
     val isSearching: Boolean = false,
     val searchResults: List<Locator> = emptyList(),
     val activeSearchResultIndex: Int = -1,
+    val matchTypedTashkeel: Boolean = false,
+    val searchSubmittedQuery: String? = null,
     val currentUnitSearchMatches: List<SearchRenderRange> = emptyList(),
     val bookmarks: List<BookAnnotation> = emptyList(),
     val quotesAndNotes: List<BookAnnotation> = emptyList(),
@@ -1233,15 +1237,20 @@ class ReaderViewModel(
         }
     }
 
+    private var searchRequestId = 0
+
     fun toggleSearch(visible: Boolean) {
+        if (!visible) searchRequestId++
         _uiState.update {
             if (!visible) {
                 it.copy(
                     isSearchVisible = false,
+                    isSearching = false,
                     searchQuery = "",
                     searchResults = emptyList(),
                     activeSearchResultIndex = -1,
-                    currentUnitSearchMatches = emptyList()
+                    currentUnitSearchMatches = emptyList(),
+                    searchSubmittedQuery = null
                 )
             } else {
                 it.copy(isSearchVisible = true)
@@ -1253,27 +1262,51 @@ class ReaderViewModel(
         _uiState.update { it.copy(searchQuery = query) }
     }
 
+    fun setMatchTypedTashkeel(enabled: Boolean) {
+        val state = _uiState.value
+        if (state.matchTypedTashkeel == enabled) return
+        _uiState.update { it.copy(matchTypedTashkeel = enabled) }
+        // A submitted query should reflect the new mode immediately; an unsubmitted
+        // query waits for the user to press Search.
+        val submittedQuery = state.searchSubmittedQuery
+        if (submittedQuery != null && submittedQuery == state.searchQuery.trim()) {
+            executeSearch()
+        }
+    }
+
     fun executeSearch() {
         val doc = openedDocument ?: return
-        val query = _uiState.value.searchQuery.trim()
+        val state = _uiState.value
+        val query = state.searchQuery.trim()
+        val requestId = ++searchRequestId
         if (query.isEmpty()) {
             _uiState.update {
                 it.copy(
                     searchResults = emptyList(),
                     isSearching = false,
                     activeSearchResultIndex = -1,
-                    currentUnitSearchMatches = emptyList()
+                    currentUnitSearchMatches = emptyList(),
+                    searchSubmittedQuery = null
                 )
             }
             return
         }
+        val options = TextSearchOptions(matchTypedTashkeel = state.matchTypedTashkeel)
         viewModelScope.launch {
+            // The search may have been closed or replaced before this coroutine started.
+            if (requestId != searchRequestId) return@launch
             _uiState.update { it.copy(isSearching = true) }
             val matches = runCatching {
                 withContext(Dispatchers.Default) {
-                    doc.search(query)
+                    val searchable = doc as? SearchOptionsAware
+                    if (searchable != null) {
+                        searchable.search(query, options)
+                    } else {
+                        doc.search(query)
+                    }
                 }
             }.getOrDefault(emptyList())
+            if (requestId != searchRequestId) return@launch
             val firstIdx = if (matches.isNotEmpty()) 0 else -1
             _uiState.update { state ->
                 val ready = state.contentState as? ReaderContentState.Ready
@@ -1281,6 +1314,7 @@ class ReaderViewModel(
                     isSearching = false,
                     searchResults = matches,
                     activeSearchResultIndex = firstIdx,
+                    searchSubmittedQuery = query,
                     currentUnitSearchMatches = computeSearchMatchesForUnit(ready, matches, firstIdx)
                 )
             }

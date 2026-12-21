@@ -3,10 +3,15 @@ package app.bookera.ui.reader
 import android.content.Context
 import android.graphics.Typeface
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -23,12 +28,14 @@ import app.bookera.domain.model.AnnotationColorKey
 import app.bookera.domain.model.AnnotationKind
 import app.bookera.domain.model.BookAnnotation
 import app.bookera.domain.model.LibraryBook
+import app.bookera.domain.reader.ArabicTashkeelSearchFixture
 import app.bookera.domain.reader.ReaderTextUtils
 import app.bookera.engines.text.TxtDocumentEngine
 import app.bookera.reader.reflow.ReflowPaginator
 import app.bookera.ui.screens.reader.ExternalTextActions
 import app.bookera.ui.screens.reader.ReaderContentState
 import app.bookera.ui.screens.reader.ReaderScreen
+import app.bookera.ui.screens.reader.ReaderUiState
 import app.bookera.ui.screens.reader.ReaderViewModel
 import app.bookera.ui.theme.BookEraTheme
 import java.io.File
@@ -171,6 +178,157 @@ class ReflowAnnotationsAndSearchTest {
             Thread.sleep(15)
         }
         throw AssertionError("Timed out waiting for condition")
+    }
+
+    private fun syncUi() {
+        // ViewModel state is collected on Dispatchers.Main, which is the test dispatcher here.
+        testDispatcher.scheduler.advanceUntilIdle()
+        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeBy(500L)
+        composeRule.waitForIdle()
+    }
+
+    private fun openReaderSearch() {
+        // At 360dp the top bar keeps Search in the overflow menu.
+        composeRule.onNodeWithTag("reader_overflow_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_search_button").performClick()
+        syncUi()
+        composeRule.onNodeWithTag("reader_search_input").assertIsDisplayed()
+    }
+
+    private fun awaitSearch(vm: ReaderViewModel, predicate: (ReaderUiState) -> Boolean) {
+        val deadline = System.currentTimeMillis() + 5_000L
+        while (System.currentTimeMillis() < deadline) {
+            testDispatcher.scheduler.advanceUntilIdle()
+            if (predicate(vm.uiState.value)) {
+                composeRule.waitForIdle()
+                return
+            }
+            Thread.sleep(15)
+        }
+        throw AssertionError("Timed out waiting for search state: ${vm.uiState.value}")
+    }
+
+    @Test
+    fun `tashkeel toggle narrows only after submit, shows mode hints, and re-runs a submitted query`() = runTest(testDispatcher) {
+        val fixtureContent = ArabicTashkeelSearchFixture.FORMS.joinToString("\n\n")
+        val file = File(tempFolder.newFolder(), "tashkeel_fixture.txt").apply {
+            writeText(fixtureContent, Charsets.UTF_8)
+        }
+        val book = seedTxtBook(file, "hash_tashkeel_ui", "بحث التشكيل", language = "ar")
+        val registry = DefaultEngineRegistry(listOf(TxtDocumentEngine(context)))
+        val vm = createVm("vm_tashkeel_ui", book.fileHash, registry)
+        vm.updateViewport(720, 960, 2f, 2f)
+        awaitReady(vm)
+
+        composeRule.setContent {
+            BookEraTheme {
+                ReaderScreen(viewModel = vm, onNavigateBack = {})
+            }
+        }
+        composeRule.waitForIdle()
+        openReaderSearch()
+
+        // Arabic content shows the toggle, off by default, with no hint until a query exists.
+        composeRule.onNodeWithTag("reader_search_tashkeel_toggle").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_search_tashkeel_toggle").assertIsOff()
+        composeRule.onNodeWithTag("reader_search_tashkeel_narrow_hint").assertDoesNotExist()
+        composeRule.onNodeWithTag("reader_search_tashkeel_ignored_hint").assertDoesNotExist()
+        composeRule.onNodeWithTag("reader_search_no_results").assertDoesNotExist()
+
+        // Typing an unvowelled query must not show the old false "No matches found".
+        composeRule.onNodeWithTag("reader_search_input").performTextInput("كتب")
+        syncUi()
+        composeRule.onNodeWithTag("reader_search_no_results").assertDoesNotExist()
+        composeRule.onNodeWithTag("reader_search_tashkeel_narrow_hint").assertDoesNotExist()
+        composeRule.onNodeWithTag("reader_search_tashkeel_ignored_hint").assertDoesNotExist()
+
+        // Submit in default broad mode: 9 of the 13 fixture forms match.
+        composeRule.onNodeWithTag("reader_search_submit_button").performClick()
+        awaitSearch(vm) { it.searchSubmittedQuery == "كتب" && !it.isSearching }
+        assertEquals(9, vm.uiState.value.searchResults.size)
+        composeRule.onNodeWithTag("reader_search_counter").assertTextEquals("1 / 9")
+
+        // Turning the toggle on with an unvowelled query keeps results broad and shows the hint.
+        composeRule.onNodeWithTag("reader_search_tashkeel_toggle").performClick()
+        awaitSearch(vm) { it.matchTypedTashkeel && !it.isSearching }
+        composeRule.onNodeWithTag("reader_search_tashkeel_toggle").assertIsOn()
+        composeRule.onNodeWithTag("reader_search_tashkeel_narrow_hint").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_search_tashkeel_ignored_hint").assertDoesNotExist()
+        assertEquals(9, vm.uiState.value.searchResults.size)
+
+        // Replace with a vowelled query: before submit, the old results remain and no new
+        // search runs; the narrow hint disappears because marks are now typed.
+        composeRule.onNodeWithTag("reader_search_input").performTextReplacement("كَتَبَ")
+        syncUi()
+        composeRule.onNodeWithTag("reader_search_tashkeel_narrow_hint").assertDoesNotExist()
+        composeRule.onNodeWithTag("reader_search_no_results").assertDoesNotExist()
+        assertEquals(9, vm.uiState.value.searchResults.size)
+
+        // Submit with typed tashkeel: only كَتَبَ, وَكَتَبَ and كَتَبَتْ match.
+        composeRule.onNodeWithTag("reader_search_submit_button").performClick()
+        awaitSearch(vm) {
+            it.searchSubmittedQuery == "كَتَبَ" && !it.isSearching && it.searchResults.size == 3
+        }
+        composeRule.onNodeWithTag("reader_search_counter").assertTextEquals("1 / 3")
+        composeRule.onNodeWithTag("reader_search_result_2").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_search_result_3").assertDoesNotExist()
+
+        // Turning the toggle off re-runs the submitted vowelled query in broad mode and
+        // shows the hint that tashkeel is ignored.
+        composeRule.onNodeWithTag("reader_search_tashkeel_toggle").performClick()
+        awaitSearch(vm) {
+            !it.matchTypedTashkeel && !it.isSearching && it.searchResults.size == 9 &&
+                it.searchSubmittedQuery == "كَتَبَ"
+        }
+        composeRule.onNodeWithTag("reader_search_tashkeel_toggle").assertIsOff()
+        composeRule.onNodeWithTag("reader_search_tashkeel_ignored_hint").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_search_tashkeel_narrow_hint").assertDoesNotExist()
+        composeRule.onNodeWithTag("reader_search_counter").assertTextEquals("1 / 9")
+
+        // An unmatched query shows "No matches found" only after it is submitted.
+        composeRule.onNodeWithTag("reader_search_input").performTextReplacement("زززز")
+        syncUi()
+        composeRule.onNodeWithTag("reader_search_no_results").assertDoesNotExist()
+        composeRule.onNodeWithTag("reader_search_submit_button").performClick()
+        awaitSearch(vm) {
+            it.searchSubmittedQuery == "زززز" && !it.isSearching && it.searchResults.isEmpty()
+        }
+        composeRule.onNodeWithTag("reader_search_no_results").assertIsDisplayed()
+    }
+
+    @Test
+    fun `tashkeel toggle appears only for Arabic content or an Arabic query`() = runTest(testDispatcher) {
+        val file = File(tempFolder.newFolder(), "english_visibility.txt").apply {
+            writeText("Chapter 1: Plain English\n\nA quiet English sentence for search visibility.", Charsets.UTF_8)
+        }
+        val book = seedTxtBook(file, "hash_tashkeel_visibility", "Plain English", language = "en")
+        val registry = DefaultEngineRegistry(listOf(TxtDocumentEngine(context)))
+        val vm = createVm("vm_tashkeel_visibility", book.fileHash, registry)
+        vm.updateViewport(720, 960, 2f, 2f)
+        awaitReady(vm)
+
+        composeRule.setContent {
+            BookEraTheme {
+                ReaderScreen(viewModel = vm, onNavigateBack = {})
+            }
+        }
+        composeRule.waitForIdle()
+        openReaderSearch()
+        composeRule.onNodeWithTag("reader_search_tashkeel_toggle").assertDoesNotExist()
+
+        composeRule.onNodeWithTag("reader_search_input").performTextInput("quiet")
+        syncUi()
+        composeRule.onNodeWithTag("reader_search_tashkeel_toggle").assertDoesNotExist()
+        composeRule.onNodeWithTag("reader_search_tashkeel_narrow_hint").assertDoesNotExist()
+        composeRule.onNodeWithTag("reader_search_tashkeel_ignored_hint").assertDoesNotExist()
+
+        // An Arabic query brings the toggle in even though the book content is English.
+        composeRule.onNodeWithTag("reader_search_input").performTextReplacement("كتب")
+        syncUi()
+        composeRule.onNodeWithTag("reader_search_tashkeel_toggle").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_search_tashkeel_toggle").assertIsOff()
     }
 
     @Test

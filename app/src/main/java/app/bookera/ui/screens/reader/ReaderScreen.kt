@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -69,6 +70,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -95,6 +97,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -111,6 +114,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.bookera.core.contracts.BookFormat
 import app.bookera.core.contracts.LayoutKind
 import app.bookera.core.contracts.Locator
+import app.bookera.domain.reader.ReaderTextUtils
 import app.bookera.ui.theme.LocalAppThemeTokens
 import app.bookera.ui.theme.toTokens
 import app.bookera.R
@@ -846,11 +850,21 @@ fun ReaderScreen(
                 }
 
                 if (uiState.isSearchVisible && readyState != null) {
+                    val showTashkeelOption = uiState.isCurrentBookArabic ||
+                        ReaderTextUtils.containsArabicScript(uiState.searchQuery)
+                    val showNoResults = !uiState.isSearching &&
+                        uiState.searchResults.isEmpty() &&
+                        uiState.searchQuery.isNotBlank() &&
+                        uiState.searchSubmittedQuery == uiState.searchQuery.trim()
                     SearchBarPanel(
                         query = uiState.searchQuery,
                         isSearching = uiState.isSearching,
                         results = uiState.searchResults,
                         activeIndex = uiState.activeSearchResultIndex,
+                        matchTypedTashkeel = uiState.matchTypedTashkeel,
+                        showTashkeelOption = showTashkeelOption,
+                        showNoResults = showNoResults,
+                        onMatchTypedTashkeelChange = viewModel::setMatchTypedTashkeel,
                         onQueryChange = viewModel::updateSearchQuery,
                         onSearch = viewModel::executeSearch,
                         onResultClick = viewModel::jumpToSearchMatchAt,
@@ -1231,6 +1245,10 @@ private fun SearchBarPanel(
     isSearching: Boolean,
     results: List<Locator>,
     activeIndex: Int,
+    matchTypedTashkeel: Boolean,
+    showTashkeelOption: Boolean,
+    showNoResults: Boolean,
+    onMatchTypedTashkeelChange: (Boolean) -> Unit,
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
     onResultClick: (Int) -> Unit,
@@ -1275,6 +1293,50 @@ private fun SearchBarPanel(
                         imageVector = Icons.Outlined.Search,
                         contentDescription = stringResource(R.string.reader_search)
                     )
+                }
+            }
+
+            if (showTashkeelOption) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = matchTypedTashkeel,
+                            role = Role.Switch,
+                            onValueChange = onMatchTypedTashkeelChange
+                        )
+                        .testTag("reader_search_tashkeel_toggle"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Switch(
+                        checked = matchTypedTashkeel,
+                        onCheckedChange = null
+                    )
+                    Text(
+                        text = stringResource(R.string.reader_search_match_tashkeel),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = tokens.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                val trimmedQuery = query.trim()
+                if (trimmedQuery.isNotEmpty()) {
+                    val queryHasTashkeel = ReaderTextUtils.containsArabicTashkeel(trimmedQuery)
+                    when {
+                        matchTypedTashkeel && !queryHasTashkeel -> Text(
+                            text = stringResource(R.string.reader_search_tashkeel_hint_narrow),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = tokens.onSurfaceVariant,
+                            modifier = Modifier.testTag("reader_search_tashkeel_narrow_hint")
+                        )
+                        !matchTypedTashkeel && queryHasTashkeel -> Text(
+                            text = stringResource(R.string.reader_search_tashkeel_hint_ignored),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = tokens.onSurfaceVariant,
+                            modifier = Modifier.testTag("reader_search_tashkeel_ignored_hint")
+                        )
+                    }
                 }
             }
 
@@ -1365,11 +1427,12 @@ private fun SearchBarPanel(
                         HorizontalDivider(color = tokens.outline.copy(alpha = 0.25f))
                     }
                 }
-            } else if (query.isNotBlank()) {
+            } else if (showNoResults) {
                 Text(
                     text = stringResource(R.string.reader_search_no_results),
                     style = MaterialTheme.typography.bodySmall,
-                    color = tokens.onSurfaceVariant
+                    color = tokens.onSurfaceVariant,
+                    modifier = Modifier.testTag("reader_search_no_results")
                 )
             }
         }

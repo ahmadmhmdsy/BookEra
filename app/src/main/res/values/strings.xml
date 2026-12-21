@@ -192,6 +192,9 @@
     <string name="reader_search">Search in book</string>
     <string name="reader_search_hint">Search text…</string>
     <string name="reader_search_no_results">No matches found</string>
+    <string name="reader_search_match_tashkeel">Match typed tashkeel</string>
+    <string name="reader_search_tashkeel_hint_narrow">Type tashkeel to narrow</string>
+    <string name="reader_search_tashkeel_hint_ignored">Tashkeel is ignored. Turn on “Match typed tashkeel” to require the marks you type.</string>
     <string name="reader_close_search">Close search</string>
     <string name="reader_previous">Previous</string>
     <string name="reader_next">Next</string>

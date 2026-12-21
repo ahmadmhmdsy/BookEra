@@ -196,6 +196,9 @@
     <string name="reader_search">البحث في الكتاب</string>
     <string name="reader_search_hint">ابحث في النص…</string>
     <string name="reader_search_no_results">لا توجد نتائج مطابقة</string>
+    <string name="reader_search_match_tashkeel">مطابقة التشكيل المكتوب</string>
+    <string name="reader_search_tashkeel_hint_narrow">اكتب التشكيل لتضييق النتائج</string>
+    <string name="reader_search_tashkeel_hint_ignored">يُتجاهل التشكيل. شغّل «مطابقة التشكيل المكتوب» لاشتراط الحركات التي تكتبها.</string>
     <string name="reader_close_search">إغلاق البحث</string>
     <string name="reader_previous">السابق</string>
     <string name="reader_next">التالي</string>
