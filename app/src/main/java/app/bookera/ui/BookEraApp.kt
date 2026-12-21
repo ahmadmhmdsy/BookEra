@@ -818,7 +818,15 @@ private fun BookEraNavHost(
             )
             ReaderScreen(
                 viewModel = readerViewModel,
-                onNavigateBack = onExitReader
+                onNavigateBack = onExitReader,
+                onBackToLibrary = {
+                    navController.navigate(BookEraRoute.Library) {
+                        popUpTo(navController.graph.findStartDestination().id) {
+                            inclusive = false
+                        }
+                        launchSingleTop = true
+                    }
+                }
             )
         }
     }

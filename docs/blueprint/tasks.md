@@ -1,13 +1,13 @@
 # Tasks — BookEra
 
-Status as of 2026-12-21: AI Studio phase finished; local phase started with T21. T12, T26, T25, T15 and T10 are done; T11 fixes, T21a and T27 are implemented (T27 device-captured on Small_Phone + Nawa_Phone, awaiting review); T11, T21 and T27 stay doing on the remaining [human] checks.
+Status as of 2026-12-21: AI Studio phase finished; local phase started with T21. T12, T26, T25, T15, T10, T11, T27, T21 and T28 are done: the user accepted T11's missing-voice simulation, T27's 360dp screenshots (no issues) and skipping T15's optional PDF content-URI check on 2026-12-21; T28 makes the reader error card's "Back to library" button return to the library root. Next: T22a (split ReaderViewModel). Open for user decision: T25 placeholder wording, T10's pre-submit "No matches found", voice packs and vowel-sensitive search, plus a follow-up observed in T28 (a corrupt EPUB opened through a non-persistable content URI opens blank instead of showing the error card; see T28).
 
 ## Milestones
 
 | Milestone | Tasks (in order) | Meaning |
 |---|---|---|
 | v0 (AI Studio) | T00–T12 | Built in AI Studio; T10–T12 wait for device checks in T21b |
-| **v1.0** | T12 → T21a → T26 → T25 → T15 → T11 → T21b → T27 → T22a → T22b → T13 → T14 → T17 → T23 → T24 → T20 | First public APK: PDF + EPUB done properly, background read-aloud, release-ready |
+| **v1.0** | T12 → T21a → T26 → T25 → T15 → T11 → T21b → T27 → T28 → T22a → T22b → T13 → T14 → T17 → T23 → T24 → T20 | First public APK: PDF + EPUB done properly, background read-aloud, release-ready |
 | v1.1+ | T16, T18, T19, in-app update check, then sync / kashida / other stores | Multi-window, OpenReadEra formats, CBR, update check |
 
 Decision due before T14: EPUB approach (keep own parser + Readium for complex books, or Readium for all). Format: android-app-blueprint `references/task-format.md`.
@@ -318,16 +318,17 @@ Add annotation features to the reflow reader:
 While typing in "Search in book" before pressing Search, the panel shows "No matches found" even though matches exist; results only appear after the search button / IME Search is pressed. ReaderScreen.kt:1367-1373 shows reader_search_no_results whenever the query is non-blank and results are empty, while ReaderViewModel.executeSearch() only runs on submit. With كتب typed, the false message appeared while 100 matches existed (docs/evidence/T10/search.txt, ar-search-before-submit-0914.png). Suggested small follow-up: show no-results only after a search ran for the current query, or debounce search-as-you-type.
 
 ## T11 — Text-to-speech (in-app)
-- status: doing
+- status: done
 - milestone: v0 (AI Studio)
 - depends: T06
 - fit: ai-studio=yes; dsh=yes
 - size: M
 - loop-safe: no
-- done-in: ai-studio (code done; device checks remain, see T21)
+- done-in: ai-studio (code); dsh (device checks 2026-12-21)
 - progress: 2026-12-20 (dsh): review fixes implemented — voice-selection failure stops with voice_unavailable and shows the install-voice sheet; first enqueue failure sets not-playing speak_failed shown in the mini player; unit-completed listeners are per fileHash; network-required voices are excluded (D1: no network in v1, update check moved to v1.1; decisions.md, T20/T23, About and README aligned). verify PASS (docs/evidence/T11/verify-20261220-152536.txt — 110 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings). Device/human checks pending: no emulator connected.
 - progress: 2026-12-21 (dsh): device pass on Small_Phone then Nawa_Phone (docs/evidence/T11/speech.txt): EN and AR read aloud open the playback bar with sentence highlight and Pause shown (EN 8/9, AR 2/8); disabling Google TTS reproduces the "Voice data needed" sheet on both (Dismiss / Install voice data), and TTS was re-enabled afterwards. No network voice used. Auto page-follow was not separately timed; actual missing-voice confirmation remains [human].
 - progress: 2026-12-21 (dsh): English page auto-follow verified on Small_Phone (docs/evidence/T11/page-follow.txt): with Read aloud running from Chapter 2 page 2 of 3 (EN 8/9), polling showed Chapter 2 page 3/3, Chapter 3 pages 1→2→3, then Chapter 4 page 1 while the playback bar stayed active and the sentence counter advanced; Stop returned to the reader. Audio output was not listened to (the agent cannot hear the emulator). The [device] read-aloud item is now PASS; remaining OPEN is only the [human] actual missing-voice sheet (simulated on both AVDs).
+- progress: 2026-12-21 (dsh): the user accepted the missing-voice simulation (sheet text/actions verified on both AVDs; the voice_unavailable path is covered by unit tests) and confirmed T11 can move to done. T11 is done.
 
 ### Requirements
 
@@ -347,7 +348,7 @@ Implement SpeechController with android.speech.tts.TextToSpeech, used while the 
 - [auto] verify passes (PASS 2026-12-20: docs/evidence/T11/verify-20261220-152536.txt — 110 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings)
 - [device] English TXT reads aloud and pages follow the voice (if the emulator has a TTS engine) (PASS 2026-12-21: read-aloud UI on both AVDs — playback bar, Pause/playing state, sentence progression, highlight, no error state; page auto-follow on Small_Phone — Chapter 2 page 2→3, Chapter 3 page 1→2→3, Chapter 4 page 1 while playback stayed active. Audio output was not listened to: the agent cannot hear the emulator. docs/evidence/T11/speech.txt, page-follow.txt, readaloud-page-follow-092505.png)
 - [device] Missing-voice sheet appears for Arabic when no Arabic voice exists (PASS by disabling Google TTS on 2026-12-21, both AVDs: docs/evidence/T11/speech.txt; TTS re-enabled afterwards)
-- [human] The Arabic missing-voice sheet appears; also covers the new voice_unavailable case (OPEN: sheet captured by simulation on both AVDs; user confirmation on the missing-voice device is still needed — docs/evidence/T11/speech.txt)
+- [human] The Arabic missing-voice sheet appears; also covers the new voice_unavailable case (PASS 2026-12-21: sheet captured by simulation on both AVDs and accepted by the user; no physical missing-voice device was used — docs/evidence/T11/speech.txt)
 
 ## T12 — Backup, About and stabilization
 - status: done
@@ -374,7 +375,7 @@ Implement SpeechController with android.speech.tts.TextToSpeech, used while the 
 - [auto] StrictMode shows no main-thread disk access while scrolling the library (PASS 2026-12-19 T21b after fixes; recaptured 2026-12-21 on both AVDs: 0 lines / 0 bytes — docs/evidence/T21b/strictmode.txt)
 
 ## T21 — Handoff clean-up and verification (first local task)
-- status: doing
+- status: done
 - milestone: v1.0
 - depends: T00–T12
 - fit: ai-studio=no (local build); dsh=yes
@@ -382,8 +383,9 @@ Implement SpeechController with android.speech.tts.TextToSpeech, used while the 
 - split: T21a build + identity clean-up; T21b device verification of open items
 - progress: 2026-12-20 (dsh): T21a r4 moved DebugMediaPlaybackService into src/debug + debug manifest and added a no-op release bridge; assembleRelease passes and release manifest/classes contain no debug service (docs/evidence/T21a/release-manifest-check.txt). T12 reopened 2026-12-20: GPLv3 LICENSE + asset, truthful About, license/library tests. T21b device checks 2026-12-19 (claude-code): corrupted EPUB, backup round trip, open-with FB2, StrictMode (docs/evidence/T21b/).
 - progress: 2026-12-21 (dsh): both AVDs exercised sequentially, Small_Phone first then Nawa_Phone (same 720x1280 / 320dpi Android 16 profile). StrictMode recaptured in the library: 0 lines / 0 bytes on both, no FATAL (docs/evidence/T21b/strictmode.txt). Device checks now PASS on both: About/license (T12/about-license.txt), debug playback foreground service start + dumpsys (T21a/debug-service.txt), backup roundtrip + bad EPUB (T25/roundtrip.txt), Open With rotation/snackbar (T15/open-with.txt), EN/AR read-aloud UI + simulated missing-voice sheet (T11/speech.txt), 360dp chrome EN/AR (T27/device-notes.txt). T11 English page auto-follow was also verified on Small_Phone (docs/evidence/T11/page-follow.txt). T12, T26, T25, T15 and T10 are done; T15/T25/T10 carry three seen-issue notes for the user. T21 stays doing: the T21b search check is now PASS (2026-12-21 after enabling Gboard العربية (مصر) on Small_Phone; docs/evidence/T10/search.txt; fixture word corrected to الْكُتُبِ); still OPEN are the actual missing-voice sheet (simulated only) and T27 screenshot review.
+- progress: 2026-12-21 (dsh): user accepted the simulated missing-voice check for T11 and reported reviewing the T27 screenshots with no issues; both human items are closed. T21 is done. T15's PDF content-URI check is skipped by user decision; T15's stacked-reader error-card issue is fixed in T28.
 - loop-safe: no
-- done-in:
+- done-in: dsh
 
 ### Goal
 Turn the AI Studio export into a clean local project that builds with gradlew.bat, then confirm on the emulator the items AI Studio couldn't.
@@ -406,7 +408,7 @@ Turn the AI Studio export into a clean local project that builds with gradlew.ba
 - [device] Open with: `device.ps1 -OpenUri` with a sample file (content URI via the Files app) opens the reader (PASS 2026-12-21 on both AVDs: docs/evidence/T15/open-with.txt — FB2 content URI, invalid-file snackbar, Files-app chooser)
 - [device] StrictMode: `adb logcat -d -s StrictMode` while scrolling the library shows no disk-read/write violations on main (PASS 2026-12-21 on both AVDs: 0 lines / 0 bytes, no FATAL — docs/evidence/T21b/strictmode.txt)
 - [human] Search كتب in arabic.txt finds the vowelled word (PASS 2026-12-21 dsh on Small_Phone: enabled Gboard العربية (مصر), typed كتب on the on-screen keyboard, submitted → 100 matches incl. الْكُتُبِ; note the fixture has no كَتَبَ — the matched vowelled word is الْكُتُبِ; docs/evidence/T10/search.txt)
-- [human] Read-aloud on arabic.txt without an Arabic voice shows the install-voice sheet (OPEN: sheet reproduced by disabling Google TTS on both AVDs — docs/evidence/T11/speech.txt; user confirmation still needed)
+- [human] Read-aloud on arabic.txt without an Arabic voice shows the install-voice sheet (PASS 2026-12-21: reproduced by disabling Google TTS on both AVDs; the user accepted the simulation — docs/evidence/T11/speech.txt)
 
 ## T22a — Split ReaderViewModel
 - status: todo
@@ -531,12 +533,12 @@ Files shared or opened from other apps (Telegram, WhatsApp, Files, email) open i
 - [auto] verify passes (PASS 2026-12-20: docs/evidence/T15/verify-20261220-151521.txt — 106 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings)
 - [device] Open an FB2 from Files, rotate before it loads, and it still opens (PASS 2026-12-21 both AVDs via external FB2 content URI + rotation: docs/evidence/T15/open-with.txt; open-with-fb2-rotated-075734.png, nawa-open-with-fb2-rotated-083551.png; Files-app chooser verified 2026-12-19 T21b)
 - [device] Opening an invalid file shows the snackbar (PASS 2026-12-21 on both AVDs: open-with-invalid-snackbar-075759.png, nawa-open-with-invalid-snackbar-083530.png; docs/evidence/T15/open-with.txt)
-- [device] `adb shell am start -a android.intent.action.VIEW -d <content-uri> -t application/pdf` opens the reader (NOT RUN 2026-12-21: optional PDF content URI was not separately opened; VIEW content-URI handling was exercised with FB2 and an invalid file on both AVDs — docs/evidence/T15/open-with.txt)
+- [device] `adb shell am start -a android.intent.action.VIEW -d <content-uri> -t application/pdf` opens the reader (SKIPPED 2026-12-21: user accepted not running the optional PDF content URI; VIEW content-URI handling was exercised with FB2 and an invalid file on both AVDs — docs/evidence/T15/open-with.txt)
 - [device] Opening from the Files app offers BookEra (PASS 2026-12-19 T21b: docs/evidence/T21b/open-with-chooser.png, open-with-reader.png)
 - [device] A reader stacked over another reader: back returns to the first reader and keeps its active hash (PASS by Robolectric BookEraAppOpenWithTest "external open from reader stacks a second reader and back returns to the first book"; not repeated on the emulator 2026-12-21)
 
-### Seen issue (2026-12-21, not fixed; for user decision)
-When a corrupt EPUB is opened via VIEW while another reader is already open, the error card's "Back to library" calls onNavigateBack() (ReaderScreen.kt:444-447), which pops the stacked reader and returns to the previous book, not the library. Not part of the T15 acceptance; seen once during T21b setup on Nawa_Phone; no crash.
+### Seen issue (2026-12-21, fixed in T28)
+When a corrupt EPUB is opened via VIEW while another reader is already open, the error card's "Back to library" called onNavigateBack() (ReaderScreen.kt:444-447), which popped the stacked reader and returned to the previous book, not the library. Seen once during T21b setup on Nawa_Phone; no crash. User chose fix (a): the button now goes to the library root. Fixed in T28 (ReaderScreen + BookEraApp + Robolectric case in BookEraAppOpenWithTest; device check on Small_Phone in docs/evidence/T28/device-notes.txt).
 
 ## T16 — Multi-document ReaderActivity
 - status: todo
@@ -749,15 +751,16 @@ Make `verify.ps1` a gate that can actually fail: lint errors, skipped tests and 
 - [auto] Adding a temporary `@Ignore` makes it exit 1 (PASS 2026-12-21: docs/evidence/T26/skip-gate.txt + verify-20261221-084428.txt; reverted afterwards)
 
 ## T27 — First-contact chrome at 360dp
-- status: doing
+- status: done
 - milestone: v1.0
 - depends: T21a, T21b
 - fit: ai-studio=no (local); dsh=yes
 - size: M
 - loop-safe: no
-- done-in:
+- done-in: dsh
 - progress: 2026-12-20 (dsh): compact library title shortened to "All books"/"كل الكتب"; compact reader top bar wraps the book title over two lines, uses a solid scrim, and moves TOC/read aloud/search/bookmarks/settings into the overflow menu (five icons stay at >=480dp); selection toolbar sits below the top bar and keeps Note visible while swatches scroll. verify PASS (docs/evidence/T27/verify-20261220-155546.txt — 115 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings). Device screenshots/UI dumps and human review pending: no emulator connected.
 - progress: 2026-12-21 (dsh): EN + AR 360dp capture on Small_Phone then Nawa_Phone (both 720x1280 @ 320dpi, same Android 16 profile; docs/evidence/T27/device-notes.txt): library titles "All books"/"كل الكتب" fully visible; library and reader overflow menus fully on-screen; long reader title wraps over two lines with full text under a solid top-bar scrim; selection toolbar sits below the top bar with all swatches + Note/Copy/Share/Dictionary/Search in book reachable; AR layouts mirror correctly. Both devices behaved identically (only data state differed). T27 remains doing until the user reviews the screenshots.
+- progress: 2026-12-21 (dsh): the user reviewed the T27 screenshots and found no issues; T27 is done.
 
 ### Goal
 At a 360dp phone width, the library title, reader title and selection toolbar are readable and reachable without clipping or overlap.
@@ -772,4 +775,30 @@ At a 360dp phone width, the library title, reader title and selection toolbar ar
 ### Acceptance
 - [auto] verify passes (PASS 2026-12-20: docs/evidence/T27/verify-20261220-155546.txt — 115 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings; re-passed 2026-12-21: docs/evidence/T21b/verify-20261221-084701.txt)
 - [device] EN + AR screenshots and UI dumps at 360dp in docs/evidence/T27/ (PASS 2026-12-21 on Small_Phone + Nawa_Phone: docs/evidence/T27/device-notes.txt lists the screenshot/dump pairs for library, overflow, reader, long title and selection toolbar)
-- [human] Review the 360dp screenshots and UI dumps (OPEN: screenshots/dumps captured on both AVDs 2026-12-21 — see docs/evidence/T27/device-notes.txt; user review pending)
+- [human] Review the 360dp screenshots and UI dumps (PASS 2026-12-21: user reviewed the screenshots and found no issues — see docs/evidence/T27/device-notes.txt)
+
+## T28 — Error card "Back to library" returns to the library root
+- status: done
+- milestone: v1.0
+- depends: T15
+- fit: ai-studio=no (local follow-up); dsh=yes
+- size: S
+- loop-safe: no
+- done-in: dsh
+- progress: 2026-12-21 (dsh): user chose fix (a). ReaderScreen gained `onBackToLibrary: () -> Unit = onNavigateBack` and only the error card calls it; BookEraApp passes a navigation to `BookEraRoute.Library` with `popUpTo(start, inclusive = false)` + `launchSingleTop`, so every stacked reader is cleared. The top-bar back still pops one level and keeps the remaining reader's active hash. Added the Robolectric case "error card back to library clears the stacked reader and returns to the library" in BookEraAppOpenWithTest (open Alpha, external VIEW of a corrupt EPUB, error card, click Back to library, alpha item visible and active hash null, error card/canvas gone). Focused run PASS (3/3); full verify PASS: docs/evidence/T28/verify-20261221-100320.txt — 116 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 92 warnings. Device check on Small_Phone PASS (docs/evidence/T28/device-notes.txt). No contract or dependency change.
+- progress: 2026-12-21 (dsh): the device pass also exposed a separate issue on the transient (non-persistable content URI) external-open path; recorded under "Follow-up" below and reported to the user. Not fixed in T28.
+
+### Goal
+Tapping "Back to library" on the reader's corrupt/unreadable error card lands on the library root, never on a previously stacked reader; the button label and the behaviour agree.
+
+### Requirements
+- The error card's "Back to library" button navigates to the library root and clears the reader back stack, including a stacked reader opened by an external VIEW.
+- The normal top-bar back keeps its existing behaviour (pop one reader; a stacked reader remains with its active hash).
+- Add a Robolectric regression test in BookEraAppOpenWithTest that opens a reader, stacks a corrupt external EPUB through VIEW, and proves the error-card button lands on the library root.
+
+### Acceptance
+- [auto] verify passes (PASS 2026-12-21: docs/evidence/T28/verify-20261221-100320.txt — 116 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 92 warnings; focused BookEraAppOpenWithTest 3/3 in docs/evidence/T28/verify-20261221-095754.txt)
+- [device] With an English reader open, VIEW a corrupt EPUB, see the error card, tap "Back to library", and land on the library root, not the previous reader (PASS 2026-12-21 Small_Phone: docs/evidence/T28/device-notes.txt; error-card-stacked-final-101019.png, library-after-error-back-101025.png, back-to-library-result-100930.png)
+
+### Follow-up observed (2026-12-21, open — not fixed in T28)
+Opening the same corrupt EPUB through a non-persistable MediaStore content URI takes the transient reader path and does not show the error card: the UI shows a blank reader titled "bad" with "Chapter 1: Foundations" / "Page 1 of 1 in chapter" / 0%. The truncated ZIP's readable prefix is accepted by the streaming ZipInputStream path (the file:// path uses ZipFile and rejects it). One top-bar Back from that screen goes straight to the library, so the previous reader is not beneath it; the transient branch navigates with `launchSingleTop = true` (BookEraApp.kt:353). Evidence: docs/evidence/T28/followup-transient-content-uri-blank-reader-095953.png, followup-transient-content-uri-blank-reader2-100015.png, followup-transient-content-uri-back-one-tap-100251.png and docs/evidence/T28/device-notes.txt. Proposed follow-up (candidate T29): reject this corrupt archive on the streaming path and stop transient external opens from replacing an open reader. Needs the user's decision; no code changed for it in T28.

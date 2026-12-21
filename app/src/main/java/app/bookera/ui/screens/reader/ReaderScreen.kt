@@ -122,6 +122,7 @@ import kotlinx.coroutines.launch
 fun ReaderScreen(
     viewModel: ReaderViewModel,
     onNavigateBack: () -> Unit,
+    onBackToLibrary: () -> Unit = onNavigateBack,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalAppThemeTokens.current
@@ -443,7 +444,7 @@ fun ReaderScreen(
                             onRetry = viewModel::retryOpen,
                             onBackToLibrary = {
                                 viewModel.onPause()
-                                onNavigateBack()
+                                onBackToLibrary()
                             }
                         )
                     }

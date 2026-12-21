@@ -178,6 +178,80 @@ class BookEraAppOpenWithTest {
     }
 
     @Test
+    fun `error card back to library clears the stacked reader and returns to the library`() {
+        val dir = tempFolder.newFolder("corrupt_stacked")
+        val alphaFile = File(dir, "Alpha Book.txt").apply { writeText(longBookText("Alpha"), Charsets.UTF_8) }
+        val badEpub = File(dir, "broken.epub").apply { writeBytes("NOT A VALID EPUB ARCHIVE".toByteArray()) }
+        val container = AppContainer(context).also { containers.add(it) }
+        val owner = newSessionOwner()
+        val alphaHash = "hash_alpha_error_stack"
+
+        val alphaId = runBlocking {
+            container.settingsRepository.setStorageAccessTier(StorageAccessTier.ALL_FILES)
+            container.settingsRepository.setActiveReaderFileHash(null)
+            container.libraryRepository.insertBook(
+                LibraryBook(
+                    uri = alphaFile.toURI().toString(),
+                    fileHash = alphaHash,
+                    displayName = "Alpha Book.txt",
+                    title = "Alpha Book",
+                    format = BookFormat.TXT,
+                    fileSizeBytes = alphaFile.length(),
+                    isAvailable = true
+                )
+            )
+        }
+
+        val badIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(Uri.fromFile(badEpub), "application/epub+zip")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val pendingIntent = mutableStateOf<Intent?>(null)
+
+        composeRule.setContent {
+            CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                BookEraApp(
+                    appContainer = container,
+                    externalIntent = pendingIntent.value,
+                    onExternalIntentConsumed = { pendingIntent.value = null }
+                )
+            }
+        }
+
+        // Open Alpha, then stack the corrupt EPUB on top through an external VIEW intent.
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.waitForIdle()
+            composeRule.onAllNodes(hasTestTag("book_item_$alphaId")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("book_item_$alphaId").performClick()
+        waitForReader()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.waitForIdle()
+            runBlocking { container.settingsRepository.getActiveReaderFileHash() } == alphaHash
+        }
+
+        composeRule.runOnUiThread { pendingIntent.value = badIntent }
+        composeRule.waitUntil(timeoutMillis = 15_000) {
+            composeRule.waitForIdle()
+            composeRule.onAllNodes(hasTestTag("reader_error_card")).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // "Back to library" must go to the library root, not pop to Alpha's reader.
+        composeRule.onNodeWithTag("reader_error_back_button").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.waitForIdle()
+            composeRule.onAllNodes(hasTestTag("book_item_$alphaId")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.waitForIdle()
+            runBlocking { container.settingsRepository.getActiveReaderFileHash() } == null
+        }
+        composeRule.onNodeWithTag("reader_error_card").assertDoesNotExist()
+        composeRule.onNodeWithTag("reader_reflow_paged_canvas").assertDoesNotExist()
+        assertNull(runBlocking { container.settingsRepository.getActiveReaderFileHash() })
+    }
+
+    @Test
     fun `failed external open shows the app snackbar`() {
         val invalidFile = File(tempFolder.newFolder("invalid"), "notes.unknown").apply {
             writeText("This is not a supported book format.", Charsets.UTF_8)

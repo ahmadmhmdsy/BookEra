@@ -1,0 +1,44 @@
+T28 device check — Small_Phone (emulator-5554)
+Date: 2026-12-21 (Asia/Baghdad)
+App: debug APK built 2026-12-21 09:56:39, sha256 283EC98E6F6AA93AB90C170082E7F76705FD06205FC18C4C88E99396DA238F76; installed with:
+  adb -s emulator-5554 install -r -t app\build\outputs\apk\debug\app-debug.apk
+Display: 720x1280 @ 320dpi (360dp), Android 16 / API 36.
+Other device: a physical phone (adb serial 687d89e3) was also connected during this pass; nothing was installed, opened or checked on it.
+
+SETUP
+- All books (library root). Opened "english" (Chapter 4, page 1 of 3, 1%):
+  docs/evidence/T28/stacked-english-open-100905.png.
+- While the reader was open, VIEWed the corrupt EPUB:
+  adb -s emulator-5554 shell am start -a android.intent.action.VIEW -d file:///sdcard/Download/BookEra-test/bad.epub -t application/epub+zip app.bookera
+  ("Activity not started, intent has been delivered to currently running top-most instance.")
+- Wait ~4 s, then captured docs/evidence/T28/error-card-stacked-final-101019.png and .xml.
+  Top bar title: "bad". Error card: "Corrupted or unreadable file" / "This file appears damaged or does not match a valid document structure. BookEra kept your library record intact." Buttons: "Back to library" and "Retry".
+  The XML text nodes include "Back to library" and "Retry" and the "bad" title.
+- Tapped "Back to library" at screen (265, 843). After 3 s captured
+  docs/evidence/T28/library-after-error-back-101025.png and .xml.
+  Top bar: "All books"; list visible (english 1%, arabic, arabic-windows1256, duplicate-of-english); no reader on screen.
+  The XML includes "All books" and the English item at 1%.
+- A first run of the same steps also produced docs/evidence/T28/back-to-library-result-100930.png:
+  library root with "bad" at the top of the list and no reader.
+- After the final run, DataStore files/datastore/bookera_settings.preferences_pb was extracted with run-as:
+  844 bytes, no active-reader-hash entry (ASCII dump ends with library_sort_ascending).
+- logcat -d -s AndroidRuntime:E after the final run was empty.
+RESULT: PASS — tapping "Back to library" on a corrupt EPUB stacked over an English reader goes to the library root,
+not the previous reader; no crash.
+
+FOLLOW-UP OBSERVED (not fixed in T28)
+- The first attempt used the MediaStore content URI content://media/external/file/45 (bad.epub, 2048 bytes,
+  sha256 743131CECDAEEFCD289AF15BB6770F65B8A7894B7E92CDF7E872B462A2B60C07), opened with --grant-read-uri-permission.
+  That URI is not persistable, so ExternalBookIntentOpener returned durable=false and BookEraApp took the transient
+  reader branch. A DB snapshot taken after this attempt (10:06) showed bad's lastOpenedAt still null and no new row.
+- With English open, VIEW of that content URI did NOT show the error card. After 5-10 s the screen was a blank reader
+  titled "bad" with footer "Chapter 1: Foundations", "Page 1 of 1 in chapter", 0%:
+  docs/evidence/T28/followup-transient-content-uri-blank-reader-095953.png and
+  docs/evidence/T28/followup-transient-content-uri-blank-reader2-100015.png.
+  bad.epub is a truncated ZIP whose readable prefix contains entries/OPF/TOC. The content-URI path reads it with
+  ZipInputStream (ZipSourceHelper streaming branch), which accepts that prefix; the file:// path uses ZipFile and rejects it.
+- One top-bar Back from that screen went straight to the library
+  (docs/evidence/T28/followup-transient-content-uri-back-one-tap-100251.png), so the English reader was no longer
+  beneath it. The transient branch navigates with launchSingleTop = true (BookEraApp.kt:353).
+- This does not change the T28 result: the T28 fix, its Robolectric test and the final device pass all use the durable
+  file-URI path. Reported to the user as a separate open issue; left unfixed here.
