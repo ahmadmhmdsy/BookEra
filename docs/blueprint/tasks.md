@@ -1,6 +1,6 @@
 # Tasks — BookEra
 
-Status as of 2026-12-21: AI Studio phase finished; local phase started with T21. T12, T26, T25, T15, T10, T11, T27, T21, T28, T29 and T30 are done or awaiting evidence: the user accepted T11's missing-voice simulation, T27's 360dp screenshots (no issues) and skipping T15's optional PDF content-URI check on 2026-12-21; T28 makes the reader error card's "Back to library" button return to the library root; T29 fixes the T28 follow-up (a corrupt EPUB opened through a non-persistable content URI now shows the error card, and transient external opens stack over an open reader) with auto checks passing; T30 fixes T10's pre-submit "No matches found" and adds the optional "Match typed tashkeel" search mode with auto checks passing; T29 and T30 await device checks while the user's emulator is in use. The user approved T31 (Voices & engines directory, Phase 1); T31 is next, then T22a (split ReaderViewModel) when the user gives the go-ahead. Still open for user decision: T25 placeholder wording, voice Phase 2 / in-app voice packs, and the listening test.
+Status as of 2026-12-21: AI Studio phase finished; local phase started with T21. T12, T26, T25, T15, T10, T11, T27, T21, T28, T29, T30 and T31 are done or awaiting evidence: the user accepted T11's missing-voice simulation, T27's 360dp screenshots (no issues) and skipping T15's optional PDF content-URI check on 2026-12-21; T28 makes the reader error card's "Back to library" button return to the library root; T29 fixes the T28 follow-up (a corrupt EPUB opened through a non-persistable content URI now shows the error card, and transient external opens stack over an open reader) with auto checks passing; T30 fixes T10's pre-submit "No matches found" and adds the optional "Match typed tashkeel" search mode with auto checks passing; T31 adds the Phase 1 Voices & engines directory (current engine, local/Arabic voices, network flags, system settings and voice-data launchers, and user-tapped third-party links) with auto checks passing; T29, T30 and T31 await device/human checks while the user's emulator is in use. T22a (split ReaderViewModel) is next when the user gives the go-ahead. Still open for user decision: T25 placeholder wording, voice Phase 2 / in-app voice packs (gated to v1.1), the installed-engine picker probe, and the listening test.
 
 ## Milestones
 
@@ -8,7 +8,7 @@ Status as of 2026-12-21: AI Studio phase finished; local phase started with T21.
 |---|---|---|
 | v0 (AI Studio) | T00–T12 | Built in AI Studio; T10–T12 wait for device checks in T21b |
 | **v1.0** | T12 → T21a → T26 → T25 → T15 → T11 → T21b → T27 → T28 → T29 → T30 → T31 → T22a → T22b → T13 → T14 → T17 → T23 → T24 → T20 | First public APK: PDF + EPUB done properly, background read-aloud, release-ready |
-| v1.1+ | T16, T18, T19, in-app update check, then sync / kashida / other stores | Multi-window, OpenReadEra formats, CBR, update check |
+| v1.1+ | T16, T18, T19, voice Phase 2 (voice packs / in-app downloads, D1 amendment), in-app update check, then sync / kashida / other stores | Multi-window, OpenReadEra formats, CBR, update check, gated voice packs |
 
 Decision due before T14: EPUB approach (keep own parser + Readium for complex books, or Readium for all). Format: android-app-blueprint `references/task-format.md`.
 T00–T12 come from the AI Studio plan; T13–T20 are the local (dsh) tasks.
@@ -863,3 +863,38 @@ A reader searching an Arabic book can require the tashkeel they typed without ch
 - `SearchOptionsAware` is a `domain/reader` side interface so the frozen `DocumentEngine` contract did not change. Engines without it still use `search(query)`; the search panel is only reachable on reflowable books.
 - `ReaderViewModel.searchRequestId` drops stale results when Search is closed or a newer search starts. A submitted query re-runs on toggle only when `searchSubmittedQuery == searchQuery.trim()`; "No matches found" uses the same condition plus `!isSearching` and an empty result list.
 - At 360dp the top bar keeps Search in the overflow menu; the UI tests open Search through `reader_overflow_button` and advance the test dispatcher between ViewModel-driven state changes and Compose assertions.
+
+## T31 — Voices & engines directory (Phase 1)
+- status: doing
+- milestone: v1.0
+- depends: T11
+- fit: ai-studio=no (local follow-up); dsh=yes
+- size: M
+- loop-safe: no
+- done-in:
+- progress: 2026-12-21 (dsh): implemented the user-approved Phase 1 Voices & engines directory; no network, permission, dependency, D1 or `core/contracts/` change. A full-screen dialog reachable from Settings → Read aloud, the reader overflow menu, the reader settings sheet, and the read-aloud mini player's tuning panel shows the current engine, installed engines when more than one, counts and grouped lists of Arabic/local/network voices with per-voice local/network badges, and states that read-aloud uses local voices only. It opens system TTS settings (with an accessibility-settings fallback) or the existing install-voice-data intent, and lists Google Text-to-Speech, eSpeak NG and SherpaTTS as third-party options with user-tapped links and an explicit no-download/no-endorsement/no-superiority note. The shared `TtsCatalogInspector` now backs both the directory and the diagnostics TTS card (log strings unchanged); the installed-engine picker is deferred until a clean device probe. T11's missing-voice flow is unchanged. Focused runs PASS (`TtsCatalogTest` 5/5, `VoicesAndEnginesDialogTest` 7/7); full verify PASS: docs/evidence/T31/verify-20261221-160216.txt — 138 tests, 0 failures, 0 errors, 1 allowlisted skip; lint 0 errors, 93 warnings. One unrelated full-run flake (`ReaderErrorHandlingTest` About license-dialog wait) passed focused (6/6) and on the clean full rerun. Device/human checks pending while the user's emulator is in use; no adb/device command was run.
+
+### Goal
+A reader can see which TTS engine and voices their device has, reach system settings to change engines or install voice data, and find honest third-party alternatives, without BookEra downloading or installing anything.
+
+### Requirements
+- Add a Voices & engines dialog (not a new route, so active read-aloud is not paused by navigation) reachable from Settings, the reader overflow menu, the reader settings sheet, and the read-aloud mini player's tuning panel.
+- Show the current engine (label and package), installed engines when more than one, local and Arabic voice counts and grouped lists with per-voice local/network badges, and a statement that read-aloud uses local voices only; network-required voices are listed for reference.
+- Provide buttons for system TTS settings (with fallback) and the existing install-voice-data action, with inline failure feedback.
+- Show an honest third-party list: Google Text-to-Speech (proprietary baseline), eSpeak NG (GPLv3+, ~9 MiB, no permissions, Android 5+, 100+ languages including Arabic, formant synthesis, not as natural or smooth, offline after install), and SherpaTTS (GPLv3, Android 10+, ~88 MiB, first-launch voice download from Hugging Face, offline after setup, F-Droid non-free-network anti-feature). Links open only on user tap; state that BookEra does not download, install or endorse them and does not claim they are better than Google Text-to-Speech.
+- No installed-engine picker in Phase 1; no network, INTERNET permission, dependency, D1 or `core/contracts/` change; no in-app voice downloads; T11 missing-voice flow unchanged.
+- Voice Phase 2 (voice packs/in-app downloads, D1 amendment) is gated to v1.1 and not implemented.
+- All user text in English and Arabic; colours from app theme tokens; no "beats Google TTS" claim.
+
+### Acceptance
+- [auto] verify passes (PASS 2026-12-21: docs/evidence/T31/verify-20261221-160216.txt — 138 tests, 0 failures, 0 errors, 1 allowlisted skip; lint 0 errors, 93 warnings).
+- [auto] Focused tests pass (PASS: `TtsCatalogTest` 5/5, `VoicesAndEnginesDialogTest` 7/7; reader wiring covered by `SpeechControllerAndReaderTtsTest` and `ReaderSettingsAndControlsTest`).
+- [device] Pending (2026-12-21: emulator in use by the user; do not disturb). On a free emulator/device: open Settings → Read aloud → Voices & engines; also open it from the reader overflow menu, reader settings sheet, and the mini player's tuning panel while read-aloud is active. Confirm the current engine and voice counts/groups load, Arabic voices are highlighted first with network badges, both system-settings and install-voice-data buttons work (and failures show feedback), each third-party link opens the browser, opening the dialog does not stop active read-aloud, and an engine with more than one installed engine is listed with its default badge. Check English and Arabic RTL at 360dp and a larger screen.
+- [human] Confirm the third-party facts/wording and the no-download/no-endorsement promise; confirm links only open on tap; run the listening test; decide whether the installed-engine picker is wanted after the device probe.
+
+### Notes for the agent
+- New files: `data/speech/TtsCatalog.kt` (models, grouping, shared inspector), `data/speech/TtsSettingsLauncher.kt` (user-tapped intents), `ui/screens/speech/VoicesAndEnginesDialog.kt`; tests in `TtsCatalogTest.kt` and `VoicesAndEnginesDialogTest.kt`.
+- The system settings action `com.android.settings.TTS_SETTINGS` has no public SDK constant; the accessibility settings action is the fallback. A device probe should confirm the dialog is not under system bars and the intents resolve on OEM builds.
+- `DiagnosticsViewModel` now uses the shared `TtsCatalogInspector`; its TTS log strings and order are unchanged and its tests pass.
+- Emulator was in use during this task: do not run adb/device/emulator commands. T29 and T30 device checks remain pending for the same reason.
+- Voice Phase 2 (voice packs, in-app downloads and the D1 amendment) needs the user's listening test and explicit approval before implementation.

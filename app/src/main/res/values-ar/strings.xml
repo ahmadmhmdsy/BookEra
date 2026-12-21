@@ -331,6 +331,51 @@
     <string name="tts_missing_voice_unavailable">تعذر العثور على مثبّت بيانات الصوت على هذا الجهاز.</string>
     <string name="tts_speak_failed">تعذّر بدء القراءة الصوتية. اضغط تشغيل للمحاولة مرة أخرى.</string>
 
+    <!-- Voices & engines directory (T31 Phase 1) -->
+    <string name="voices_engines_title">الأصوات والمحركات</string>
+    <string name="voices_engines_intro">تستخدم القراءة الصوتية محرك تحويل النص إلى كلام المحدد في إعدادات Android. لا ينزّل BookEra المحركات أو الأصوات.</string>
+    <string name="voices_engines_open_system_settings">فتح إعدادات تحويل النص إلى كلام في النظام</string>
+    <string name="voices_engines_install_voice_data">تثبيت بيانات الصوت</string>
+    <string name="voices_engines_open_settings_failed">تعذّر فتح إعدادات النظام على هذا الجهاز.</string>
+    <string name="voices_engines_open_link_failed">تعذّر فتح متصفح أو تطبيق لهذا الرابط.</string>
+    <string name="voices_engines_current_engine">المحرك الحالي</string>
+    <string name="voices_engines_loading">جارٍ فحص محركات الجهاز وأصواته…</string>
+    <string name="voices_engines_inspection_failed">تعذّر فحص محركات تحويل النص إلى كلام على هذا الجهاز. لا يزال بإمكانك فتح إعدادات تحويل النص إلى كلام في النظام.</string>
+    <string name="voices_engines_no_current_engine">لم يبلّغ Android عن محرك حالي.</string>
+    <string name="voices_engines_installed_engines">المحركات المثبتة (%1$d)</string>
+    <string name="voices_engines_default_badge">افتراضي</string>
+    <string name="voices_engines_engine_switch_hint">لتبديل المحرك، استخدم إعدادات تحويل النص إلى كلام في النظام.</string>
+    <string name="voices_engines_voices_title">الأصوات التي يبلّغ عنها هذا المحرك (%1$d)</string>
+    <string name="voices_engines_count_local">محلي: %1$d</string>
+    <string name="voices_engines_count_arabic">عربي: %1$d</string>
+    <string name="voices_engines_count_network">يحتاج إلى شبكة: %1$d</string>
+    <string name="voices_engines_local_only_note">تستخدم القراءة الصوتية الأصوات المحلية فقط. تُعرض الأصوات التي تحتاج إلى شبكة للمراجعة فقط.</string>
+    <string name="voices_engines_arabic_voices">الأصوات العربية (%1$d)</string>
+    <string name="voices_engines_no_arabic_voices">لا يبلّغ المحرك الحالي عن أصوات عربية. راجع إعدادات تحويل النص إلى كلام في النظام أو ثبّت بيانات الصوت.</string>
+    <string name="voices_engines_other_local_voices">أصوات محلية أخرى (%1$d)</string>
+    <string name="voices_engines_other_network_voices">أصوات أخرى تحتاج إلى شبكة (%1$d)</string>
+    <string name="voices_engines_no_voices">لا يبلّغ هذا المحرك عن أي أصوات. راجع إعدادات تحويل النص إلى كلام في النظام أو ثبّت بيانات الصوت.</string>
+    <string name="voices_engines_badge_local">على الجهاز</string>
+    <string name="voices_engines_badge_network">يحتاج إلى شبكة</string>
+    <string name="voices_engines_unknown_language">لغة غير معروفة</string>
+    <string name="voices_engines_third_party_title">أصوات ومحركات أخرى</string>
+    <string name="voices_engines_third_party_note">خيارات خارجية للمقارنة. لا ينزّل BookEra هذه التطبيقات أو يثبّتها أو يوصي بها، ولا يزعم أنها أفضل من Google Text-to-Speech. راجع ترخيص كل تطبيق وممارساته في الخصوصية واستخدامه للشبكة قبل التثبيت.</string>
+    <string name="voices_engines_links_note">لا تُفتح الروابط إلا عند الضغط عليها، في متصفحك أو في تطبيق يتعامل مع الروابط.</string>
+    <string name="voices_engines_google_name">Google Text-to-Speech</string>
+    <string name="voices_engines_google_meta">Google · احتكاري · أساسي على أجهزة Android كثيرة</string>
+    <string name="voices_engines_google_details">المحرك الذي تستخدمه أجهزة Android كثيرة افتراضياً. يتوقف توفر الأصوات العربية وجودتها على الجهاز وإصدار Android وبيانات الصوت المنزّلة.</string>
+    <string name="voices_engines_google_network">استخدام الشبكة: يعتمد على الأصوات المثبتة وسياسات Google الحالية.</string>
+    <string name="voices_engines_espeak_name">eSpeak NG</string>
+    <string name="voices_engines_espeak_meta">GPLv3+ · com.reecedunn.espeak · نحو 9 ميغابايت · Android 5+ · بلا أذونات</string>
+    <string name="voices_engines_espeak_details">توليف صوتي (formant) بأكثر من 100 لغة، منها العربية. ليس طبيعياً أو سلساً مثل المحركات الأعلى جودة، لكنه خفيف ويعمل دون اتصال بعد التثبيت.</string>
+    <string name="voices_engines_espeak_network">استخدام الشبكة: لا شيء بعد التثبيت؛ لا يعلن أي أذونات.</string>
+    <string name="voices_engines_sherpa_name">SherpaTTS</string>
+    <string name="voices_engines_sherpa_meta">GPLv3 · org.woheller69.ttsengine · نحو 88 ميغابايت · Android 10+</string>
+    <string name="voices_engines_sherpa_details">أصوات تعمل على الجهاز بعد الإعداد. عند التشغيل الأول ينزّل الصوت الذي تختاره من Hugging Face، لذا يحتاج الإعداد الأول إلى اتصال بالشبكة.</string>
+    <string name="voices_engines_sherpa_network">استخدام الشبكة: تنزيل الصوت من Hugging Face عند التشغيل الأول؛ يعمل دون اتصال بعد الإعداد. يصنّف F-Droid التطبيق بعلامة مكافحة ميزة الشبكة غير الحرة.</string>
+    <string name="voices_engines_open_google_play">فتح Google Play</string>
+    <string name="voices_engines_open_fdroid">فتح F-Droid</string>
+
     <!-- Settings Screen -->
     <string name="settings_title">الإعدادات</string>
     <string name="settings_language_section">اللغة</string>
@@ -340,6 +385,9 @@
     <string name="settings_language_arabic">العربية</string>
     <string name="settings_appearance_section">سمة التطبيق</string>
     <string name="settings_appearance_description">اختر لوحة الألوان لواجهة المكتبة والقوائم. يتم ضبط أوضاع ألوان القراءة بشكل منفصل.</string>
+    <string name="settings_read_aloud_section">القراءة الصوتية</string>
+    <string name="settings_read_aloud_description">افحص محركات تحويل النص إلى كلام وأصواته على الجهاز، وافتح إعدادات النظام.</string>
+    <string name="settings_voices_engines_sub">المحرك الحالي، والأصوات المحلية والعربية، وخيارات خارجية</string>
     <string name="theme_preset_classic_teal">الزمردي الكلاسيكي والورق الدافئ</string>
     <string name="theme_preset_slate_dark">الداكن الصخري</string>
     <string name="theme_preset_system_dynamic">ديناميكي حسب النظام</string>

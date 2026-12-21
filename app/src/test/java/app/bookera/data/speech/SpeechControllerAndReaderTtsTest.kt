@@ -526,6 +526,35 @@ class SpeechControllerAndReaderTtsTest {
     }
 
     @Test
+    fun `speech mini player tuning panel opens the voices and engines directory`() {
+        var voicesEnginesOpened = false
+        composeRule.setContent {
+            BookEraTheme {
+                ReaderSpeechMiniPlayer(
+                    sessionState = SpeechSessionState(isActive = true, isPlaying = true),
+                    speechState = SpeechState(),
+                    onPlayPause = {},
+                    onPreviousSentence = {},
+                    onNextSentence = {},
+                    onStop = {},
+                    onSpeedChange = {},
+                    onPitchChange = {},
+                    onSleepTimerSelect = {},
+                    onOpenVoicesAndEngines = { voicesEnginesOpened = true }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("reader_tts_tune_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_tts_voices_engines_button")
+            .assertIsDisplayed()
+            .performClick()
+        assertTrue(voicesEnginesOpened)
+    }
+
+    @Test
     fun `reader selection read aloud highlights spoken sentence, auto turns page, and shows mini player controls`() = runTest(testDispatcher) {
         val p1 = List(60) { "Page one paragraph $it with plenty of clear readable words to overflow the viewport." }.joinToString("\n\n")
         val p2 = "Target marker sentence starts here. Following page two sentence continues."
@@ -649,6 +678,18 @@ class SpeechControllerAndReaderTtsTest {
         composeRule.waitForIdle()
         assertFalse(vm.uiState.value.speechSessionState.isActive)
         assertNull(vm.uiState.value.spokenSentenceRange)
+
+        // Overflow menu opens the Voices & engines directory without leaving the reader
+        composeRule.onNodeWithTag("reader_overflow_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_voices_engines_button").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("voices_engines_dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("voices_engines_title").assertIsDisplayed()
+        composeRule.onNodeWithTag("voices_engines_close_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("voices_engines_dialog").assertDoesNotExist()
+        composeRule.onNodeWithTag("reader_overflow_button").assertIsDisplayed()
 
         // Missing voice shows TtsVoiceMissingSheet with install button
         fakeTts.availableLanguages["en"] = TextToSpeech.LANG_MISSING_DATA

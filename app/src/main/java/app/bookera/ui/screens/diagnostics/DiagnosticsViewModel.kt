@@ -11,6 +11,8 @@ import app.bookera.data.diagnostics.RingBufferLogger
 import app.bookera.data.diagnostics.ScanStats
 import app.bookera.data.diagnostics.ScanStatsTracker
 import app.bookera.data.repository.LibraryRepository
+import app.bookera.data.speech.TtsCatalogInspector
+import app.bookera.data.speech.TtsInspectionState
 import app.bookera.domain.model.FormatCount
 import app.bookera.domain.model.LibraryBook
 import app.bookera.domain.model.WatchedFolder
@@ -29,25 +31,6 @@ enum class AllFilesAccessTier {
     NOT_GRANTED,
     NOT_APPLICABLE_LEGACY
 }
-
-data class TtsEngineSummary(
-    val label: String,
-    val packageName: String,
-    val isDefault: Boolean
-)
-
-data class TtsVoiceSummary(
-    val name: String,
-    val languageTag: String,
-    val networkRequired: Boolean
-)
-
-data class TtsInspectionState(
-    val isLoading: Boolean = true,
-    val engines: List<TtsEngineSummary> = emptyList(),
-    val voices: List<TtsVoiceSummary> = emptyList(),
-    val initStatusCode: Int? = null
-)
 
 data class DiagnosticsUiState(
     val appVersionName: String = BuildConfig.VERSION_NAME,
@@ -72,7 +55,7 @@ class DiagnosticsViewModel(
 ) : ViewModel() {
 
     private val ttsState = MutableStateFlow(TtsInspectionState())
-    private var textToSpeech: TextToSpeech? = null
+    private val ttsInspector = TtsCatalogInspector(appContext)
 
     init {
         logger.i("Diagnostics", "Opened Diagnostics screen")
@@ -175,50 +158,23 @@ class DiagnosticsViewModel(
     }
 
     private fun inspectTts() {
-        runCatching {
-            textToSpeech = TextToSpeech(appContext) { status ->
-                val tts = textToSpeech
-                if (status == TextToSpeech.SUCCESS && tts != null) {
-                    val defaultEngine = runCatching { tts.defaultEngine }.getOrNull()
-                    val engines = runCatching {
-                        tts.engines.map { info ->
-                            TtsEngineSummary(
-                                label = info.label,
-                                packageName = info.name,
-                                isDefault = info.name == defaultEngine
-                            )
-                        }.sortedBy { it.label.lowercase(Locale.ROOT) }
-                    }.getOrDefault(emptyList())
-
-                    val voices = runCatching {
-                        tts.voices.orEmpty().map { voice ->
-                            TtsVoiceSummary(
-                                name = voice.name,
-                                languageTag = voice.locale?.toLanguageTag().orEmpty(),
-                                networkRequired = voice.isNetworkConnectionRequired
-                            )
-                        }.sortedWith(compareBy({ it.languageTag }, { it.name }))
-                    }.getOrDefault(emptyList())
-
-                    ttsState.value = TtsInspectionState(
-                        isLoading = false,
-                        engines = engines,
-                        voices = voices,
-                        initStatusCode = status
+        ttsInspector.inspect(
+            onResult = { state ->
+                ttsState.value = state
+                if (state.initStatusCode == TextToSpeech.SUCCESS) {
+                    logger.i(
+                        "TTS",
+                        "Inspected ${state.engines.size} engines and ${state.voices.size} voices"
                     )
-                    logger.i("TTS", "Inspected ${engines.size} engines and ${voices.size} voices")
                 } else {
-                    ttsState.value = TtsInspectionState(
-                        isLoading = false,
-                        initStatusCode = status
-                    )
-                    logger.w("TTS", "TextToSpeech init returned status=$status")
+                    logger.w("TTS", "TextToSpeech init returned status=${state.initStatusCode}")
                 }
+            },
+            onError = { err ->
+                ttsState.value = TtsInspectionState(isLoading = false)
+                logger.w("TTS", "Unable to initialize TextToSpeech: ${err.message}")
             }
-        }.onFailure { err ->
-            ttsState.value = TtsInspectionState(isLoading = false)
-            logger.w("TTS", "Unable to initialize TextToSpeech: ${err.message}")
-        }
+        )
     }
 
     private fun resolveAllFilesAccessTier(): AllFilesAccessTier =
@@ -233,9 +189,7 @@ class DiagnosticsViewModel(
         }
 
     override fun onCleared() {
-        runCatching { textToSpeech?.shutdown() }
-        textToSpeech = null
-        super.onCleared()
+        ttsInspector.shutdown()
     }
 
     class Factory(

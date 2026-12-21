@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.CreateNewFolder
@@ -97,6 +98,7 @@ import app.bookera.debug.startDebugPlaybackService
 import app.bookera.domain.model.AppLanguage
 import app.bookera.domain.model.ShellThemePreset
 import app.bookera.domain.model.StorageAccessTier
+import app.bookera.ui.screens.speech.VoicesAndEnginesDialog
 import app.bookera.ui.theme.ClassicTealWarmPaperTokens
 import app.bookera.ui.theme.JetBrainsMonoFontFamily
 import app.bookera.ui.theme.LocalAppThemeTokens
@@ -126,6 +128,7 @@ fun SettingsScreen(
     }
     var showExcludeDialog by remember { mutableStateOf(false) }
     var excludePathDraft by remember { mutableStateOf("") }
+    var showVoicesAndEngines by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
@@ -360,6 +363,10 @@ fun SettingsScreen(
                 }
             }
         )
+    }
+
+    if (showVoicesAndEngines) {
+        VoicesAndEnginesDialog(onDismiss = { showVoicesAndEngines = false })
     }
 
     Scaffold(
@@ -712,6 +719,23 @@ fun SettingsScreen(
                         selected = uiState.selectedThemePreset == ShellThemePreset.SYSTEM_DYNAMIC,
                         testTag = "theme_option_system_dynamic",
                         onClick = { viewModel.selectThemePreset(ShellThemePreset.SYSTEM_DYNAMIC) }
+                    )
+                }
+
+                SettingsSectionCard(
+                    icon = Icons.AutoMirrored.Outlined.VolumeUp,
+                    title = stringResource(R.string.settings_read_aloud_section),
+                    description = stringResource(R.string.settings_read_aloud_description)
+                ) {
+                    DeveloperActionRow(
+                        icon = Icons.AutoMirrored.Outlined.VolumeUp,
+                        title = stringResource(R.string.voices_engines_title),
+                        subtitle = stringResource(R.string.settings_voices_engines_sub),
+                        enabled = true,
+                        showProgress = false,
+                        showChevron = true,
+                        testTag = "settings_voices_engines_button",
+                        onClick = { showVoicesAndEngines = true }
                     )
                 }
 

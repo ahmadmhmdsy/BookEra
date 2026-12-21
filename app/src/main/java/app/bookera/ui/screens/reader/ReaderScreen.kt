@@ -115,6 +115,7 @@ import app.bookera.core.contracts.BookFormat
 import app.bookera.core.contracts.LayoutKind
 import app.bookera.core.contracts.Locator
 import app.bookera.domain.reader.ReaderTextUtils
+import app.bookera.ui.screens.speech.VoicesAndEnginesDialog
 import app.bookera.ui.theme.LocalAppThemeTokens
 import app.bookera.ui.theme.toTokens
 import app.bookera.R
@@ -140,6 +141,7 @@ fun ReaderScreen(
 
     var contentsSheetInitialTab by remember { mutableStateOf<Int?>(null) }
     var showSettingsSheet by remember { mutableStateOf(false) }
+    var showVoicesAndEngines by remember { mutableStateOf(false) }
     var readerMenuExpanded by remember { mutableStateOf(false) }
     var readerTopBarBottomPx by remember { mutableIntStateOf(0) }
 
@@ -287,7 +289,11 @@ fun ReaderScreen(
             onManualBrightnessChange = viewModel::setManualBrightness,
             onOrientationChange = viewModel::setReaderOrientation,
             onKeepScreenOnChange = viewModel::setKeepScreenOn,
-            onVolumeKeysTurnPagesChange = viewModel::setVolumeKeysTurnPages
+            onVolumeKeysTurnPagesChange = viewModel::setVolumeKeysTurnPages,
+            onOpenVoicesAndEngines = {
+                showSettingsSheet = false
+                showVoicesAndEngines = true
+            }
         )
     }
 
@@ -364,6 +370,10 @@ fun ReaderScreen(
             },
             onDismiss = viewModel::dismissMissingVoicePrompt
         )
+    }
+
+    if (showVoicesAndEngines) {
+        VoicesAndEnginesDialog(onDismiss = { showVoicesAndEngines = false })
     }
 
     val viewportBackground = if (readyState != null) {
@@ -671,6 +681,26 @@ fun ReaderScreen(
                                                 DropdownMenuItem(
                                                     text = {
                                                         Text(
+                                                            text = stringResource(R.string.voices_engines_title),
+                                                            color = tokens.onSurface
+                                                        )
+                                                    },
+                                                    leadingIcon = {
+                                                        Icon(
+                                                            imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
+                                                            contentDescription = null,
+                                                            tint = tokens.onSurfaceVariant
+                                                        )
+                                                    },
+                                                    onClick = {
+                                                        readerMenuExpanded = false
+                                                        showVoicesAndEngines = true
+                                                    },
+                                                    modifier = Modifier.testTag("reader_voices_engines_button")
+                                                )
+                                                DropdownMenuItem(
+                                                    text = {
+                                                        Text(
                                                             text = stringResource(
                                                                 if (uiState.isSearchVisible) {
                                                                     R.string.reader_close_search
@@ -949,6 +979,7 @@ fun ReaderScreen(
                     onSpeedChange = viewModel::setSpeechRate,
                     onPitchChange = viewModel::setSpeechPitch,
                     onSleepTimerSelect = viewModel::setSleepTimer,
+                    onOpenVoicesAndEngines = { showVoicesAndEngines = true },
                     modifier = playerModifier
                 )
             }

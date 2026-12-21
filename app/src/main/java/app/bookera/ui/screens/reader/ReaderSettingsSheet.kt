@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
@@ -102,7 +103,8 @@ fun ReaderSettingsBottomSheet(
     onManualBrightnessChange: (Float) -> Unit,
     onOrientationChange: (ReaderOrientation) -> Unit,
     onKeepScreenOnChange: (Boolean) -> Unit,
-    onVolumeKeysTurnPagesChange: (Boolean) -> Unit
+    onVolumeKeysTurnPagesChange: (Boolean) -> Unit,
+    onOpenVoicesAndEngines: () -> Unit = {}
 ) {
     val tokens = LocalAppThemeTokens.current
 
@@ -138,7 +140,8 @@ fun ReaderSettingsBottomSheet(
             onManualBrightnessChange = onManualBrightnessChange,
             onOrientationChange = onOrientationChange,
             onKeepScreenOnChange = onKeepScreenOnChange,
-            onVolumeKeysTurnPagesChange = onVolumeKeysTurnPagesChange
+            onVolumeKeysTurnPagesChange = onVolumeKeysTurnPagesChange,
+            onOpenVoicesAndEngines = onOpenVoicesAndEngines
         )
     }
 }
@@ -174,6 +177,7 @@ internal fun ReaderSettingsSheetContent(
     onOrientationChange: (ReaderOrientation) -> Unit,
     onKeepScreenOnChange: (Boolean) -> Unit,
     onVolumeKeysTurnPagesChange: (Boolean) -> Unit,
+    onOpenVoicesAndEngines: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalAppThemeTokens.current
@@ -659,6 +663,33 @@ internal fun ReaderSettingsSheetContent(
             onCheckedChange = onContinuousScrollChange,
             switchTag = "reader_continuous_scroll_switch"
         )
+
+        HorizontalDivider(color = tokens.outline.copy(alpha = 0.4f))
+        SectionLabel(stringResource(R.string.settings_read_aloud_section))
+        Text(
+            text = stringResource(R.string.settings_read_aloud_description),
+            style = MaterialTheme.typography.bodySmall,
+            color = tokens.onSurfaceVariant
+        )
+        OutlinedButton(
+            onClick = onOpenVoicesAndEngines,
+            modifier = Modifier
+                .fillMaxWidth()
+                .minimumInteractiveComponentSize()
+                .testTag("reader_settings_voices_engines_button")
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
+                contentDescription = null,
+                tint = tokens.primary,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.voices_engines_title),
+                color = tokens.primary
+            )
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
     }

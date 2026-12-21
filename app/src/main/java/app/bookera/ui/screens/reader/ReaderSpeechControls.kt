@@ -81,6 +81,7 @@ fun ReaderSpeechMiniPlayer(
     onSpeedChange: (Float) -> Unit,
     onPitchChange: (Float) -> Unit,
     onSleepTimerSelect: (SleepTimerMode) -> Unit,
+    onOpenVoicesAndEngines: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalAppThemeTokens.current
@@ -250,6 +251,25 @@ fun ReaderSpeechMiniPlayer(
                             .fillMaxWidth()
                             .testTag("reader_tts_pitch_slider")
                     )
+                    TextButton(
+                        onClick = onOpenVoicesAndEngines,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minimumInteractiveComponentSize()
+                            .testTag("reader_tts_voices_engines_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
+                            contentDescription = null,
+                            tint = tokens.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.voices_engines_title),
+                            color = tokens.primary
+                        )
+                    }
                     HorizontalDivider(color = tokens.outline.copy(alpha = 0.25f))
                 }
             }

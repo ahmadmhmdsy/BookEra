@@ -327,6 +327,51 @@
     <string name="tts_missing_voice_unavailable">No voice installer found on this device.</string>
     <string name="tts_speak_failed">Couldn\'t start read-aloud. Tap Play to try again.</string>
 
+    <!-- Voices & engines directory (T31 Phase 1) -->
+    <string name="voices_engines_title">Voices &amp; engines</string>
+    <string name="voices_engines_intro">Read-aloud uses the Text-to-Speech engine selected in Android settings. BookEra does not download engines or voices.</string>
+    <string name="voices_engines_open_system_settings">Open system TTS settings</string>
+    <string name="voices_engines_install_voice_data">Install voice data</string>
+    <string name="voices_engines_open_settings_failed">Couldn\'t open system settings on this device.</string>
+    <string name="voices_engines_open_link_failed">Couldn\'t open a browser or app for this link.</string>
+    <string name="voices_engines_current_engine">Current engine</string>
+    <string name="voices_engines_loading">Checking this device\'s engines and voices…</string>
+    <string name="voices_engines_inspection_failed">Couldn\'t inspect this device\'s Text-to-Speech engines. You can still open system TTS settings.</string>
+    <string name="voices_engines_no_current_engine">No current engine reported by Android.</string>
+    <string name="voices_engines_installed_engines">Installed engines (%1$d)</string>
+    <string name="voices_engines_default_badge">Default</string>
+    <string name="voices_engines_engine_switch_hint">To switch engines, use the system TTS settings.</string>
+    <string name="voices_engines_voices_title">Voices reported by this engine (%1$d)</string>
+    <string name="voices_engines_count_local">Local: %1$d</string>
+    <string name="voices_engines_count_arabic">Arabic: %1$d</string>
+    <string name="voices_engines_count_network">Needs network: %1$d</string>
+    <string name="voices_engines_local_only_note">Read-aloud uses local voices only. Network-required voices are listed for reference.</string>
+    <string name="voices_engines_arabic_voices">Arabic voices (%1$d)</string>
+    <string name="voices_engines_no_arabic_voices">No Arabic voices are reported by the current engine. Check system TTS settings or install voice data.</string>
+    <string name="voices_engines_other_local_voices">Other local voices (%1$d)</string>
+    <string name="voices_engines_other_network_voices">Other network-required voices (%1$d)</string>
+    <string name="voices_engines_no_voices">This engine reports no voices. Check system TTS settings or install voice data.</string>
+    <string name="voices_engines_badge_local">On device</string>
+    <string name="voices_engines_badge_network">Needs network</string>
+    <string name="voices_engines_unknown_language">Unknown language</string>
+    <string name="voices_engines_third_party_title">Other voices and engines</string>
+    <string name="voices_engines_third_party_note">Third-party options for comparison. BookEra does not download, install, or endorse them, and does not claim they are better than Google Text-to-Speech. Check each app\'s licence, privacy practices, and network use before installing.</string>
+    <string name="voices_engines_links_note">Links open only when you tap them, in your browser or an app that handles links.</string>
+    <string name="voices_engines_google_name">Google Text-to-Speech</string>
+    <string name="voices_engines_google_meta">Google · Proprietary · Baseline on many Android devices</string>
+    <string name="voices_engines_google_details">The engine many Android devices use by default. Arabic voice availability and quality depend on the device, Android version, and downloaded voice data.</string>
+    <string name="voices_engines_google_network">Network use: depends on the installed voices and Google\'s current policies.</string>
+    <string name="voices_engines_espeak_name">eSpeak NG</string>
+    <string name="voices_engines_espeak_meta">GPLv3+ · com.reecedunn.espeak · About 9 MiB · Android 5+ · No permissions</string>
+    <string name="voices_engines_espeak_details">Formant synthesis with 100+ languages, including Arabic. Not as natural or smooth, but lightweight and fully offline after install.</string>
+    <string name="voices_engines_espeak_network">Network use: none after install; no permissions declared.</string>
+    <string name="voices_engines_sherpa_name">SherpaTTS</string>
+    <string name="voices_engines_sherpa_meta">GPLv3 · org.woheller69.ttsengine · About 88 MiB · Android 10+</string>
+    <string name="voices_engines_sherpa_details">On-device voices after setup. On first launch it downloads the voice you choose from Hugging Face, so first-time setup needs a network connection.</string>
+    <string name="voices_engines_sherpa_network">Network use: first-launch voice download from Hugging Face; offline after setup. F-Droid marks the app with its non-free-network anti-feature.</string>
+    <string name="voices_engines_open_google_play">Open Google Play</string>
+    <string name="voices_engines_open_fdroid">Open F-Droid</string>
+
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
     <string name="settings_language_section">Language</string>
@@ -336,6 +381,9 @@
     <string name="settings_language_arabic">العربية</string>
     <string name="settings_appearance_section">App Theme</string>
     <string name="settings_appearance_description">Choose the visual palette for the library and menus. Reader color modes are configured separately.</string>
+    <string name="settings_read_aloud_section">Read aloud</string>
+    <string name="settings_read_aloud_description">Check the device\'s Text-to-Speech engines and voices, and open system settings.</string>
+    <string name="settings_voices_engines_sub">Current engine, local and Arabic voices, and third-party options</string>
     <string name="theme_preset_classic_teal">Classic Teal &amp; Warm Paper</string>
     <string name="theme_preset_slate_dark">Slate Dark</string>
     <string name="theme_preset_system_dynamic">System Dynamic</string>

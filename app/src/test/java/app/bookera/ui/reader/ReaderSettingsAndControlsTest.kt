@@ -313,6 +313,7 @@ class ReaderSettingsAndControlsTest {
         var removedFont: ImportedFont? = null
         var selectedColorMode: ReaderColorMode? = null
         var selectedOrientation: ReaderOrientation? = null
+        var voicesEnginesOpened = false
 
         composeRule.setContent {
             BookEraTheme {
@@ -344,7 +345,8 @@ class ReaderSettingsAndControlsTest {
                     onManualBrightnessChange = {},
                     onOrientationChange = { selectedOrientation = it },
                     onKeepScreenOnChange = {},
-                    onVolumeKeysTurnPagesChange = {}
+                    onVolumeKeysTurnPagesChange = {},
+                    onOpenVoicesAndEngines = { voicesEnginesOpened = true }
                 )
             }
         }
@@ -379,6 +381,11 @@ class ReaderSettingsAndControlsTest {
         assertEquals(ReaderOrientation.LANDSCAPE, selectedOrientation)
         composeRule.onNodeWithTag("reader_keep_screen_on_switch").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("reader_volume_keys_switch").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_settings_voices_engines_button")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        assertTrue(voicesEnginesOpened)
     }
 
     @Test
