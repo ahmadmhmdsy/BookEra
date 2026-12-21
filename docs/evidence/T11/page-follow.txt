@@ -1,0 +1,36 @@
+T11 — English read-aloud page auto-follow (Small_Phone)
+
+Date: 2026-12-21 09:22–09:25 (Asia/Baghdad)
+Device: Small_Phone (emulator-5554), 720x1280 @ 320dpi (360dp), Android 16 / API 36; debug build
+  app 1.0 (APK built 2026-12-20 15:53:05, sha256 269DD0...0E486, installed 09:12:36).
+Book: english.txt. Started via Reader actions -> Read aloud; playback opened at Chapter 2,
+  page 2 of 3, sentence 8/9, Pause shown.
+Method: polled uiautomator dump about every 5 s for the page indicator, sentence counter and
+  chapter while playback ran. The agent cannot hear the emulator, so audio output itself was not
+  listened to; sentence progress, the Pause/playing state and changing pages were observed.
+  Stop was tapped afterwards; the playback bar disappeared.
+
+Observed transitions (local time):
+  09:22:5x  Chapter 2, Page 2 of 3 | EN 8/9   (initial dump, about 3 s after starting)
+  09:23:15  Chapter 2, Page 3 of 3 | EN 9/9
+  09:23:31  Chapter 3, Page 1 of 3 | EN 2/10
+  09:23:45  Chapter 3, Page 1 of 3 | EN 3/10
+  09:23:53  Chapter 3, Page 1 of 3 | EN 4/10
+  09:24:01  Chapter 3, Page 2 of 3 | EN 6/10
+  09:24:08  Chapter 3, Page 2 of 3 | EN 7/10
+  09:24:23  Chapter 3, Page 3 of 3 | EN 8/10
+  09:24:38  Chapter 3, Page 3 of 3 | EN 9/10
+  09:24:46  Chapter 3, Page 3 of 3 | EN 10/10
+  09:24:53  Chapter 4, Page 1 of 3 | EN 2/11
+
+So the reader turned pages while the sentence counter kept advancing and the playback bar stayed
+active: page 2 -> 3 in Chapter 2, page 1 -> 2 -> 3 in Chapter 3, then Chapter 3 page 3 ->
+Chapter 4 page 1 (automatic chapter transition). The sentence counter resets/renumbers on the
+new unit, as expected.
+
+Evidence: readaloud-page-follow-092505.png (Chapter 4, page 1 of 3, playback bar visible,
+EN 4/11, Pause) and readaloud-page-follow-092505.xml (same state). The page-follow PASS was
+observed on Small_Phone only; Nawa_Phone's earlier pass covered the UI and missing-voice sheet.
+
+Result: [device] PASS for English read-aloud page auto-follow (Small_Phone). Audio was not
+audible to the agent; that limitation remains for all read-aloud checks.

@@ -43,9 +43,11 @@ Tooling notes:
     voice data) is still a [human] item.
   - Audio itself could not be listened to by the agent; "playing" is inferred from the Pause
     control/sentence highlight and absence of error state. No TTS/network error appeared.
-  - Page auto-follow was not separately observed/timed in this pass: the playback bar and sentence
-    highlight were seen on the current page (EN Chapter 2 page 2 of 3; AR Chapter 1 page 1 of 1).
+  - Page auto-follow was not separately observed/timed in the 07:58–08:38 pass (EN Chapter 2
+    page 2 of 3; AR Chapter 1 page 1 of 1). It was checked later on Small_Phone, 09:22–09:25:
+    deterministic page turns were observed across pages and chapters — see page-follow.txt.
   - Network voices remain excluded per D1; no network was used for these checks.
 
 Result: [device] PASS for EN/AR read aloud UI and simulated missing-voice sheet on both devices;
-remaining [human]: actual missing-voice sheet confirmation on the user's device.
+EN page auto-follow PASS on Small_Phone 09:25 (page-follow.txt); remaining [human]: actual
+missing-voice sheet confirmation on the user's device.
