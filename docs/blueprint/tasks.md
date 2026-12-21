@@ -1,6 +1,6 @@
 # Tasks — BookEra
 
-Status as of 2026-12-21: AI Studio phase finished; local phase started with T21. T12, T26, T25 and T15 are done; T11 fixes, T21a and T27 are implemented (T27 device-captured on Small_Phone + Nawa_Phone, awaiting review); T10, T11, T21 and T27 stay doing on the remaining [human] checks.
+Status as of 2026-12-21: AI Studio phase finished; local phase started with T21. T12, T26, T25, T15 and T10 are done; T11 fixes, T21a and T27 are implemented (T27 device-captured on Small_Phone + Nawa_Phone, awaiting review); T11, T21 and T27 stay doing on the remaining [human] checks.
 
 ## Milestones
 
@@ -286,15 +286,16 @@ Add a reader settings bottom sheet:
 - [human] Start-edge swipe changes brightness; on Arabic layout the edge is mirrored (passed in AI Studio)
 
 ## T10 — Selection, highlights, bookmarks, search
-- status: doing
+- status: done
 - milestone: v0 (AI Studio)
 - depends: T06, T07
 - fit: ai-studio=yes; dsh=yes
 - size: L
 - split: T10a selection + highlights + re-anchoring tests; T10b bookmarks, contents panel, search, quotes hub
 - loop-safe: no
-- done-in: ai-studio (code done; device checks remain, see T21)
+- done-in: ai-studio (code); dsh (device checks 2026-12-21)
 - progress: 2026-12-21 (dsh): the remaining Arabic search device check could not be run by adb: per plan it needs the user's Arabic keyboard, and the only alternative (setting the clipboard from the shell) is unavailable on the emulator image ("No shell command implementation", checked on Nawa_Phone); see docs/evidence/T21b/arabic-search-attempt.txt. Other T10 device checks remain as passed in AI Studio.
+- progress: 2026-12-21 (dsh): Arabic search device check completed on Small_Phone (docs/evidence/T10/search.txt): Gboard already had العربية (مصر) / ar_EG and العربية (المغرب) / ar_MA, so the agent enabled the Egypt layout and tapped ك ت ب on the on-screen keyboard, then submitted. Search كتب returned 100 matches with the match highlighted in the vowelled word الْكُتُبِ; Next/Previous and result-row selection worked (1/100 ↔ 2/100). Two points for the user: (1) arabic.txt contains no كَتَبَ — the matched vowelled word is الْكُتُبِ, so the acceptance wording is corrected; (2) before submitting, the panel shows a false "No matches found" while the query is unsearched. T10's other device checks passed in AI Studio, so T10 moves to done; the false-negative UX is a seen issue below.
 
 ### Requirements
 
@@ -310,8 +311,11 @@ Add annotation features to the reflow reader:
 
 ### Acceptance
 - [device] Highlight across a page break works and survives a font size change (passed in AI Studio)
-- [device] Searching كتب finds كَتَبَ in arabic.txt (OPEN: needs the user's Arabic keyboard; adb cannot type Arabic and the shell clipboard command is unavailable — docs/evidence/T21b/arabic-search-attempt.txt)
+- [device] Searching كتب finds the vowelled word in arabic.txt (PASS 2026-12-21 dsh on Small_Phone: 100 matches incl. الْكُتُبِ, highlighted in the results list; the written word كَتَبَ is not in arabic.txt — corrected to الْكُتُبِ; docs/evidence/T10/search.txt, ar-search-results-091529.png/.xml)
 - [device] Quotes hub opens the book at the quote (passed in AI Studio)
+
+### Seen issue (2026-12-21, not fixed; for user decision)
+While typing in "Search in book" before pressing Search, the panel shows "No matches found" even though matches exist; results only appear after the search button / IME Search is pressed. ReaderScreen.kt:1367-1373 shows reader_search_no_results whenever the query is non-blank and results are empty, while ReaderViewModel.executeSearch() only runs on submit. With كتب typed, the false message appeared while 100 matches existed (docs/evidence/T10/search.txt, ar-search-before-submit-0914.png). Suggested small follow-up: show no-results only after a search ran for the current query, or debounce search-as-you-type.
 
 ## T11 — Text-to-speech (in-app)
 - status: doing
@@ -376,7 +380,7 @@ Implement SpeechController with android.speech.tts.TextToSpeech, used while the 
 - size: M
 - split: T21a build + identity clean-up; T21b device verification of open items
 - progress: 2026-12-20 (dsh): T21a r4 moved DebugMediaPlaybackService into src/debug + debug manifest and added a no-op release bridge; assembleRelease passes and release manifest/classes contain no debug service (docs/evidence/T21a/release-manifest-check.txt). T12 reopened 2026-12-20: GPLv3 LICENSE + asset, truthful About, license/library tests. T21b device checks 2026-12-19 (claude-code): corrupted EPUB, backup round trip, open-with FB2, StrictMode (docs/evidence/T21b/).
-- progress: 2026-12-21 (dsh): both AVDs exercised sequentially, Small_Phone first then Nawa_Phone (same 720x1280 / 320dpi Android 16 profile). StrictMode recaptured in the library: 0 lines / 0 bytes on both, no FATAL (docs/evidence/T21b/strictmode.txt). Device checks now PASS on both: About/license (T12/about-license.txt), debug playback foreground service start + dumpsys (T21a/debug-service.txt), backup roundtrip + bad EPUB (T25/roundtrip.txt), Open With rotation/snackbar (T15/open-with.txt), EN/AR read-aloud UI + simulated missing-voice sheet (T11/speech.txt), 360dp chrome EN/AR (T27/device-notes.txt). T12, T26, T25 and T15 are done; T15/T25 carry two seen-issue notes for the user. T21 stays doing: T21b [human] checks OPEN — search كتب in arabic.txt (adb cannot type Arabic and the shell clipboard command is unavailable; docs/evidence/T21b/arabic-search-attempt.txt) and the actual missing-voice sheet (simulated only); T27 screenshots await user review.
+- progress: 2026-12-21 (dsh): both AVDs exercised sequentially, Small_Phone first then Nawa_Phone (same 720x1280 / 320dpi Android 16 profile). StrictMode recaptured in the library: 0 lines / 0 bytes on both, no FATAL (docs/evidence/T21b/strictmode.txt). Device checks now PASS on both: About/license (T12/about-license.txt), debug playback foreground service start + dumpsys (T21a/debug-service.txt), backup roundtrip + bad EPUB (T25/roundtrip.txt), Open With rotation/snackbar (T15/open-with.txt), EN/AR read-aloud UI + simulated missing-voice sheet (T11/speech.txt), 360dp chrome EN/AR (T27/device-notes.txt). T12, T26, T25, T15 and T10 are done; T15/T25/T10 carry three seen-issue notes for the user. T21 stays doing: the T21b search check is now PASS (2026-12-21 after enabling Gboard العربية (مصر) on Small_Phone; docs/evidence/T10/search.txt; fixture word corrected to الْكُتُبِ); still OPEN are the actual missing-voice sheet (simulated only) and T27 screenshot review.
 - loop-safe: no
 - done-in:
 
@@ -400,7 +404,7 @@ Turn the AI Studio export into a clean local project that builds with gradlew.ba
 - [device] Backup: export → `adb uninstall app.bookera` → reinstall → import → progress and highlights restored (UI dump) (PASS 2026-12-21 on both AVDs: docs/evidence/T25/roundtrip.txt — see the cross-device placeholder note)
 - [device] Open with: `device.ps1 -OpenUri` with a sample file (content URI via the Files app) opens the reader (PASS 2026-12-21 on both AVDs: docs/evidence/T15/open-with.txt — FB2 content URI, invalid-file snackbar, Files-app chooser)
 - [device] StrictMode: `adb logcat -d -s StrictMode` while scrolling the library shows no disk-read/write violations on main (PASS 2026-12-21 on both AVDs: 0 lines / 0 bytes, no FATAL — docs/evidence/T21b/strictmode.txt)
-- [human] Search كتب in arabic.txt finds the vowelled word (type with the emulator's Arabic keyboard; adb can't type Arabic) (OPEN: needs the user's Arabic keyboard; shell clipboard unavailable — docs/evidence/T21b/arabic-search-attempt.txt)
+- [human] Search كتب in arabic.txt finds the vowelled word (PASS 2026-12-21 dsh on Small_Phone: enabled Gboard العربية (مصر), typed كتب on the on-screen keyboard, submitted → 100 matches incl. الْكُتُبِ; note the fixture has no كَتَبَ — the matched vowelled word is الْكُتُبِ; docs/evidence/T10/search.txt)
 - [human] Read-aloud on arabic.txt without an Arabic voice shows the install-voice sheet (OPEN: sheet reproduced by disabling Google TTS on both AVDs — docs/evidence/T11/speech.txt; user confirmation still needed)
 
 ## T22a — Split ReaderViewModel

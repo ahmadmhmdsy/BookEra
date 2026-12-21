@@ -14,6 +14,12 @@ What was tried: agent-side text entry.
   - During the same pass, fast adb typing of the Latin query "english" arrived as "eishn"; retyping
     letter by letter with delays worked. That was Latin input only and was not an Arabic attempt.
 
-Result: BLOCKED for the agent; needs the user's Arabic keyboard. Steps: open arabic.txt in the
-reader, open Search in book, type `كتب`, and confirm the results list shows the match in the
-vowelled word `كَتَبَ` and tapping the result highlights it on the page.
+Initial result (earlier in the pass): BLOCKED for adb text injection only; left for the user.
+
+Resolved 2026-12-21 09:15 (Asia/Baghdad) on Small_Phone — no user keyboard was needed after all:
+Gboard already ships Arabic layouts (العربية (مصر) / ar_EG and العربية (المغرب) / ar_MA), so the
+agent enabled العربية (مصر) in Gboard settings and tapped the on-screen keys ك ت ب in the search
+field, then submitted. Search `كتب` returned 100 matches including the vowelled word
+`الْكُتُبِ`; next/previous worked. See docs/evidence/T10/search.txt for method, screenshots and
+two findings to decide on: the fixture has no `كَتَبَ` (the matched vowelled word is
+`الْكُتُبِ`), and the panel shows a false "No matches found" until Search is pressed.
