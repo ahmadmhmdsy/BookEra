@@ -5,10 +5,9 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -24,6 +23,11 @@ import app.bookera.domain.model.LibraryBook
 import app.bookera.domain.model.PageTurnDirection
 import app.bookera.engines.comic.CbzDocumentEngine
 import app.bookera.reader.reflow.ReflowPaginator
+import app.bookera.testsupport.CloseAppDataRule
+import app.bookera.testsupport.ComposeUiDispatcherRule
+import app.bookera.testsupport.InMemoryPreferencesDataStore
+import app.bookera.testsupport.TestRuleOrder
+import app.bookera.testsupport.closeWhenIdle
 import app.bookera.ui.screens.reader.ReaderContentState
 import app.bookera.ui.screens.reader.ReaderScreen
 import app.bookera.ui.screens.reader.ReaderViewModel
@@ -38,10 +42,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -58,8 +60,16 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class CbzPagedReaderTest {
 
-    @get:Rule
+    @get:Rule(order = TestRuleOrder.UI_DISPATCHER)
+    val uiDispatcherRule = ComposeUiDispatcherRule()
+
+    @get:Rule(order = TestRuleOrder.TEMP_FILES)
     val tempFolder = TemporaryFolder()
+
+    @get:Rule(order = TestRuleOrder.CLOSE_APP_DATA)
+    val closeAppDataRule = CloseAppDataRule {
+        closeWhenIdle(viewModelStore, testDispatcher, libraryRepository, database)
+    }
 
     @get:Rule
     val composeRule = createComposeRule()
@@ -86,19 +96,7 @@ class CbzPagedReaderTest {
             watchedFolderDao = database.watchedFolderDao()
         )
         annotationRepository = AnnotationRepository(database.annotationDao())
-        val prefsFile = File(tempFolder.newFolder(), "cbz_reader_test.preferences_pb")
-        settingsRepository = SettingsRepository(
-            PreferenceDataStoreFactory.create(produceFile = { prefsFile })
-        )
-    }
-
-    @After
-    fun tearDown() {
-        viewModelStore.clear()
-        testDispatcher.scheduler.advanceUntilIdle()
-        Thread.sleep(100)
-        database.close()
-        Dispatchers.resetMain()
+        settingsRepository = SettingsRepository(InMemoryPreferencesDataStore())
     }
 
     private suspend fun seedCbzBook(
@@ -227,9 +225,6 @@ class CbzPagedReaderTest {
         assertEquals(4, afterRight.currentUnitIndex)
 
         advanceTimeBy(1_100)
-        viewModelStore.clear()
-        advanceUntilIdle()
-        Thread.sleep(100)
     }
 
     @Test
@@ -301,9 +296,6 @@ class CbzPagedReaderTest {
         assertEquals(5, savedContinuous.locator.page)
 
         advanceTimeBy(1_100)
-        viewModelStore.clear()
-        advanceUntilIdle()
-        Thread.sleep(100)
     }
 
     private fun createPngBytes(width: Int, height: Int, color: Int): ByteArray {
