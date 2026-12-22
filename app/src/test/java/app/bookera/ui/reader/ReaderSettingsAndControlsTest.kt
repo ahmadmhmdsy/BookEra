@@ -6,11 +6,10 @@ import android.view.KeyEvent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -33,6 +32,12 @@ import app.bookera.domain.model.ReaderOrientation
 import app.bookera.engines.text.TxtDocumentEngine
 import app.bookera.reader.reflow.ReaderFontResolver
 import app.bookera.reader.reflow.ReflowPaginator
+import app.bookera.testsupport.CloseAppDataRule
+import app.bookera.testsupport.ComposeUiDispatcherRule
+import app.bookera.testsupport.InMemoryPreferencesDataStore
+import app.bookera.testsupport.TestRuleOrder
+import app.bookera.testsupport.closeWhenIdle
+import app.bookera.testsupport.ownedBy
 import app.bookera.ui.screens.reader.ReaderContentState
 import app.bookera.ui.screens.reader.ReaderScreen
 import app.bookera.ui.screens.reader.ReaderSettingsSheetContent
@@ -47,10 +52,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -68,8 +71,17 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class ReaderSettingsAndControlsTest {
 
-    @get:Rule
+    @get:Rule(order = TestRuleOrder.UI_DISPATCHER)
+    val uiDispatcherRule = ComposeUiDispatcherRule()
+
+    @get:Rule(order = TestRuleOrder.TEMP_FILES)
     val tempFolder = TemporaryFolder()
+
+    @get:Rule(order = TestRuleOrder.CLOSE_APP_DATA)
+    val closeAppDataRule = CloseAppDataRule {
+        closeWhenIdle(viewModelStore, testDispatcher, libraryRepository, database)
+        File(context.filesDir, "imported_fonts").deleteRecursively()
+    }
 
     @get:Rule
     val composeRule = createComposeRule()
@@ -97,21 +109,8 @@ class ReaderSettingsAndControlsTest {
             watchedFolderDao = database.watchedFolderDao()
         )
         annotationRepository = AnnotationRepository(database.annotationDao())
-        val prefsFile = File(tempFolder.newFolder(), "reader_settings_test.preferences_pb")
-        settingsRepository = SettingsRepository(
-            PreferenceDataStoreFactory.create(produceFile = { prefsFile })
-        )
+        settingsRepository = SettingsRepository(InMemoryPreferencesDataStore())
         fontImporter = CustomFontImporter(context)
-    }
-
-    @After
-    fun tearDown() {
-        viewModelStore.clear()
-        testDispatcher.scheduler.advanceUntilIdle()
-        Thread.sleep(80)
-        database.close()
-        File(context.filesDir, "imported_fonts").deleteRecursively()
-        Dispatchers.resetMain()
     }
 
     private suspend fun seedBook(name: String, content: String, language: String? = null): LibraryBook {
@@ -208,7 +207,7 @@ class ReaderSettingsAndControlsTest {
             annotationRepository = annotationRepository,
             fontImporter = fontImporter,
             paginator = ReflowPaginator()
-        )
+        ).ownedBy(viewModelStore)
 
         val ready = awaitReady(vm)
         assertTrue(vm.uiState.value.isCurrentBookArabic)
@@ -235,7 +234,7 @@ class ReaderSettingsAndControlsTest {
             annotationRepository = annotationRepository,
             fontImporter = fontImporter,
             paginator = ReflowPaginator()
-        )
+        ).ownedBy(viewModelStore)
 
         val initialReady = awaitReady(vm)
         assertTrue(initialReady.totalPagesInUnit >= 3)
@@ -403,7 +402,7 @@ class ReaderSettingsAndControlsTest {
             annotationRepository = annotationRepository,
             fontImporter = fontImporter,
             paginator = ReflowPaginator()
-        )
+        ).ownedBy(viewModelStore)
 
         awaitReady(vm)
 

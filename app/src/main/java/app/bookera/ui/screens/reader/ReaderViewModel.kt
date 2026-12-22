@@ -643,6 +643,11 @@ class ReaderViewModel(
         }
     }
 
+    /** True while the chapter's pages are recounted, so its first and last page aren't known yet. */
+    private fun isRecountingPages(): Boolean = repaginateJob?.isActive == true
+
+    // Page turns are ignored while a chapter loads: until then its page count is a placeholder, or
+    // belongs to the previous chapter, and a turn would skip a whole chapter.
     fun nextPage() {
         val doc = openedDocument ?: return
         val ready = _uiState.value.contentState as? ReaderContentState.Ready ?: return
@@ -652,10 +657,11 @@ class ReaderViewModel(
             }
             return
         }
+        if (ready.isLoadingUnit) return
         val paginated = ready.paginatedUnit
         if (paginated != null && ready.currentPageInUnit + 1 < paginated.pageCount) {
             goToPageInUnit(ready.currentPageInUnit + 1)
-        } else if (ready.currentUnitIndex + 1 < doc.units) {
+        } else if (ready.currentUnitIndex + 1 < doc.units && !isRecountingPages()) {
             viewModelScope.launch {
                 loadUnit(
                     doc = doc,
@@ -677,10 +683,11 @@ class ReaderViewModel(
             }
             return
         }
+        if (ready.isLoadingUnit) return
         val paginated = ready.paginatedUnit
         if (paginated != null && ready.currentPageInUnit > 0) {
             goToPageInUnit(ready.currentPageInUnit - 1)
-        } else if (ready.currentUnitIndex > 0) {
+        } else if (ready.currentUnitIndex > 0 && !isRecountingPages()) {
             viewModelScope.launch {
                 loadUnit(
                     doc = doc,
@@ -2179,20 +2186,25 @@ class ReaderViewModel(
         currentUnitHref = unitModel.href.takeIf { it.isNotBlank() } ?: tocHrefForUnit(doc, unitIndex)
 
         val isRtlContent = isUnitOrBookRtl(unitModel, currentUnitPlainText)
-        val isRtlTurn = resolvePageTurnRtl(settings.pageTurnDirection, isRtlContent)
         _uiState.update { it.copy(isCurrentBookArabic = isRtlContent) }
 
         repaginateJob?.cancel()
         val generation = ++paginationGeneration
-        val metricsAtStart = viewportMetrics
-        val reflowSettings = buildReflowSettings(settings, metricsAtStart, isRtlContent)
-        var paginated = paginator.paginate(unitModel, reflowSettings)
-        // If viewport updated while paginating, immediately repaginate with latest viewport
-        if (viewportMetrics != metricsAtStart) {
-            val latestSettings = buildReflowSettings(_uiState.value.settings, viewportMetrics, isRtlContent)
-            paginated = paginator.paginate(unitModel, latestSettings)
-        }
-        if (generation != paginationGeneration) return
+        // Viewport and settings changes don't repaginate while a unit loads, so lay out again here until
+        // the result matches the latest ones.
+        var layoutMetrics: ViewportMetrics
+        var layoutSettings: AppSettings
+        var paginated: PaginatedUnit
+        do {
+            layoutMetrics = viewportMetrics
+            layoutSettings = _uiState.value.settings
+            paginated = paginator.paginate(
+                unitModel,
+                buildReflowSettings(layoutSettings, layoutMetrics, isRtlContent)
+            )
+            if (generation != paginationGeneration) return
+        } while (viewportMetrics != layoutMetrics || _uiState.value.settings != layoutSettings)
+        val isRtlTurn = resolvePageTurnRtl(layoutSettings.pageTurnDirection, isRtlContent)
 
         val resolvedPageIndex = if (landOnLastPage) {
             (paginated.pageCount - 1).coerceAtLeast(0)
@@ -2253,6 +2265,9 @@ class ReaderViewModel(
     private fun repaginatePreservingCharOffset() {
         val unit = currentUnitModel ?: return
         val ready = _uiState.value.contentState as? ReaderContentState.Ready ?: return
+        // loadUnit picks up the latest viewport and settings itself; replacing its result here would lose
+        // the target page and the new unit's details.
+        if (ready.isLoadingUnit) return
         val settings = _uiState.value.settings
         val metrics = viewportMetrics
         val generation = ++paginationGeneration
@@ -2263,7 +2278,7 @@ class ReaderViewModel(
             val paginated = paginator.paginate(unit, reflowSettings)
             if (generation != paginationGeneration) return@launch
             val latestReady = _uiState.value.contentState as? ReaderContentState.Ready ?: return@launch
-            if (latestReady.currentUnitIndex != ready.currentUnitIndex) return@launch
+            if (latestReady.isLoadingUnit || latestReady.currentUnitIndex != ready.currentUnitIndex) return@launch
 
             val latestAnchor = latestReady.currentCharOffset.coerceIn(0, currentUnitPlainText.length)
             val newPage = paginated.pageForCharOffset(latestAnchor)

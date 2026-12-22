@@ -13,7 +13,6 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -21,6 +20,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -55,21 +55,17 @@ class MetadataExtractionCoordinator(
     @Volatile
     private var indexLoaded = false
 
-    @Volatile
-    private var activeJob: Job? = null
-
     private val _state = MutableStateFlow(MetadataExtractionState())
     val state: StateFlow<MetadataExtractionState> = _state.asStateFlow()
 
     fun enqueueAfterScan(dirtyUris: Set<String> = emptySet()) {
-        val job = scope.launch {
+        scope.launch {
             runExtraction(dirtyUris)
         }
-        activeJob = job
     }
 
     suspend fun awaitIdle() {
-        activeJob?.join()
+        scope.coroutineContext.job.children.forEach { it.join() }
     }
 
     suspend fun runExtraction(dirtyUris: Set<String> = emptySet()) {

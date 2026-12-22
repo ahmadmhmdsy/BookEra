@@ -1,6 +1,8 @@
 package app.bookera.di
 
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.room.Room
 import app.bookera.core.contracts.EngineRegistry
 import app.bookera.core.contracts.SpeechController
@@ -24,7 +26,10 @@ import app.bookera.engines.fb2.Fb2DocumentEngine
 import app.bookera.engines.pdf.PdfDocumentEngine
 import app.bookera.engines.text.TxtDocumentEngine
 
-class AppContainer(context: Context) {
+class AppContainer(
+    context: Context,
+    settingsDataStore: DataStore<Preferences>? = null
+) {
     private val appContext = context.applicationContext
 
     val logger: RingBufferLogger by lazy {
@@ -42,7 +47,7 @@ class AppContainer(context: Context) {
     }
 
     val settingsRepository: SettingsRepository by lazy {
-        SettingsRepository(appContext)
+        settingsDataStore?.let(::SettingsRepository) ?: SettingsRepository(appContext)
     }
 
     val customFontImporter: app.bookera.data.fonts.CustomFontImporter by lazy {

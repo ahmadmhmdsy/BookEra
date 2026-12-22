@@ -5,11 +5,10 @@ import android.graphics.Typeface
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.bookera.core.contracts.BookFormat
@@ -22,6 +21,11 @@ import app.bookera.domain.model.LibraryBook
 import app.bookera.domain.model.PageTurnDirection
 import app.bookera.engines.text.TxtDocumentEngine
 import app.bookera.reader.reflow.ReflowPaginator
+import app.bookera.testsupport.CloseAppDataRule
+import app.bookera.testsupport.ComposeUiDispatcherRule
+import app.bookera.testsupport.InMemoryPreferencesDataStore
+import app.bookera.testsupport.TestRuleOrder
+import app.bookera.testsupport.closeWhenIdle
 import app.bookera.testsupport.textLayoutResult
 import app.bookera.ui.screens.reader.ReaderContentState
 import app.bookera.ui.screens.reader.ReaderScreen
@@ -35,10 +39,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -57,8 +59,16 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [36])
 class ReflowReaderViewModelAndUiTest {
 
-    @get:Rule
+    @get:Rule(order = TestRuleOrder.UI_DISPATCHER)
+    val uiDispatcherRule = ComposeUiDispatcherRule()
+
+    @get:Rule(order = TestRuleOrder.TEMP_FILES)
     val tempFolder = TemporaryFolder()
+
+    @get:Rule(order = TestRuleOrder.CLOSE_APP_DATA)
+    val closeAppDataRule = CloseAppDataRule {
+        closeWhenIdle(viewModelStore, testDispatcher, libraryRepository, database)
+    }
 
     @get:Rule
     val composeRule = createComposeRule()
@@ -85,19 +95,7 @@ class ReflowReaderViewModelAndUiTest {
             watchedFolderDao = database.watchedFolderDao()
         )
         annotationRepository = AnnotationRepository(database.annotationDao())
-        val prefsFile = File(tempFolder.newFolder(), "reader_test.preferences_pb")
-        settingsRepository = SettingsRepository(
-            PreferenceDataStoreFactory.create(produceFile = { prefsFile })
-        )
-    }
-
-    @After
-    fun tearDown() {
-        viewModelStore.clear()
-        testDispatcher.scheduler.advanceUntilIdle()
-        Thread.sleep(100)
-        database.close()
-        Dispatchers.resetMain()
+        settingsRepository = SettingsRepository(InMemoryPreferencesDataStore())
     }
 
     private suspend fun seedTxtBook(name: String, content: String, language: String? = null): LibraryBook {
@@ -150,7 +148,8 @@ class ReflowReaderViewModelAndUiTest {
         key: String,
         fileHash: String,
         registry: DefaultEngineRegistry,
-        debounceSaveDelayMs: Long = 1_000L
+        debounceSaveDelayMs: Long = 1_000L,
+        onLayoutStart: () -> Unit = {}
     ): ReaderViewModel {
         val factory = object : androidx.lifecycle.ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -162,7 +161,11 @@ class ReflowReaderViewModelAndUiTest {
                     engineRegistry = registry,
                     settingsRepository = settingsRepository,
                     annotationRepository = annotationRepository,
-                    typefaceProvider = { Typeface.SERIF },
+                    // The view model asks for the typeface right before it lays a chapter out.
+                    typefaceProvider = {
+                        onLayoutStart()
+                        Typeface.SERIF
+                    },
                     paginator = ReflowPaginator(),
                     debounceSaveDelayMs = debounceSaveDelayMs
                 ) as T
@@ -248,11 +251,8 @@ class ReflowReaderViewModelAndUiTest {
         val afterLeftTap = awaitReady(reopenedVm) { it.currentPageInUnit == initialRtlPage }
         assertEquals(initialRtlPage, afterLeftTap.currentPageInUnit)
 
-        // Flush pending debounced save and clear ViewModels cleanly before database closes
+        // Flush the pending debounced save
         advanceTimeBy(1_100)
-        viewModelStore.clear()
-        advanceUntilIdle()
-        Thread.sleep(100)
     }
 
     @Test
@@ -360,9 +360,6 @@ class ReflowReaderViewModelAndUiTest {
         assertEquals(1, afterScrollMount.currentPageInUnit)
         assertEquals(savedOffset, afterScrollMount.currentCharOffset)
 
-        viewModelStore.clear()
-        advanceUntilIdle()
-        Thread.sleep(100)
     }
 
     @Test
@@ -461,9 +458,6 @@ class ReflowReaderViewModelAndUiTest {
         awaitReady(vm) { it.currentUnitIndex == startReady.currentUnitIndex && it.currentCharOffset == startReady.currentCharOffset }
         assertFalse(vm.uiState.value.canNavigateBackInHistory)
 
-        viewModelStore.clear()
-        advanceUntilIdle()
-        Thread.sleep(100)
     }
 
     @Test
@@ -576,5 +570,118 @@ class ReflowReaderViewModelAndUiTest {
         composeRule.onNodeWithTag("selection_action_note").assertIsDisplayed()
         val noteLayout = composeRule.onNodeWithText("Note", useUnmergedTree = true).textLayoutResult()
         assertFalse("Note action label should not be ellipsized at 360dp", noteLayout.isLineEllipsized(0))
+    }
+
+    private fun longChapter(number: Int): String = "Chapter $number: Part $number\n\n" +
+        (1..30).joinToString("\n\n") { "Paragraph $it: steady margins and reliable locators survive every session of careful reading." }
+
+    /** Creates a view model that runs [action] once, while the next chapter layout is in progress. */
+    private inner class LayoutProbe(key: String, book: LibraryBook) {
+        var action: (ReaderViewModel.() -> Unit)? = null
+        val vm: ReaderViewModel = createVm(
+            key = key,
+            fileHash = book.fileHash,
+            registry = DefaultEngineRegistry(listOf(TxtDocumentEngine(context))),
+            onLayoutStart = { runAction() }
+        )
+
+        private fun runAction() {
+            val current = action ?: return
+            action = null
+            current(vm)
+        }
+    }
+
+    @Test
+    fun `next while the first chapter is still being laid out stays in the first chapter`() = runTest(testDispatcher) {
+        val book = seedTxtBook("early_next.txt", longChapter(1) + "\n\n" + longChapter(2), language = "en")
+        val probe = LayoutProbe("early_next", book)
+        probe.vm.updateViewport(720, 960, 2f, 2f)
+        probe.action = { nextPage() }
+
+        awaitReady(probe.vm)
+        assertEquals("the early page turn must have happened", null, probe.action)
+        advanceTimeBy(2_000)
+        val ready = awaitReady(probe.vm)
+        assertEquals(0, ready.currentUnitIndex)
+        probe.vm.onPause()
+        advanceUntilIdle()
+        libraryRepository.awaitPendingProgressSaves()
+        val saved = libraryRepository.getReadingProgress(book.fileHash)
+        assertEquals("the saved position must still be the start of the book", 0.0, saved?.locator?.totalProgression ?: 0.0, 0.0)
+
+        probe.vm.nextPage()
+        val turned = awaitReady(probe.vm)
+        assertEquals(0, turned.currentUnitIndex)
+        assertEquals(1, turned.currentPageInUnit)
+    }
+
+    @Test
+    fun `next before pages are counted for the real screen stays in the first chapter`() = runTest(testDispatcher) {
+        val book = seedTxtBook("provisional.txt", longChapter(1) + "\n\n" + longChapter(2), language = "en")
+        val vm = LayoutProbe("provisional", book).vm
+        vm.updateViewport(4_000, 12_000, 2f, 2f)
+        assertEquals(1, awaitReady(vm).totalPagesInUnit)
+
+        vm.updateViewport(720, 960, 2f, 2f)
+        vm.nextPage()
+
+        val ready = awaitReady(vm) { it.totalPagesInUnit > 1 }
+        assertEquals(0, ready.currentUnitIndex)
+    }
+
+    @Test
+    fun `page turns while another chapter loads do not skip a chapter`() = runTest(testDispatcher) {
+        val book = seedTxtBook(
+            "double_turn.txt",
+            listOf(1, 2, 3).joinToString("\n\n") { longChapter(it) },
+            language = "en"
+        )
+        val probe = LayoutProbe("double_turn", book)
+        val vm = probe.vm
+        vm.updateViewport(720, 960, 2f, 2f)
+        val first = awaitReady(vm)
+        vm.goToPageInUnit(first.totalPagesInUnit - 1)
+
+        probe.action = { nextPage() }
+        vm.nextPage()
+        awaitCondition { if (probe.action == null) Unit else null }
+        assertEquals(1, awaitReady(vm).currentUnitIndex)
+
+        vm.selectUnit(2)
+        awaitReady(vm) { it.currentUnitIndex == 2 }
+        probe.action = { previousPage() }
+        vm.previousPage()
+        awaitCondition { if (probe.action == null) Unit else null }
+        val back = awaitReady(vm)
+        assertEquals(1, back.currentUnitIndex)
+        assertEquals(back.totalPagesInUnit - 1, back.currentPageInUnit)
+    }
+
+    @Test
+    fun `screen size change while a chapter is laid out keeps the loaded chapter details`() = runTest(testDispatcher) {
+        val arabicBody = (1..30).joinToString("\n\n") { "الفقرة $it: القراءة المتأنية تحتاج إلى هوامش ثابتة ومواضع محفوظة بين الجلسات." }
+        val book = seedTxtBook("resize.txt", "الفصل 1: البداية\n\n$arabicBody\n\nالفصل 2: النهاية\n\n$arabicBody")
+        val probe = LayoutProbe("resize", book)
+        val vm = probe.vm
+        vm.updateViewport(1_080, 1_800, 2f, 2f)
+        probe.action = { updateViewport(720, 960, 2f, 2f) }
+
+        val first = awaitReady(vm)
+        assertEquals(null, probe.action)
+        assertTrue("Arabic book must turn pages right to left", first.isRtlContent && first.isRtlPageTurn)
+
+        vm.selectUnit(1)
+        awaitReady(vm) { it.currentUnitIndex == 1 }
+        probe.action = { updateViewport(700, 900, 2f, 2f) }
+        vm.previousPage()
+        awaitCondition { if (probe.action == null) Unit else null }
+        val back = awaitReady(vm)
+        assertEquals(0, back.currentUnitIndex)
+        assertEquals("previous must land on the last page", back.totalPagesInUnit - 1, back.currentPageInUnit)
+        assertTrue(back.totalPagesInUnit > 1)
+
+        vm.selectUnit(0)
+        assertEquals("pages must be counted for the new size", awaitReady(vm).totalPagesInUnit, back.totalPagesInUnit)
     }
 }

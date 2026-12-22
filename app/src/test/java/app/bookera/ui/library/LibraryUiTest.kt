@@ -4,13 +4,13 @@ import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.bookera.core.contracts.BookFormat
@@ -29,6 +29,14 @@ import app.bookera.data.scan.MetadataExtractionCoordinator
 import app.bookera.domain.model.ReadingStatus
 import app.bookera.domain.model.StorageAccessTier
 import app.bookera.domain.usecase.ObserveLibraryUseCase
+import app.bookera.testsupport.CloseAppDataRule
+import app.bookera.testsupport.ComposeUiDispatcherRule
+import app.bookera.testsupport.InMemoryPreferencesDataStore
+import app.bookera.testsupport.TestRuleOrder
+import app.bookera.testsupport.awaitOffMainThread
+import app.bookera.testsupport.clearAndAwait
+import app.bookera.testsupport.idleMainLooper
+import app.bookera.testsupport.ownedBy
 import app.bookera.testsupport.textLayoutResult
 import app.bookera.ui.theme.BookEraTheme
 import app.bookera.ui.theme.ClassicTealWarmPaperTokens
@@ -36,10 +44,8 @@ import app.bookera.ui.theme.SlateDarkTokens
 import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -47,6 +53,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -57,6 +64,23 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [36])
 class LibraryUiTest {
 
+    @get:Rule(order = TestRuleOrder.UI_DISPATCHER)
+    val uiDispatcherRule = ComposeUiDispatcherRule()
+
+    @get:Rule(order = TestRuleOrder.TEMP_FILES)
+    val tempFolder = TemporaryFolder()
+
+    @get:Rule(order = TestRuleOrder.CLOSE_APP_DATA)
+    val closeAppDataRule = CloseAppDataRule {
+        try {
+            viewModelStore.clearAndAwait(::idleMainLooper)
+            awaitOffMainThread("Library scan") { scanCoordinator.awaitBackgroundWork() }
+            awaitRoomIdle(::idleMainLooper)
+        } finally {
+            database.close()
+        }
+    }
+
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -66,9 +90,9 @@ class LibraryUiTest {
     private lateinit var annotationRepository: AnnotationRepository
     private lateinit var settingsRepository: SettingsRepository
     private lateinit var viewModel: LibraryViewModel
-    private lateinit var dataStoreDir: File
+    private lateinit var scanCoordinator: LibraryScanCoordinator
+    private val viewModelStore = ViewModelStore()
     private val testDispatcher = UnconfinedTestDispatcher()
-    private val bgScope = TestScope(testDispatcher)
 
     @Before
     fun setUp() {
@@ -83,12 +107,7 @@ class LibraryUiTest {
             watchedFolderDao = database.watchedFolderDao()
         )
         annotationRepository = AnnotationRepository(database.annotationDao())
-        dataStoreDir = File(context.cacheDir, "test_prefs_${System.nanoTime()}").apply { mkdirs() }
-        val dataStore = PreferenceDataStoreFactory.create(
-            scope = bgScope,
-            produceFile = { File(dataStoreDir, "settings.preferences_pb") }
-        )
-        settingsRepository = SettingsRepository(dataStore)
+        settingsRepository = SettingsRepository(InMemoryPreferencesDataStore())
         val registry: EngineRegistry = DefaultEngineRegistry(emptyList())
         val logger = RingBufferLogger(50)
         val coverCache = CoverCacheManager(context)
@@ -99,7 +118,7 @@ class LibraryUiTest {
             coverCacheManager = coverCache,
             logger = logger
         )
-        val scanCoordinator = LibraryScanCoordinator(
+        scanCoordinator = LibraryScanCoordinator(
             appContext = context,
             bookDao = database.bookDao(),
             watchedFolderDao = database.watchedFolderDao(),
@@ -117,13 +136,7 @@ class LibraryUiTest {
             annotationRepository = annotationRepository,
             settingsRepository = settingsRepository,
             scanCoordinator = scanCoordinator
-        )
-    }
-
-    @After
-    fun tearDown() {
-        database.close()
-        dataStoreDir.deleteRecursively()
+        ).ownedBy(viewModelStore)
     }
 
     @Test
@@ -142,7 +155,7 @@ class LibraryUiTest {
     fun `library displays unavailable badge, duplicate chip, view toggle, and invokes open callback`() = runTest {
         settingsRepository.setStorageAccessTier(StorageAccessTier.ALL_FILES)
 
-        val dupFile = File(dataStoreDir, "dup.epub").apply { writeText("hello") }
+        val dupFile = File(tempFolder.root, "dup.epub").apply { writeText("hello") }
         val b1Id = database.bookDao().insert(
             BookEntity(
                 uri = dupFile.toURI().toString(),
@@ -208,7 +221,7 @@ class LibraryUiTest {
 
     @Test
     fun `trash hides book from library without deleting underlying file and restores cleanly`() = runTest {
-        val realFile = File(dataStoreDir, "real_book.txt").apply { writeText("keep me") }
+        val realFile = File(tempFolder.root, "real_book.txt").apply { writeText("keep me") }
         val bookId = database.bookDao().insert(
             BookEntity(
                 uri = realFile.toURI().toString(),
@@ -274,10 +287,11 @@ class LibraryUiTest {
         LibrarySection.entries.forEach { section ->
             viewModel.selectSection(section)
             val tag = "section_empty_state_${section.name.lowercase()}"
+            // Right after a switch the previous list can still show for a moment, already under the new
+            // section, before its own books load. So wait until the message can be scrolled to and seen.
             composeRule.waitUntil(timeoutMillis = 5_000) {
-                composeRule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+                runCatching { composeRule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed() }.isSuccess
             }
-            composeRule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
         }
     }
 

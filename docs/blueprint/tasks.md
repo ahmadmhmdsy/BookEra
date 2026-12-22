@@ -1,16 +1,26 @@
 # Tasks — BookEra
 
-Status as of 2026-12-21: AI Studio phase finished; local phase started with T21. T12, T26, T25, T15, T10, T11, T27, T21, T28, T29, T30 and T31 are done or awaiting evidence: the user accepted T11's missing-voice simulation, T27's 360dp screenshots (no issues) and skipping T15's optional PDF content-URI check on 2026-12-21; T28 makes the reader error card's "Back to library" button return to the library root; T29 fixes the T28 follow-up (a corrupt EPUB opened through a non-persistable content URI now shows the error card, and transient external opens stack over an open reader) with auto checks passing; T30 fixes T10's pre-submit "No matches found" and adds the optional "Match typed tashkeel" search mode with auto checks passing; T31 adds the Phase 1 Voices & engines directory (current engine, local/Arabic voices, network flags, system settings and voice-data launchers, and user-tapped third-party links) with auto checks passing; T29, T30 and T31 await device/human checks while the user's emulator is in use. T22a (split ReaderViewModel) is next when the user gives the go-ahead. Still open for user decision: T25 placeholder wording, voice Phase 2 / in-app voice packs (gated to v1.1), the installed-engine picker probe, and the listening test.
+Status as of 2026-12-22: the release plan (`docs/plans/2026-12-22-release-plan.md`) is approved; **T32 is next**. Its R1–R3, R5 and R6 are T32–T34, T35 and T36; R4 is the pending device checks of T29–T31.
+
+Status as of 2026-12-21: AI Studio phase finished; local phase started with T21. T12, T26, T25, T15, T10, T11, T27, T21, T28, T29, T30 and T31 are done or awaiting evidence: the user accepted T11's missing-voice simulation, T27's 360dp screenshots (no issues) and skipping T15's optional PDF content-URI check on 2026-12-21; T28 makes the reader error card's "Back to library" button return to the library root; T29 fixes the T28 follow-up (a corrupt EPUB opened through a non-persistable content URI now shows the error card, and transient external opens stack over an open reader) with auto checks passing; T30 fixes T10's pre-submit "No matches found" and adds the optional "Match typed tashkeel" search mode with auto checks passing; T31 adds the Phase 1 Voices & engines directory (current engine, local/Arabic voices, network flags, system settings and voice-data launchers, and user-tapped third-party links) with auto checks passing; T29, T30 and T31 await device/human checks while the user's emulator is in use. Still open for user decision: T25 placeholder wording, voice Phase 2 / in-app voice packs (gated to v1.1), the installed-engine picker probe, and the listening test.
 
 ## Milestones
 
 | Milestone | Tasks (in order) | Meaning |
 |---|---|---|
 | v0 (AI Studio) | T00–T12 | Built in AI Studio; T10–T12 wait for device checks in T21b |
-| **v1.0** | T12 → T21a → T26 → T25 → T15 → T11 → T21b → T27 → T28 → T29 → T30 → T31 → T22a → T22b → T13 → T14 → T17 → T23 → T24 → T20 | First public APK: PDF + EPUB done properly, background read-aloud, release-ready |
-| v1.1+ | T16, T18, T19, voice Phase 2 (voice packs / in-app downloads, D1 amendment), in-app update check, then sync / kashida / other stores | Multi-window, OpenReadEra formats, CBR, update check, gated voice packs |
+| **v1.0** (done part) | T12 → T21a → T26 → T25 → T15 → T11 → T21b → T27 → T28 | Finished |
+| v0.5 (internal) | T32 → T33 → T34 → T29–T31 device checks → T35 | Trustworthy base |
+| v0.6 (internal) | T22a → T22b | Code split |
+| v0.7 (internal) | T13a → T13b → T13c | Real PDF |
+| v0.8 (internal) | T14a → T14b | Full EPUB |
+| v0.9 (internal) | T17 | Background read-aloud |
+| v1.0-rc (internal) | T23b → T23c → T23d → T20a → T20b → T24 | Release quality, then the user's phone |
+| **v1.0** | T20c | First public APK, on GitHub |
+| v1.0.x | T36 | Fixes and F-Droid |
+| v1.1+ | T16, T18, T19, voice Phase 2 (voice packs / in-app downloads, D1 amendment), in-app update check (reconsider first), then sync / kashida / other stores | Multi-window, OpenReadEra formats, CBR, update check, gated voice packs |
 
-Decision due before T14: EPUB approach (keep own parser + Readium for complex books, or Readium for all). Format: android-app-blueprint `references/task-format.md`.
+EPUB approach decided 2026-12-22: own reader + Readium for complex and fixed-layout books. Tasks inside internal versions keep `milestone: v1.0`. Format: android-app-blueprint `references/task-format.md`.
 T00–T12 come from the AI Studio plan; T13–T20 are the local (dsh) tasks.
 
 ## T00 — Skeleton, contracts, i18n, theme
@@ -459,7 +469,7 @@ Split `ReaderScreen.kt`, `ReflowCanvasViewer.kt` and `ReaderAnnotationComponents
 ## T13 — PDF reader (PdfiumAndroid)
 - status: todo
 - milestone: v1.0
-- depends: T06, T10, T22a, T22b, T27
+- depends: T06, T10, T22a, T22b, T27, T35
 - fit: ai-studio=spike (prebuilt native AAR, probe A); dsh=yes
 - size: L
 - split: T13a render + zoom + thumbnails; T13b text selection + highlights + search; T13c crop + two-page split
@@ -477,6 +487,7 @@ Full PDF reading through DocumentEngine with PdfiumAndroid (io.legere:pdfiumandr
 - Text selection from character boxes; highlights stored as Locator.page + normalized rectangles (0..1) in the annotation; search with result rectangles.
 - Margin crop (auto-detect + manual sliders) saved per book; two-page split for scanned spreads.
 - Keep at most 3 rendered pages in memory; close PdfDocument on exit.
+- Check extracted text order on real Arabic PDFs; handle password-protected and very tall pages.
 
 ### Acceptance
 - [auto] `gradlew assembleDebug` succeeds; PDF engine unit tests pass (Locator round-trip)
@@ -487,24 +498,24 @@ Full PDF reading through DocumentEngine with PdfiumAndroid (io.legere:pdfiumandr
 ## T14 — EPUB reader (Readium)
 - status: todo
 - milestone: v1.0
-- depends: T06, T10
+- depends: T06, T10, T22a, T22b
 - fit: ai-studio=spike (View/Fragment library, probe B); dsh=yes
 - size: L
-- split: T14a navigator + RTL + progress; T14b decorations (highlights) + search; T14c FB2/DOCX → XHTML export (optional)
+- split: T14a navigator + RTL + progress; T14b decorations (highlights) + search
 - loop-safe: no
 - done-in:
 
 ### Goal
 EPUB 2/3 reflowable and fixed layout through the Readium Kotlin toolkit behind DocumentEngine.
 
-### Current state (from AI Studio) and decision needed first
-EPUB already opens through BookEra's own parser (`EpubXhtmlParser` → BookModel → ReflowPaginator). It handles simple books but not tables, complex CSS, SVG or fixed layout. `ReadiumEpubDebugScreen.kt` proved Readium 3.4.0 builds. Ask the user before starting: (a) keep own parser + Readium only for complex/fixed-layout books, or (b) Readium for all EPUB.
+### Current state (from AI Studio) and decision
+EPUB already opens through BookEra's own parser (`EpubXhtmlParser` → BookModel → ReflowPaginator). It handles simple books but not tables, complex CSS, SVG or fixed layout. `ReadiumEpubDebugScreen.kt` proved Readium 3.4.0 builds. Decided 2026-12-22: keep the own parser and use Readium only for complex and fixed-layout books.
 
 ### Requirements
+- First define and test the rule that sends a book to Readium. A book with saved positions or highlights never switches reader unless they carry over.
 - EpubNavigatorFragment hosted in Compose; reader settings (font, size, theme modes) mapped to Readium preferences; imported fonts via @font-face.
 - RTL page progression for Arabic books; Locator conversion both ways (Readium locator ↔ BookEra Locator with text context).
 - Highlights via the Decoration API; search.
-- Optional: export BookDocument (FB2/DOCX) to XHTML so they can use the same renderer.
 
 ### Acceptance
 - [device] sample.epub opens; TOC navigation works; reopening restores the page
@@ -622,7 +633,8 @@ Comic archives in RAR format open like CBZ.
 ## T20 — Release
 - status: todo
 - milestone: v1.0
-- depends: all
+- depends: T20a and T20b on T23; T20c on T24
+- split: T20a shrinking, signing setup, permissions; T20b benchmark, 16 KB, upgrade test, store texts; T20c publish on GitHub
 - fit: ai-studio=no (signing, benchmarks); dsh=yes
 - size: M
 - loop-safe: no
@@ -632,16 +644,17 @@ Comic archives in RAR format open like CBZ.
 A signed, shrunk, benchmarked APK published on GitHub Releases.
 
 ### Requirements
-- R8 shrinking with keep rules for native libraries; per-ABI APK splits; release signing with an offline-backed-up key (the user creates and stores it, never the agent).
-- GitHub Releases; v1 releases are downloaded manually. In-app "Check for updates" moved to v1.1 (2026-12-20 decision: v1 makes no network calls).
-- Macrobenchmark with a 10,000-book library on a mid-range device.
-- Note: run the unit suite on Linux before release. `SettingsRepositoryTest` is skipped on Windows
-  (listed in `scripts/known-skips.txt`; DataStore 1.1.7 cannot rename over an existing file there).
+- T20a: R8 shrinking with keep rules for native libraries; release signing with a key the user creates, stores and backs up twice (never the agent); remove unused permissions. The build stays reproducible.
+- T20b: macrobenchmark with a 10,000-book library (emulator numbers are for comparison only); run on a 16 KB emulator image if the user provides one; install over the previous build and keep progress, highlights and settings; fastlane texts and screenshots in English and Arabic.
+- T20c: tag, one signed universal APK, SHA-256 checksum, changelog in both languages, known limits, install steps for unregistered apps if the user has not verified. Per-ABI APKs only if size becomes a problem.
+- The user decides on Android developer verification before T20c.
 
 ### Acceptance
 - [auto] `gradlew assembleRelease` succeeds (signing config provided by the user)
-- [device] Release APK installs and opens a book
-- [human] Benchmark numbers recorded in docs/evidence
+- [device] The shrunk release APK installs and opens every supported format; an upgrade install keeps user data
+- [human] Benchmark numbers recorded in docs/evidence/T20
+- [human] Every item of the release gate in `docs/plans/2026-12-22-release-plan.md` is checked
+- [human] The user approves publishing
 
 ## T23 — Release readiness (polish and safety)
 - status: todo
@@ -649,23 +662,24 @@ A signed, shrunk, benchmarked APK published on GitHub Releases.
 - depends: T13, T14, T17
 - fit: ai-studio=no (local); dsh=yes
 - size: M
-- split: T23a offline crash report; T23b accessibility; T23c Arabic QA fixes; T23d privacy statement + icon
+- split: T23b accessibility; T23c Arabic QA fixes; T23d privacy statement + icon
 - loop-safe: no
 - done-in:
+
+T23a (offline crash report) moved to T34 on 2026-12-22.
 
 ### Goal
 Everything a public v1 needs besides features.
 
 ### Requirements
-- Offline crash report: an uncaught-exception handler saves the last crash (stack trace, app version, device, Android version; no file names or book text) to app storage; the error screen and Settings → About show "Copy crash report". No network.
 - Accessibility: content descriptions on all icon buttons, TalkBack order on library and reader chrome, 200% font scale without clipping, WCAG AA contrast for text in all 5 reader modes and both shell themes.
 - Arabic QA: fix the issues found in a reading session with 2–3 real Arabic books (RTL paging, tashkeel clipping, justification, search, TTS language switching); list them in docs/evidence/T23/arabic-qa.md first.
 - Privacy statement in About (both languages): no data collected, no network access, files never copied, and read-aloud uses only on-device voices; the same text in README.
 - Final launcher icon (adaptive, monochrome for themed icons) replacing the AI Studio-generated image; app name "BookEra" / "بوك إيرا" (confirm Arabic name with the user).
+- Complete the list of library and font licences in About.
 
 ### Acceptance
-- [auto] `.\scripts\verify.ps1` exits 0 (+ unit test for crash-report redaction)
-- [device] Force a test crash in a debug build → relaunch → "Copy crash report" puts the report on the clipboard
+- [auto] `.\scripts\verify.ps1` exits 0
 - [device] UI dump of library and reader: every clickable icon has a content description
 - [human] TalkBack walk-through of open book → turn page → highlight works
 - [human] Arabic QA list resolved or deferred with reasons
@@ -674,7 +688,7 @@ Everything a public v1 needs besides features.
 ## T24 — Real-phone round
 - status: todo
 - milestone: v1.0
-- depends: T23
+- depends: T23, T20a, T20b
 - fit: ai-studio=no (hardware); dsh=yes (agent drives adb, user handles the phone)
 - size: S
 - loop-safe: no
@@ -684,12 +698,13 @@ Everything a public v1 needs besides features.
 Confirm on a real phone what the emulator can't show.
 
 ### Requirements
-- Install the release-candidate debug build on at least one mid-range phone (Android 10+; ideally one Android 8–9 device for minSdk 26).
+- Install the signed, shrunk release-candidate APK (not a debug build) on at least one mid-range phone (Android 10+; ideally one Android 8–9 device for minSdk 26).
 - Scan a real library (several hundred files incl. Telegram/WhatsApp downloads); time the first scan and a rescan.
 - "Open with BookEra" from Telegram, WhatsApp, Files and a browser download.
 - Read-aloud with the screen off for 15 min (after T17), Arabic and English voices.
 - Battery and heat during 30 min of reading; memory while flipping a 500-page PDF and a large CBZ.
 - Rotation, split-screen, dark mode, Arabic system language.
+- Fix and retest every blocker before T20c.
 
 ### Acceptance
 - [device] `device.ps1 -Logcat` after each scenario: no FATAL/ANR
@@ -898,3 +913,118 @@ A reader can see which TTS engine and voices their device has, reach system sett
 - `DiagnosticsViewModel` now uses the shared `TtsCatalogInspector`; its TTS log strings and order are unchanged and its tests pass.
 - The emulator was no longer running when the 2026-12-22 session resumed; it was not started or stopped (AGENTS.md). Remaining T31 device checks and the T29/T30 device checks need the user's emulator running again.
 - Voice Phase 2 (voice packs, in-app downloads and the D1 amendment) needs the user's listening test and explicit approval before implementation.
+
+## T32 — Tests that can be trusted
+- status: done
+- milestone: v1.0
+- depends: T26
+- fit: ai-studio=no (local); dsh=yes
+- size: M
+- loop-safe: no
+- done-in: claude-code
+
+### Goal
+The same code gives the same test result every time, on Windows and on Linux.
+
+### Requirements
+- Find the cause of the two intermittent failures in `ReaderErrorHandlingTest` (licence dialog, 30 s wait; transient content URI, 5 s wait) and fix it; raising the timeout alone is not a fix.
+- `verify.ps1` gets a switch that forces tests to run instead of using cached results.
+- GitHub Actions on Linux: debug build, unit tests, lint. Ask the user before adding the workflow.
+- `SettingsRepositoryTest` runs and passes on Linux; its Windows skip stays allowlisted.
+- Set `versionName` to 0.5.0; `versionCode` always increases.
+
+### Acceptance
+- [auto] 10 forced full test runs in a row pass on Windows (evidence in docs/evidence/T32)
+- [auto] The Linux workflow passes
+- [auto] `.\scripts\verify.ps1` exits 0
+
+## T33 — Bounded memory in long reading sessions
+- status: todo
+- milestone: v1.0
+- depends: T25, T32
+- fit: ai-studio=no (local); dsh=yes
+- size: M
+- loop-safe: no
+- done-in:
+
+### Goal
+Long comics and image-heavy EPUBs can be read for hours without an error or running out of memory.
+
+### Requirements
+- Comics from content URIs: repeated reads of a page (paging back, bounds, thumbnails) do not use up the 512 MB per-open budget.
+- EPUB: opened chapters and their image bytes are evicted from `cachedUnits`; search does not keep every chapter in memory.
+- Both problems were found by reading the code: reproduce each with a failing test first. If one can't be reproduced, report that instead of changing code.
+- Keep the 64 MB per-entry limit and the protection against malicious archives.
+
+### Acceptance
+- [auto] The new regression tests fail before the fix and pass after it; verify exits 0
+- [device] Paging back and forth through a large comic opened from a content URI shows no "File too large to open"
+- [device] An image-heavy EPUB can be read and searched to the end without a crash
+
+## T34 — Crash report, links and voice engines
+- status: todo
+- milestone: v1.0
+- depends: T31, T32
+- fit: ai-studio=no (local); dsh=yes
+- size: M
+- loop-safe: no
+- done-in:
+
+### Goal
+Problems can be reported offline, links in books work, and installed voice engines are visible.
+
+### Requirements
+- Offline crash report (was T23a): an uncaught-exception handler saves the last crash (stack trace, app version, device, Android version; no file names or book text) to app storage; the error screen and Settings → About show "Copy crash report". No network.
+- http, https, mailto and tel links in books open in another app after the user taps and confirms; show a message when no app can open them. BookEra itself makes no network call.
+- Check whether text-to-speech engines other than Google's are hidden on Android 11+; if so, add the `TTS_SERVICE` query to the manifest.
+- All text in English and Arabic.
+
+### Acceptance
+- [auto] Tests for crash-report redaction and external links pass; verify exits 0
+- [device] Force a test crash in a debug build → relaunch → "Copy crash report" puts the report on the clipboard
+- [device] A web link in a book opens the browser after confirmation
+- [human] A second installed voice engine appears in Voices & engines
+
+## T35 — F-Droid feasibility check
+- status: todo
+- milestone: v1.0
+- depends: T32
+- fit: ai-studio=no (local); dsh=yes
+- size: S
+- loop-safe: no
+- done-in:
+
+### Goal
+Know before T13 whether F-Droid can accept the PDF library, and what the build needs.
+
+### Requirements
+- Draft a question to F-Droid about PdfiumAndroid 2.0.3, whose `libpdfium.so` comes prebuilt from bblanchon/pdfium-binaries. The user reviews and posts it.
+- List every runtime dependency and bundled font with its licence and check GPLv3 compatibility.
+- Build the unsigned release APK twice on Linux and compare; list the differences.
+- If the library is refused, compare building PDFium from source, MuPDF (licence check first) and a later F-Droid release; the user chooses.
+- If there is no answer by the end of T22b, T13 goes ahead behind `DocumentEngine` and F-Droid stays at risk.
+
+### Acceptance
+- [auto] Licence list and build comparison saved in docs/evidence/T35
+- [human] The question is posted, and the answer or the chosen fallback is recorded in decisions.md
+
+## T36 — Publish on F-Droid
+- status: todo
+- milestone: v1.0.x
+- depends: T20c, T35
+- fit: ai-studio=no (local); dsh=yes
+- size: M
+- loop-safe: no
+- done-in:
+
+### Goal
+People can install and update BookEra from F-Droid.
+
+### Requirements
+- Submit when the app has proven users, or from about 2027-06-21 (6 months after the public repo was created).
+- Reproducible build with the developer's signature if possible; otherwise explain that switching channels needs a reinstall.
+- The agent prepares the metadata; the user submits the request.
+
+### Acceptance
+- [auto] `fdroid lint` and `fdroid build` succeed
+- [human] BookEra is listed on F-Droid and installs on a phone

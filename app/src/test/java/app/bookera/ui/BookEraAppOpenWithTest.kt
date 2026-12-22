@@ -8,7 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -21,6 +21,11 @@ import app.bookera.data.scan.FileHasher
 import app.bookera.di.AppContainer
 import app.bookera.domain.model.LibraryBook
 import app.bookera.domain.model.StorageAccessTier
+import app.bookera.testsupport.CloseAppDataRule
+import app.bookera.testsupport.ComposeUiDispatcherRule
+import app.bookera.testsupport.InMemoryPreferencesDataStore
+import app.bookera.testsupport.TestRuleOrder
+import app.bookera.testsupport.closeWhenIdle
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -28,7 +33,6 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -45,25 +49,28 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class BookEraAppOpenWithTest {
 
-    @get:Rule
+    @get:Rule(order = TestRuleOrder.UI_DISPATCHER)
+    val uiDispatcherRule = ComposeUiDispatcherRule()
+
+    @get:Rule(order = TestRuleOrder.TEMP_FILES)
     val tempFolder = TemporaryFolder()
+
+    @get:Rule(order = TestRuleOrder.CLOSE_APP_DATA)
+    val closeAppDataRule = CloseAppDataRule {
+        closeWhenIdle(viewModelStores, containers)
+    }
 
     @get:Rule
     val composeRule = createComposeRule()
 
     private lateinit var context: Context
+    private val settingsDataStore = InMemoryPreferencesDataStore()
     private val containers = mutableListOf<AppContainer>()
     private val viewModelStores = mutableListOf<ViewModelStore>()
 
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
-    }
-
-    @After
-    fun tearDown() {
-        viewModelStores.forEach { it.clear() }
-        containers.forEach { runCatching { it.database.close() } }
     }
 
     private fun newSessionOwner(): ViewModelStoreOwner {
@@ -99,7 +106,7 @@ class BookEraAppOpenWithTest {
         val alphaFile = File(dir, "Alpha Book.txt").apply { writeText(longBookText("Alpha"), Charsets.UTF_8) }
         val betaFile = File(dir, "Beta Book.txt").apply { writeText(longBookText("Beta"), Charsets.UTF_8) }
         val betaHash = runBlocking { FileHasher.computeHashFromFile(betaFile) }
-        val container = AppContainer(context).also { containers.add(it) }
+        val container = AppContainer(context, settingsDataStore).also { containers.add(it) }
         val owner = newSessionOwner()
 
         val alphaHash = "hash_alpha_open_with"
@@ -187,7 +194,7 @@ class BookEraAppOpenWithTest {
         val dir = tempFolder.newFolder("corrupt_stacked")
         val alphaFile = File(dir, "Alpha Book.txt").apply { writeText(longBookText("Alpha"), Charsets.UTF_8) }
         val badEpub = File(dir, "broken.epub").apply { writeBytes("NOT A VALID EPUB ARCHIVE".toByteArray()) }
-        val container = AppContainer(context).also { containers.add(it) }
+        val container = AppContainer(context, settingsDataStore).also { containers.add(it) }
         val owner = newSessionOwner()
         val alphaHash = "hash_alpha_error_stack"
 
@@ -260,7 +267,7 @@ class BookEraAppOpenWithTest {
     fun `truncated transient content URI shows the error card and keeps the previous reader beneath`() {
         val dir = tempFolder.newFolder("transient_corrupt")
         val alphaFile = File(dir, "Alpha Book.txt").apply { writeText(longBookText("Alpha"), Charsets.UTF_8) }
-        val container = AppContainer(context).also { containers.add(it) }
+        val container = AppContainer(context, settingsDataStore).also { containers.add(it) }
         val owner = newSessionOwner()
         val alphaHash = "hash_alpha_transient_corrupt"
         val alphaId = runBlocking {
@@ -359,7 +366,7 @@ class BookEraAppOpenWithTest {
         val invalidIntent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(Uri.fromFile(invalidFile), "application/octet-stream")
         }
-        val container = AppContainer(context).also { containers.add(it) }
+        val container = AppContainer(context, settingsDataStore).also { containers.add(it) }
         val owner = newSessionOwner()
         composeRule.setContent {
             CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
