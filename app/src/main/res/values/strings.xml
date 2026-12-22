@@ -350,6 +350,8 @@
     <string name="voices_engines_no_arabic_voices">No Arabic voices are reported by the current engine. Check system TTS settings or install voice data.</string>
     <string name="voices_engines_other_local_voices">Other local voices (%1$d)</string>
     <string name="voices_engines_other_network_voices">Other network-required voices (%1$d)</string>
+    <string name="voices_engines_show_voices">Show voices</string>
+    <string name="voices_engines_hide_voices">Hide voices</string>
     <string name="voices_engines_no_voices">This engine reports no voices. Check system TTS settings or install voice data.</string>
     <string name="voices_engines_badge_local">On device</string>
     <string name="voices_engines_badge_network">Needs network</string>

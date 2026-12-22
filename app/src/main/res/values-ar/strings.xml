@@ -354,6 +354,8 @@
     <string name="voices_engines_no_arabic_voices">لا يبلّغ المحرك الحالي عن أصوات عربية. راجع إعدادات تحويل النص إلى كلام في النظام أو ثبّت بيانات الصوت.</string>
     <string name="voices_engines_other_local_voices">أصوات محلية أخرى (%1$d)</string>
     <string name="voices_engines_other_network_voices">أصوات أخرى تحتاج إلى شبكة (%1$d)</string>
+    <string name="voices_engines_show_voices">عرض الأصوات</string>
+    <string name="voices_engines_hide_voices">إخفاء الأصوات</string>
     <string name="voices_engines_no_voices">لا يبلّغ هذا المحرك عن أي أصوات. راجع إعدادات تحويل النص إلى كلام في النظام أو ثبّت بيانات الصوت.</string>
     <string name="voices_engines_badge_local">على الجهاز</string>
     <string name="voices_engines_badge_network">يحتاج إلى شبكة</string>

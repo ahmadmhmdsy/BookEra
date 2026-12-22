@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +24,8 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -33,12 +36,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -518,25 +523,95 @@ private fun VoiceSection(state: TtsInspectionState) {
     }
 
     if (groups.otherLocalVoices.isNotEmpty()) {
-        DirectorySectionLabel(
-            text = stringResource(
+        CollapsibleVoiceGroup(
+            label = stringResource(
                 R.string.voices_engines_other_local_voices,
                 groups.otherLocalVoices.size
             ),
-            tag = "voices_engines_other_local_label"
+            labelTag = "voices_engines_other_local_label",
+            toggleTag = "voices_engines_other_local_toggle",
+            voices = groups.otherLocalVoices
         )
-        groups.otherLocalVoices.forEach { voice -> VoiceRow(voice) }
     }
 
     if (groups.otherNetworkVoices.isNotEmpty()) {
-        DirectorySectionLabel(
-            text = stringResource(
+        CollapsibleVoiceGroup(
+            label = stringResource(
                 R.string.voices_engines_other_network_voices,
                 groups.otherNetworkVoices.size
             ),
-            tag = "voices_engines_other_network_label"
+            labelTag = "voices_engines_other_network_label",
+            toggleTag = "voices_engines_other_network_toggle",
+            voices = groups.otherNetworkVoices
         )
-        groups.otherNetworkVoices.forEach { voice -> VoiceRow(voice) }
+    }
+}
+
+@Composable
+private fun CollapsibleVoiceGroup(
+    label: String,
+    labelTag: String,
+    toggleTag: String,
+    voices: List<TtsVoiceSummary>
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    VoiceGroupHeader(
+        label = label,
+        expanded = expanded,
+        onToggle = { expanded = !expanded },
+        labelTag = labelTag,
+        toggleTag = toggleTag
+    )
+    if (expanded) {
+        voices.forEach { voice -> VoiceRow(voice) }
+    }
+}
+
+@Composable
+private fun VoiceGroupHeader(
+    label: String,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    labelTag: String,
+    toggleTag: String
+) {
+    val tokens = LocalAppThemeTokens.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.titleSmall,
+            color = tokens.onSurface,
+            modifier = Modifier
+                .weight(1f)
+                .testTag(labelTag)
+        )
+        TextButton(
+            onClick = onToggle,
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .testTag(toggleTag)
+        ) {
+            Text(
+                text = stringResource(
+                    if (expanded) R.string.voices_engines_hide_voices
+                    else R.string.voices_engines_show_voices
+                ),
+                style = MaterialTheme.typography.labelLarge,
+                color = tokens.primary
+            )
+            Spacer(modifier = Modifier.width(2.dp))
+            Icon(
+                imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                contentDescription = null,
+                tint = tokens.primary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
     }
 }
 
