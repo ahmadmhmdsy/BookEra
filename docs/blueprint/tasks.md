@@ -986,13 +986,14 @@ Problems can be reported offline, links in books work, and installed voice engin
 - [human] A second installed voice engine appears in Voices & engines
 
 ## T35 — F-Droid feasibility check
-- status: todo
+- status: doing
 - milestone: v1.0
 - depends: T32
 - fit: ai-studio=no (local); dsh=yes
 - size: S
 - loop-safe: no
 - done-in:
+- progress: 2026-12-22 (claude-code): licence list and build comparison are saved in docs/evidence/T35; the two Linux release APKs are identical. Open: the user posts the F-Droid question and chooses what to do with the OpenDyslexic font.
 
 ### Goal
 Know before T13 whether F-Droid can accept the PDF library, and what the build needs.
