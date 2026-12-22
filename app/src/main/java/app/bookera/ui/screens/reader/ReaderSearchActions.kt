@@ -1,0 +1,177 @@
+package app.bookera.ui.screens.reader
+
+import app.bookera.core.contracts.Locator
+import app.bookera.domain.reader.SearchOptionsAware
+import app.bookera.domain.reader.TextSearchOptions
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Search inside the open book and moving between its matches. */
+internal class ReaderSearchActions(
+    private val session: ReaderSession,
+    private val anchors: ReaderAnchors,
+    private val navigator: ReaderNavigator
+) {
+
+    private var searchRequestId = 0
+
+    fun toggleSearch(visible: Boolean) {
+        if (!visible) searchRequestId++
+        session.uiState.update {
+            if (!visible) {
+                it.copy(
+                    isSearchVisible = false,
+                    isSearching = false,
+                    searchQuery = "",
+                    searchResults = emptyList(),
+                    activeSearchResultIndex = -1,
+                    currentUnitSearchMatches = emptyList(),
+                    searchSubmittedQuery = null
+                )
+            } else {
+                it.copy(isSearchVisible = true)
+            }
+        }
+    }
+
+    fun updateSearchQuery(query: String) {
+        session.uiState.update { it.copy(searchQuery = query) }
+    }
+
+    fun setMatchTypedTashkeel(enabled: Boolean) {
+        val state = session.uiState.value
+        if (state.matchTypedTashkeel == enabled) return
+        session.uiState.update { it.copy(matchTypedTashkeel = enabled) }
+        // A submitted query should reflect the new mode immediately; an unsubmitted
+        // query waits for the user to press Search.
+        val submittedQuery = state.searchSubmittedQuery
+        if (submittedQuery != null && submittedQuery == state.searchQuery.trim()) {
+            executeSearch()
+        }
+    }
+
+    fun executeSearch() {
+        val doc = session.openedDocument ?: return
+        val state = session.uiState.value
+        val query = state.searchQuery.trim()
+        val requestId = ++searchRequestId
+        if (query.isEmpty()) {
+            session.uiState.update {
+                it.copy(
+                    searchResults = emptyList(),
+                    isSearching = false,
+                    activeSearchResultIndex = -1,
+                    currentUnitSearchMatches = emptyList(),
+                    searchSubmittedQuery = null
+                )
+            }
+            return
+        }
+        val options = TextSearchOptions(matchTypedTashkeel = state.matchTypedTashkeel)
+        session.scope.launch {
+            // The search may have been closed or replaced before this coroutine started.
+            if (requestId != searchRequestId) return@launch
+            session.uiState.update { it.copy(isSearching = true) }
+            val matches = runCatching {
+                withContext(Dispatchers.Default) {
+                    val searchable = doc as? SearchOptionsAware
+                    if (searchable != null) {
+                        searchable.search(query, options)
+                    } else {
+                        doc.search(query)
+                    }
+                }
+            }.getOrDefault(emptyList())
+            if (requestId != searchRequestId) return@launch
+            val firstIdx = if (matches.isNotEmpty()) 0 else -1
+            session.uiState.update { state ->
+                val ready = state.contentState as? ReaderContentState.Ready
+                state.copy(
+                    isSearching = false,
+                    searchResults = matches,
+                    activeSearchResultIndex = firstIdx,
+                    searchSubmittedQuery = query,
+                    currentUnitSearchMatches = anchors.computeSearchMatchesForUnit(ready, matches, firstIdx)
+                )
+            }
+        }
+    }
+
+    fun jumpToSearchResult(locator: Locator) {
+        val idx = session.uiState.value.searchResults.indexOf(locator)
+        if (idx >= 0) {
+            jumpToSearchMatchAt(idx)
+        } else {
+            val doc = session.openedDocument ?: return
+            val unitIdx = session.resolveUnitIndex(doc, locator)
+            navigator.jumpToUnitAndOffset(
+                doc = doc,
+                unitIndex = unitIdx,
+                targetCharOffset = locator.charOffset ?: 0,
+                scheduleSave = true
+            )
+        }
+    }
+
+    fun jumpToSearchMatchAt(index: Int) {
+        val doc = session.openedDocument ?: return
+        val results = session.uiState.value.searchResults
+        if (results.isEmpty() || index !in results.indices) return
+        val locator = results[index]
+        val unitIdx = session.resolveUnitIndex(doc, locator)
+        val targetOffset = locator.charOffset ?: 0
+        session.uiState.update { state ->
+            val ready = state.contentState as? ReaderContentState.Ready
+            state.copy(
+                activeSearchResultIndex = index,
+                currentUnitSearchMatches = anchors.computeSearchMatchesForUnit(
+                    ready = ready,
+                    results = results,
+                    activeIndex = index
+                )
+            )
+        }
+        navigator.jumpToUnitAndOffset(
+            doc = doc,
+            unitIndex = unitIdx,
+            targetCharOffset = targetOffset,
+            scheduleSave = true
+        )
+    }
+
+    fun nextSearchMatch() {
+        val results = session.uiState.value.searchResults
+        if (results.isEmpty()) return
+        val nextIdx = if (session.uiState.value.activeSearchResultIndex < 0) {
+            0
+        } else {
+            (session.uiState.value.activeSearchResultIndex + 1) % results.size
+        }
+        jumpToSearchMatchAt(nextIdx)
+    }
+
+    fun previousSearchMatch() {
+        val results = session.uiState.value.searchResults
+        if (results.isEmpty()) return
+        val current = session.uiState.value.activeSearchResultIndex
+        val prevIdx = if (current <= 0) results.lastIndex else current - 1
+        jumpToSearchMatchAt(prevIdx)
+    }
+
+    fun searchSelectionInBook() {
+        val text = session.uiState.value.selectedText.trim()
+        if (text.isEmpty()) return
+        session.uiState.update {
+            it.copy(
+                activeSelection = null,
+                selectedText = "",
+                showNoteDialogForSelection = false,
+                isSearchVisible = true,
+                searchQuery = text
+            )
+        }
+        executeSearch()
+    }
+}

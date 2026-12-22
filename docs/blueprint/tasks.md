@@ -421,7 +421,7 @@ Turn the AI Studio export into a clean local project that builds with gradlew.ba
 - [human] Read-aloud on arabic.txt without an Arabic voice shows the install-voice sheet (PASS 2026-12-21: reproduced by disabling Google TTS on both AVDs; the user accepted the simulation — docs/evidence/T11/speech.txt)
 
 ## T22a — Split ReaderViewModel
-- status: todo
+- status: doing
 - milestone: v1.0
 - depends: T21
 - fit: ai-studio=yes; dsh=yes
@@ -429,6 +429,7 @@ Turn the AI Studio export into a clean local project that builds with gradlew.ba
 - loop-safe: no
 - done-in:
 - progress: 2026-12-20 (dsh): rescoped from T22. Baseline after T27: verify PASS (docs/evidence/T27/verify-20261220-155546.txt — 115 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings); line counts: ReaderViewModel.kt 2,706, ReaderScreen.kt 1,506, ReflowCanvasViewer.kt 922, ReaderAnnotationComponents.kt 905; ReaderSettingsSheet.kt is 826 and stays outside this split.
+- progress: 2026-12-22 (claude-code): split into 12 files, the largest 650 lines; verify PASS (docs/evidence/T22a/verify-20261222-151741.txt — 172 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 94 warnings). Open: the device check, done once together with T22b.
 
 ### Goal
 `ui/screens/reader/ReaderViewModel.kt` (2,706 lines) is too large; split its responsibilities so later tasks (PDF, EPUB, TTS service) touch small files.
