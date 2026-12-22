@@ -37,4 +37,4 @@ The chapter being read always stays in memory, so one chapter with very many ful
 
 ## Results
 - PASS: `verify.ps1 -Task T33 -ForceTests`, exit 0 (latest `docs/evidence/T33/verify-*.txt`).
-- WAITING: both [device] checks. The emulator was in use by another project on 2026-12-22. The task stays `doing` until they pass.
+- WAITING: both [device] checks. On 2026-12-22 a comic from a content URI was paged with about 256 swipes and no error or crash, but the emulator was overloaded and no pass reached the last page, so this does not count as a pass. The emulator then closed. The task stays `doing` until they pass.
