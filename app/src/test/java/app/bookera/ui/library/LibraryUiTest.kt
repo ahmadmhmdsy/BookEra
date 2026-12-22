@@ -451,10 +451,11 @@ class LibraryUiTest {
         // Clear BLUE filter and filter by HIGHLIGHT kind -> only Alpha Book highlight remains
         composeRule.onNodeWithTag("filter_color_blue").performScrollTo().performClick()
         composeRule.onNodeWithTag("filter_kind_highlight").performScrollTo().performClick()
+        // The two filter changes can arrive one after the other, with both cards shown in between.
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodes(hasTestTag("annotation_card_$a1Id")).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodes(hasTestTag("annotation_card_$a1Id")).fetchSemanticsNodes().isNotEmpty() &&
+                composeRule.onAllNodes(hasTestTag("annotation_card_$a2Id")).fetchSemanticsNodes().isEmpty()
         }
-        assertTrue(composeRule.onAllNodes(hasTestTag("annotation_card_$a2Id")).fetchSemanticsNodes().isEmpty())
 
         // Tapping the annotation opens the book at that locator
         composeRule.onNodeWithTag("annotation_card_$a1Id").performClick()

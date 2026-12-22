@@ -445,7 +445,7 @@ Turn the AI Studio export into a clean local project that builds with gradlew.ba
 - [device] Open a TXT, an FB2 and a CBZ; page, highlight, search, read aloud still work (covered once together with T22b)
 
 ## T22b — Split ReaderScreen and viewer components
-- status: todo
+- status: doing
 - milestone: v1.0
 - depends: T22a, T27
 - fit: ai-studio=yes; dsh=yes
@@ -453,6 +453,7 @@ Turn the AI Studio export into a clean local project that builds with gradlew.ba
 - loop-safe: no
 - done-in:
 - progress: 2026-12-20 (dsh): rescoped from T22 after T27; baseline after T27: verify PASS (docs/evidence/T27/verify-20261220-155546.txt — 115 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings); line counts: ReaderScreen.kt 1,506, ReflowCanvasViewer.kt 922, ReaderAnnotationComponents.kt 905.
+- progress: 2026-12-22 (claude-code): split into 10 files, the largest 709 lines; verify PASS (docs/evidence/T22b/verify-20261222-152556.txt — 172 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 94 warnings). Open: the device check, which also covers T22a.
 
 ### Goal
 Split `ReaderScreen.kt`, `ReflowCanvasViewer.kt` and `ReaderAnnotationComponents.kt` so the reader UI files stay near 800 lines and later tasks touch small files.
