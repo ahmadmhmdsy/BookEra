@@ -160,12 +160,16 @@ data class ReaderUiState(
     val editingAnnotation: BookAnnotation? = null,
     val isCurrentPositionBookmarked: Boolean = false,
     val activeFootnote: ActiveFootnote? = null,
+    /** A link that leaves the book, waiting for the reader to confirm it. */
+    val pendingExternalLink: String? = null,
     val canNavigateBackInHistory: Boolean = false,
     val isBackChipVisible: Boolean = false,
     val speechState: SpeechState = SpeechState(),
     val speechSessionState: SpeechSessionState = SpeechSessionState(),
     val spokenSentenceRange: TextRangeSelection? = null
 )
+
+private val EXTERNAL_LINK_PREFIXES = listOf("http://", "https://", "mailto:", "tel:")
 
 class ReaderViewModel(
     private val fileHash: String,
@@ -972,11 +976,13 @@ class ReaderViewModel(
     }
 
     fun onInteractiveSpanTap(target: BookSpanTarget) {
-        if (!target.footnoteRefId.isNullOrBlank()) {
+        val linkTarget = target.linkTarget?.trim()
+        // Books often put web citations in <sup>, which the parsers also mark as a footnote.
+        val isWebLink = linkTarget != null && isExternalLink(linkTarget)
+        if (!isWebLink && !target.footnoteRefId.isNullOrBlank()) {
             openFootnoteSheet(target.footnoteRefId)
             return
         }
-        val linkTarget = target.linkTarget?.trim()
         if (!linkTarget.isNullOrBlank()) {
             followLink(linkTarget)
         }
@@ -986,6 +992,10 @@ class ReaderViewModel(
         _uiState.update { it.copy(activeFootnote = null) }
     }
 
+    fun dismissExternalLink() {
+        _uiState.update { it.copy(pendingExternalLink = null) }
+    }
+
     fun goToFootnote() {
         val active = _uiState.value.activeFootnote ?: return
         val targetLocator = active.targetLocator ?: return
@@ -993,16 +1003,15 @@ class ReaderViewModel(
         navigateWithHistory(targetLocator)
     }
 
+    private fun isExternalLink(link: String): Boolean =
+        EXTERNAL_LINK_PREFIXES.any { link.startsWith(it, ignoreCase = true) }
+
     fun followLink(linkTarget: String) {
         val doc = openedDocument ?: return
         val trimmed = linkTarget.trim()
         if (trimmed.isEmpty()) return
-        val lower = trimmed.lowercase()
-        if (lower.startsWith("http://") ||
-            lower.startsWith("https://") ||
-            lower.startsWith("mailto:") ||
-            lower.startsWith("tel:")
-        ) {
+        if (isExternalLink(trimmed)) {
+            _uiState.update { it.copy(pendingExternalLink = trimmed) }
             return
         }
 

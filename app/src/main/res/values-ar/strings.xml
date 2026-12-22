@@ -506,4 +506,14 @@
     <string name="diagnostics_tts_voices_count">الأصوات (%1$d)</string>
     <string name="diagnostics_section_logs">سجل الأحداث (آخر %1$d سطراً)</string>
     <string name="diagnostics_none">لا يوجد</string>
+    <string name="crash_report_title">تقرير العطل</string>
+    <string name="crash_report_body">أُغلق BookEra بشكل غير متوقع. يحتوي التقرير على الخطأ وإصدار التطبيق وطراز الجهاز وإصدار Android. لا يحتوي على أسماء ملفات أو نصوص كتب، ويبقى على هذا الجهاز ما لم تشاركه.</string>
+    <string name="crash_report_none">لم يُسجَّل أي عطل.</string>
+    <string name="crash_report_copy">نسخ تقرير العطل</string>
+    <string name="crash_report_copied">تم نسخ تقرير العطل</string>
+    <string name="reader_external_link_title">فتح الرابط خارج BookEra؟</string>
+    <string name="reader_external_link_body">يُفتح هذا الرابط في تطبيق آخر:</string>
+    <string name="reader_external_link_open">فتح</string>
+    <string name="reader_external_link_cancel">إلغاء</string>
+    <string name="settings_about_sub">الإصدار وتقرير العطل والرخص</string>
 </resources>

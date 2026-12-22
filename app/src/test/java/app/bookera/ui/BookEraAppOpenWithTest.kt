@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -12,10 +13,13 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.core.app.ApplicationProvider
+import app.bookera.BookEraApplication
 import app.bookera.core.contracts.BookFormat
 import app.bookera.data.scan.FileHasher
 import app.bookera.di.AppContainer
@@ -44,6 +48,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -230,6 +235,8 @@ class BookEraAppOpenWithTest {
             }
         }
 
+        (context as BookEraApplication).crashReports.save(IllegalStateException())
+
         // Open Alpha, then stack the corrupt EPUB on top through an external VIEW intent.
         composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.waitForIdle()
@@ -246,6 +253,11 @@ class BookEraAppOpenWithTest {
         composeRule.waitUntil(timeoutMillis = 15_000) {
             composeRule.waitForIdle()
             composeRule.onAllNodes(hasTestTag("reader_error_card")).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.waitForIdle()
+            composeRule.onAllNodes(hasTestTag("copy_crash_report_button")).fetchSemanticsNodes().isNotEmpty()
         }
 
         // "Back to library" must go to the library root, not pop to Alpha's reader.
@@ -383,5 +395,35 @@ class BookEraAppOpenWithTest {
         }
         composeRule.onNodeWithText("Couldn't open this file").assertIsDisplayed()
         assertTrue(runBlocking { container.libraryRepository.observeAllBooks().first().isEmpty() })
+    }
+
+    @Test
+    fun `a crash caught by the app can be copied from Settings and About`() {
+        ShadowEnvironment.addExternalDir("storage")
+        val crash = Thread { throw IllegalStateException() }
+        val crashReports = (context as BookEraApplication).crashReports
+        assertNull(crashReports.read())
+        crash.start()
+        crash.join()
+        assertTrue(crashReports.read()!!.contains("java.lang.IllegalStateException"))
+        val container = AppContainer(context, settingsDataStore).also { containers.add(it) }
+        val owner = newSessionOwner()
+        composeRule.setContent {
+            CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                BookEraApp(appContainer = container)
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("drawer_item_settings").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodes(hasTestTag("settings_about_button")).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeRule.onNodeWithTag("settings_about_button").performScrollTo().performClick()
+
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodes(hasTestTag("copy_crash_report_button")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("copy_crash_report_button").performScrollTo().assertIsDisplayed()
     }
 }

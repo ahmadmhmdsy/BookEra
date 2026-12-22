@@ -389,6 +389,7 @@ class ReaderErrorHandlingTest {
     }
 
     @Test
+    @Config(sdk = [36], qualifiers = "w640dp-h320dp-land")
     fun `oversized book maps to TOO_LARGE and shows the too-large error card`() = runTest(testDispatcher) {
         val cbzFile = File(tempFolder.newFolder("too_large"), "too_large.cbz")
         ZipOutputStream(cbzFile.outputStream()).use { zip ->
@@ -428,7 +429,7 @@ class ReaderErrorHandlingTest {
 
         composeRule.setContent {
             BookEraTheme {
-                ReaderScreen(viewModel = vm, onNavigateBack = {})
+                ReaderScreen(viewModel = vm, onNavigateBack = {}, readCrashReport = { "the report" })
             }
         }
         composeRule.waitUntil(5_000L) {
@@ -436,6 +437,34 @@ class ReaderErrorHandlingTest {
         }
         composeRule.onNodeWithTag("reader_error_card").assertIsDisplayed()
         composeRule.onNodeWithText("File too large to open").assertIsDisplayed()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("copy_crash_report_button").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `AboutScreen copies the last crash report`() {
+        composeRule.setContent {
+            BookEraTheme { AboutScreen(onNavigateBack = {}, readCrashReport = { "the report" }) }
+        }
+        composeRule.waitUntil(5_000L) {
+            composeRule.onAllNodes(hasTestTag("copy_crash_report_button")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("copy_crash_report_button").performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+        assertEquals("the report", clipboard.primaryClip!!.getItemAt(0).text.toString())
+        composeRule.onNodeWithText("Crash report copied").assertIsDisplayed()
+    }
+
+    @Test
+    fun `AboutScreen has no copy button when nothing crashed`() {
+        composeRule.setContent {
+            BookEraTheme { AboutScreen(onNavigateBack = {}) }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("No crash has been recorded.").assertExists()
+        composeRule.onNodeWithTag("copy_crash_report_button").assertDoesNotExist()
     }
 
     @Test
@@ -447,7 +476,7 @@ class ReaderErrorHandlingTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("about_version_text").assertIsDisplayed()
-        composeRule.onNodeWithTag("about_gplv3_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("about_gplv3_card").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("about_libraries_card")
             .performScrollTo()
             .assertIsDisplayed()

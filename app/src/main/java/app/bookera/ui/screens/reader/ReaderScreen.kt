@@ -118,6 +118,14 @@ import app.bookera.domain.reader.ReaderTextUtils
 import app.bookera.ui.screens.speech.VoicesAndEnginesDialog
 import app.bookera.ui.theme.LocalAppThemeTokens
 import app.bookera.ui.theme.toTokens
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.text.style.TextDirection
+import app.bookera.data.speech.TtsSettingsLauncher
+import app.bookera.ui.components.CopyCrashReportButton
 import app.bookera.R
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -128,6 +136,7 @@ fun ReaderScreen(
     viewModel: ReaderViewModel,
     onNavigateBack: () -> Unit,
     onBackToLibrary: () -> Unit = onNavigateBack,
+    readCrashReport: suspend () -> String? = { null },
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalAppThemeTokens.current
@@ -149,6 +158,7 @@ fun ReaderScreen(
     val statusBarHeightPx = WindowInsets.statusBars.getTop(density)
     val copiedMessage = stringResource(R.string.selection_copied_message)
     val shareTitle = stringResource(R.string.selection_action_share)
+    val linkUnavailableMsg = stringResource(R.string.voices_engines_open_link_failed)
     val voiceInstallerUnavailableMsg = stringResource(R.string.tts_missing_voice_unavailable)
 
     ApplyReaderHardwareEffects(
@@ -294,6 +304,20 @@ fun ReaderScreen(
                 showSettingsSheet = false
                 showVoicesAndEngines = true
             }
+        )
+    }
+
+    val pendingExternalLink = uiState.pendingExternalLink
+    if (pendingExternalLink != null) {
+        ExternalLinkDialog(
+            link = pendingExternalLink,
+            onOpen = {
+                viewModel.dismissExternalLink()
+                if (!TtsSettingsLauncher.launchExternalLink(context, pendingExternalLink)) {
+                    coroutineScope.launch { snackbarHostState.showSnackbar(linkUnavailableMsg) }
+                }
+            },
+            onDismiss = viewModel::dismissExternalLink
         )
     }
 
@@ -455,6 +479,7 @@ fun ReaderScreen(
                         ReaderErrorCard(
                             kind = content.kind,
                             detail = content.message,
+                            readCrashReport = readCrashReport,
                             onRetry = viewModel::retryOpen,
                             onBackToLibrary = {
                                 viewModel.onPause()
@@ -1510,14 +1535,66 @@ private fun ComingSoonCard(format: BookFormat) {
     }
 }
 
+/** Shows invisible characters as codes: some of them reorder text and can disguise an address. */
+internal fun visibleLinkAddress(link: String): String =
+    Regex("[\\p{Cc}\\p{Cf}]").replace(link) { "\\u%04X".format(java.util.Locale.ROOT, it.value.codePointAt(0)) }
+
+@Composable
+private fun ExternalLinkDialog(
+    link: String,
+    onOpen: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.testTag("reader_external_link_dialog"),
+        title = { Text(stringResource(R.string.reader_external_link_title)) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 240.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(stringResource(R.string.reader_external_link_body))
+                Text(
+                    text = visibleLinkAddress(link),
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        textDirection = TextDirection.Ltr
+                    ),
+                    modifier = Modifier.testTag("reader_external_link_address")
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onOpen,
+                modifier = Modifier.testTag("reader_external_link_open")
+            ) {
+                Text(stringResource(R.string.reader_external_link_open))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("reader_external_link_cancel")
+            ) {
+                Text(stringResource(R.string.reader_external_link_cancel))
+            }
+        }
+    )
+}
+
 @Composable
 private fun ReaderErrorCard(
     kind: app.bookera.ui.screens.reader.ReaderErrorKind,
     detail: String?,
+    readCrashReport: suspend () -> String?,
     onRetry: () -> Unit,
     onBackToLibrary: () -> Unit
 ) {
     val tokens = LocalAppThemeTokens.current
+    val crashReport by produceState<String?>(null) { value = readCrashReport() }
     val titleRes = when (kind) {
         app.bookera.ui.screens.reader.ReaderErrorKind.FILE_DISAPPEARED ->
             R.string.reader_error_disappeared_title
@@ -1553,7 +1630,9 @@ private fun ReaderErrorCard(
             .testTag("reader_error_card")
     ) {
         Column(
-            modifier = Modifier.padding(24.dp),
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -1596,6 +1675,7 @@ private fun ReaderErrorCard(
                     Text(stringResource(R.string.reader_retry))
                 }
             }
+            crashReport?.let { CopyCrashReportButton(it) }
         }
     }
 }

@@ -1,6 +1,6 @@
 # Tasks — BookEra
 
-Status as of 2026-12-22: the release plan (`docs/plans/2026-12-22-release-plan.md`) is approved; T32 is done and **T33 is in progress**. Its R1–R3, R5 and R6 are T32–T34, T35 and T36; R4 is the pending device checks of T29–T31.
+Status as of 2026-12-22: the release plan (`docs/plans/2026-12-22-release-plan.md`) is approved; T32 is done, and the code for **T33** and **T34** is written; both wait for their device checks. Its R1–R3, R5 and R6 are T32–T34, T35 and T36; R4 is the pending device checks of T29–T31.
 
 Status as of 2026-12-21: AI Studio phase finished; local phase started with T21. T12, T26, T25, T15, T10, T11, T27, T21, T28, T29, T30 and T31 are done or awaiting evidence: the user accepted T11's missing-voice simulation, T27's 360dp screenshots (no issues) and skipping T15's optional PDF content-URI check on 2026-12-21; T28 makes the reader error card's "Back to library" button return to the library root; T29 fixes the T28 follow-up (a corrupt EPUB opened through a non-persistable content URI now shows the error card, and transient external opens stack over an open reader) with auto checks passing; T30 fixes T10's pre-submit "No matches found" and adds the optional "Match typed tashkeel" search mode with auto checks passing; T31 adds the Phase 1 Voices & engines directory (current engine, local/Arabic voices, network flags, system settings and voice-data launchers, and user-tapped third-party links) with auto checks passing; T29, T30 and T31 await device/human checks while the user's emulator is in use. Still open for user decision: T25 placeholder wording, voice Phase 2 / in-app voice packs (gated to v1.1), the installed-engine picker probe, and the listening test.
 
@@ -962,7 +962,7 @@ Long comics and image-heavy EPUBs can be read for hours without an error or runn
 - [device] An image-heavy EPUB can be read and searched to the end without a crash
 
 ## T34 — Crash report, links and voice engines
-- status: todo
+- status: doing
 - milestone: v1.0
 - depends: T31, T32
 - fit: ai-studio=no (local); dsh=yes

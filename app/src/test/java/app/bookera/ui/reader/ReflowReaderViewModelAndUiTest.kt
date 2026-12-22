@@ -1,6 +1,8 @@
 package app.bookera.ui.reader
 
+import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.graphics.Typeface
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -20,6 +22,7 @@ import app.bookera.data.repository.SettingsRepository
 import app.bookera.domain.model.LibraryBook
 import app.bookera.domain.model.PageTurnDirection
 import app.bookera.engines.text.TxtDocumentEngine
+import app.bookera.reader.reflow.BookSpanTarget
 import app.bookera.reader.reflow.ReflowPaginator
 import app.bookera.testsupport.CloseAppDataRule
 import app.bookera.testsupport.ComposeUiDispatcherRule
@@ -30,6 +33,7 @@ import app.bookera.testsupport.textLayoutResult
 import app.bookera.ui.screens.reader.ReaderContentState
 import app.bookera.ui.screens.reader.ReaderScreen
 import app.bookera.ui.screens.reader.ReaderViewModel
+import app.bookera.ui.screens.reader.visibleLinkAddress
 import app.bookera.ui.screens.reader.TapZone
 import app.bookera.ui.theme.BookEraTheme
 import java.io.File
@@ -44,6 +48,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -51,6 +56,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -683,5 +689,93 @@ class ReflowReaderViewModelAndUiTest {
 
         vm.selectUnit(0)
         assertEquals("pages must be counted for the new size", awaitReady(vm).totalPagesInUnit, back.totalPagesInUnit)
+    }
+
+    private suspend fun showLinkReader(key: String): ReaderViewModel {
+        val book = seedTxtBook("$key.txt", "A book with a link.")
+        val vm = createVm(key, book.fileHash, DefaultEngineRegistry(listOf(TxtDocumentEngine(context))))
+        vm.updateViewport(720, 960, 2f, 2f)
+        awaitReady(vm)
+        composeRule.setContent {
+            BookEraTheme { ReaderScreen(viewModel = vm, onNavigateBack = {}) }
+        }
+        composeRule.waitForIdle()
+        return vm
+    }
+
+    @Test
+    fun `a web link opens another app only after the reader confirms`() = runTest(testDispatcher) {
+        val application = shadowOf(context as Application)
+        val vm = showLinkReader("vm_link_confirm")
+        val link = "https://example.org/page?a=1"
+
+        vm.onInteractiveSpanTap(BookSpanTarget(linkTarget = link))
+        advanceUntilIdle()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_external_link_address").assertTextEquals(link)
+        assertNull(application.nextStartedActivity)
+
+        composeRule.onNodeWithTag("reader_external_link_cancel").performClick()
+        advanceUntilIdle()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_external_link_dialog").assertDoesNotExist()
+        assertNull(application.nextStartedActivity)
+
+        vm.onInteractiveSpanTap(BookSpanTarget(linkTarget = link))
+        advanceUntilIdle()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_external_link_open").performClick()
+        advanceUntilIdle()
+        composeRule.waitForIdle()
+        val started = application.nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, started.action)
+        assertEquals(link, started.dataString)
+        composeRule.onNodeWithTag("reader_external_link_dialog").assertDoesNotExist()
+    }
+
+    @Test
+    fun `web, mail and phone links ask first and other schemes are ignored`() = runTest(testDispatcher) {
+        val vm = showLinkReader("vm_link_schemes")
+        listOf("http://a.example", "HTTPS://a.example", "mailto:a@b.example", "tel:+123").forEach {
+            vm.onInteractiveSpanTap(BookSpanTarget(linkTarget = " $it "))
+            assertEquals(it, vm.uiState.value.pendingExternalLink)
+            vm.dismissExternalLink()
+        }
+        listOf("javascript:alert(1)", "file:///sdcard/a.txt", "intent://x#Intent;end", "missing.xhtml").forEach {
+            vm.onInteractiveSpanTap(BookSpanTarget(linkTarget = it))
+            assertNull(it, vm.uiState.value.pendingExternalLink)
+        }
+    }
+
+    @Test
+    fun `a web link marked as a footnote still asks to open`() = runTest(testDispatcher) {
+        val vm = showLinkReader("vm_link_sup")
+        val link = "https://example.org/x"
+
+        vm.onInteractiveSpanTap(BookSpanTarget(linkTarget = link, footnoteRefId = link))
+
+        assertEquals(link, vm.uiState.value.pendingExternalLink)
+        assertNull(vm.uiState.value.activeFootnote)
+    }
+
+    @Test
+    fun `the confirmation shows characters that could disguise an address`() {
+        assertEquals("https://a.example/\\u202Egpj", visibleLinkAddress("https://a.example/\u202Egpj"))
+        assertEquals("https://a.example/كتاب", visibleLinkAddress("https://a.example/كتاب"))
+    }
+
+    @Test
+    fun `a message appears when no app can open the link`() = runTest(testDispatcher) {
+        shadowOf(context as Application).checkActivities(true)
+        val vm = showLinkReader("vm_link_no_app")
+
+        vm.onInteractiveSpanTap(BookSpanTarget(linkTarget = "tel:+123"))
+        advanceUntilIdle()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_external_link_open").performClick()
+        advanceUntilIdle()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Couldn't open a browser or app for this link.").assertIsDisplayed()
     }
 }

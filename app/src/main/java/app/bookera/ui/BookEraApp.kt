@@ -119,6 +119,7 @@ import app.bookera.ui.screens.settings.SettingsViewModel
 import app.bookera.ui.screens.storage.AllFilesAccessScreen
 import app.bookera.ui.theme.BookEraTheme
 import app.bookera.ui.theme.LocalAppThemeTokens
+import app.bookera.BookEraApplication
 import app.bookera.BuildConfig
 import app.bookera.R
 import kotlinx.coroutines.CoroutineScope
@@ -719,6 +720,12 @@ private fun BookEraNavHost(
     onExitReader: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val application = LocalContext.current.applicationContext
+    val readCrashReport: suspend () -> String? = {
+        withContext(Dispatchers.IO) {
+            (application as? BookEraApplication)?.crashReports?.read()
+        }
+    }
     NavHost(
         navController = navController,
         startDestination = BookEraRoute.Library,
@@ -764,6 +771,9 @@ private fun BookEraNavHost(
                             launchSingleTop = true
                         }
                     }
+                },
+                onOpenAbout = {
+                    navController.navigate(BookEraRoute.About) { launchSingleTop = true }
                 }
             )
         }
@@ -780,7 +790,8 @@ private fun BookEraNavHost(
 
         composable<BookEraRoute.About> {
             AboutScreen(
-                onNavigateBack = { navController.navigateUp() }
+                onNavigateBack = { navController.navigateUp() },
+                readCrashReport = readCrashReport
             )
         }
 
@@ -826,6 +837,7 @@ private fun BookEraNavHost(
             ReaderScreen(
                 viewModel = readerViewModel,
                 onNavigateBack = onExitReader,
+                readCrashReport = readCrashReport,
                 onBackToLibrary = {
                     navController.navigate(BookEraRoute.Library) {
                         popUpTo(navController.graph.findStartDestination().id) {

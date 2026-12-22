@@ -502,4 +502,14 @@
     <string name="diagnostics_tts_voices_count">Voices (%1$d)</string>
     <string name="diagnostics_section_logs">Log Buffer (Last %1$d Lines)</string>
     <string name="diagnostics_none">None</string>
+    <string name="crash_report_title">Crash report</string>
+    <string name="crash_report_body">BookEra closed unexpectedly. The report has the error, app version, device model and Android version. It has no file names or book text, and it stays on this device unless you share it.</string>
+    <string name="crash_report_none">No crash has been recorded.</string>
+    <string name="crash_report_copy">Copy crash report</string>
+    <string name="crash_report_copied">Crash report copied</string>
+    <string name="reader_external_link_title">Open link outside BookEra?</string>
+    <string name="reader_external_link_body">This link opens in another app:</string>
+    <string name="reader_external_link_open">Open</string>
+    <string name="reader_external_link_cancel">Cancel</string>
+    <string name="settings_about_sub">Version, crash report and licenses</string>
 </resources>
