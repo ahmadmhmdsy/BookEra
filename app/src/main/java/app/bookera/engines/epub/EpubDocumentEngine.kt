@@ -19,27 +19,29 @@ import app.bookera.engines.common.BookReadBudget
 import app.bookera.engines.common.BookSourceOpener
 import app.bookera.engines.common.BookTooLargeException
 import app.bookera.engines.common.NaturalOrderComparator
+import app.bookera.engines.common.WeightedLruCache
 import app.bookera.engines.common.ZipSourceHelper
+import app.bookera.engines.model.BookBlock
 import app.bookera.engines.model.BookDocument
 import app.bookera.engines.model.BookUnit
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.net.URLDecoder
 import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 
 class EpubDocumentEngine(
-    private val appContext: Context
+    private val appContext: Context,
+    private val readBudgetFactory: () -> BookReadBudget = { BookReadBudget() }
 ) : DocumentEngine {
 
     override val formats: Set<BookFormat> = setOf(BookFormat.EPUB)
 
     override suspend fun readMetadata(source: BookSource): BookMetadata = withContext(Dispatchers.IO) {
-        val readBudget = BookReadBudget()
+        val readBudget = readBudgetFactory()
         val opfPath = resolveOpfPath(source, readBudget)
             ?: return@withContext emptyMetadata()
 
@@ -79,7 +81,7 @@ class EpubDocumentEngine(
         if (!ZipSourceHelper.isValidZipArchive(appContext, source)) {
             throw BookCorruptedException("EPUB archive is corrupted or unreadable: ${source.displayName}")
         }
-        val readBudget = BookReadBudget()
+        val readBudget = readBudgetFactory()
         val opfPath = resolveOpfPath(source, readBudget)
             ?: throw BookCorruptedException("Missing OPF package in EPUB: ${source.displayName}")
         val opfBytes = ZipSourceHelper.readEntryBytes(
@@ -638,8 +640,19 @@ class EpubDocumentEngine(
         private val readBudget: BookReadBudget = BookReadBudget()
     ) : OpenedDocument, ReflowableBookProvider, SearchOptionsAware {
 
-        private val cachedUnits = ConcurrentHashMap<Int, BookUnit>()
-        private val cachedTexts = ConcurrentHashMap<Int, String>()
+        /** Chapters near the reading position; image bytes make them heavy. */
+        private val cachedUnits = WeightedLruCache<Int, BookUnit>(
+            maxEntries = MAX_CACHED_UNITS,
+            maxWeight = MAX_CACHED_UNIT_BYTES,
+            weightOf = { unit -> imageBytes(unit.blocks) }
+        )
+
+        /** Chapter texts for search and [resolve]; the limit is above the text of ordinary books. */
+        private val cachedTexts = WeightedLruCache<Int, String>(
+            maxEntries = Int.MAX_VALUE,
+            maxWeight = MAX_CACHED_TEXT_CHARS,
+            weightOf = { text -> text.length.toLong() }
+        )
 
         override val layoutKind: LayoutKind = LayoutKind.REFLOWABLE
         override val units: Int = spineEntries.size
@@ -655,7 +668,7 @@ class EpubDocumentEngine(
             )
 
         fun preloadMetadataDocument() {
-            // Chapters are parsed on demand and cached cleanly in memory.
+            // Chapters are parsed on demand; only the recent ones stay in memory.
         }
 
         override suspend fun unitDocument(index: Int): BookUnit {
@@ -671,8 +684,11 @@ class EpubDocumentEngine(
         override suspend fun unitText(index: Int): String {
             if (index !in 0 until units) return ""
             cachedTexts[index]?.let { return it }
-            val unit = unitDocument(index)
-            return cachedTexts.getOrPut(index) { unit.toPlainText() }
+            return withContext(Dispatchers.IO) {
+                // The text does not depend on image bytes, so don't load them for it.
+                val unit = cachedUnits[index] ?: parseUnit(index, loadImages = false)
+                unit.toPlainText().also { cachedTexts[index] = it }
+            }
         }
 
         override suspend fun search(query: String): List<Locator> = search(query, TextSearchOptions())
@@ -689,14 +705,18 @@ class EpubDocumentEngine(
             )
         }
 
-        override fun resolve(locator: Locator): Locator =
-            ReaderTextUtils.resolveLocator(
+        /** Keeps [locator] as it is when its chapter's text is not in memory: there is nothing to check it against. */
+        override fun resolve(locator: Locator): Locator {
+            var textMissing = false
+            val resolved = ReaderTextUtils.resolveLocator(
                 locator = locator,
                 unitsCount = units,
                 layoutKind = layoutKind,
                 hrefToIndex = { href -> spineEntries.indexOf(href).takeIf { it >= 0 } },
-                unitTextProvider = { idx -> cachedTexts[idx].orEmpty() }
+                unitTextProvider = { idx -> cachedTexts[idx] ?: "".also { textMissing = true } }
             )
+            return if (textMissing) locator else resolved
+        }
 
         override fun close() {
             cachedUnits.clear()
@@ -704,12 +724,21 @@ class EpubDocumentEngine(
         }
 
         private fun parseUnitSync(index: Int): BookUnit {
+            val unit = parseUnit(index, loadImages = true)
+            cachedUnits[index] = unit
+            if (cachedTexts[index] == null) cachedTexts[index] = unit.toPlainText()
+            return unit
+        }
+
+        private fun parseUnit(index: Int, loadImages: Boolean): BookUnit {
             val entryName = spineEntries[index]
             val bytes = ZipSourceHelper.readEntryBytes(
                 appContext,
                 source,
                 entryName,
-                readBudget = readBudget
+                readBudget = readBudget,
+                // A spine can list one file many times; each listing is parsed, so each one counts.
+                countOnceFor = "chapter $index"
             )
             if (bytes == null) {
                 if (!BookSourceOpener.isSourceAccessible(appContext, source)) {
@@ -726,19 +755,30 @@ class EpubDocumentEngine(
                     language = language
                 )
             }
-            val unit = try {
+            // An image used many times in a chapter is held once: the read budget counts it once.
+            // Names that differ only in case can still give copies, so limit what a chapter holds too.
+            val images = HashMap<String, ByteArray?>()
+            val chapterBudget = BookReadBudget(readBudget.maxBytes)
+            return try {
                 EpubXhtmlParser.parseUnit(
                     bytes = bytes,
                     entryPath = entryName,
                     title = tocTitleFor(entryName),
                     defaultLanguage = language,
                     imageLoader = { resolvedZipPath ->
-                        ZipSourceHelper.readEntryBytes(
-                            appContext,
-                            source,
-                            resolvedZipPath,
-                            readBudget = readBudget
-                        )
+                        if (loadImages) {
+                            images.getOrPut(resolvedZipPath) {
+                                ZipSourceHelper.readEntryBytes(
+                                    appContext,
+                                    source,
+                                    resolvedZipPath,
+                                    readBudget = readBudget,
+                                    countOnceFor = "image"
+                                )?.also { chapterBudget.consume(it.size) }
+                            }
+                        } else {
+                            null
+                        }
                     }
                 )
             } catch (err: BookTooLargeException) {
@@ -746,12 +786,23 @@ class EpubDocumentEngine(
             } catch (err: Throwable) {
                 throw BookCorruptedException("Failed to parse EPUB chapter $entryName: ${err.message}", err)
             }
-            cachedUnits[index] = unit
-            cachedTexts.putIfAbsent(index, unit.toPlainText())
-            return unit
+        }
+
+        private fun imageBytes(blocks: List<BookBlock>): Long = blocks.sumOf { block ->
+            when (block) {
+                is BookBlock.Image -> block.bytes?.size?.toLong() ?: 0L
+                is BookBlock.Footnote -> imageBytes(block.blocks)
+                else -> 0L
+            }
         }
 
         private fun tocTitleFor(entryName: String): String? =
             toc.firstOrNull { it.locator.href == entryName }?.title
+    }
+
+    private companion object {
+        const val MAX_CACHED_UNITS = 4
+        const val MAX_CACHED_UNIT_BYTES = 32L * 1024L * 1024L
+        const val MAX_CACHED_TEXT_CHARS = 4L * 1024L * 1024L
     }
 }

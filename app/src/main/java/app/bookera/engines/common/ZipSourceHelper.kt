@@ -106,14 +106,23 @@ object ZipSourceHelper {
         }.getOrDefault(emptyList())
     }
 
+    /**
+     * [countOnceFor] names the page, chapter or image being read: reading the same entry for it again
+     * does not use up more of [readBudget]. The entry still counts for every other name.
+     */
     fun readEntryBytes(
         context: Context,
         source: BookSource,
         entryName: String,
         ignoreCaseFallback: Boolean = true,
-        readBudget: BookReadBudget? = null
+        readBudget: BookReadBudget? = null,
+        countOnceFor: String? = null
     ): ByteArray? {
         val normalizedTarget = normalizeZipPath(entryName)
+        fun InputStream.readEntry(actualName: String): ByteArray = readBoundedEntry(
+            budget = readBudget,
+            entryKey = countOnceFor?.let { "$it:${normalizeZipPath(actualName)}" }
+        )
         val localFile = BookSourceOpener.resolveLocalFile(source)
         if (localFile != null && localFile.isFile) {
             return try {
@@ -135,7 +144,7 @@ object ZipSourceHelper {
                     } else {
                         null
                     }
-                    matched?.let { zip.getInputStream(it).use { input -> input.readBoundedEntry(readBudget) } }
+                    matched?.let { zip.getInputStream(it).use { input -> input.readEntry(it.name) } }
                 }
             } catch (err: BookTooLargeException) {
                 throw err
@@ -154,12 +163,12 @@ object ZipSourceHelper {
                         if (!entry.isDirectory) {
                             val currentNorm = normalizeZipPath(entry.name)
                             if (currentNorm == normalizedTarget) {
-                                return@use zip.readBoundedEntry(readBudget)
+                                return@use zip.readEntry(entry.name)
                             } else if (ignoreCaseFallback &&
                                 caseInsensitiveBytes == null &&
                                 currentNorm.equals(normalizedTarget, ignoreCase = true)
                             ) {
-                                caseInsensitiveBytes = zip.readBoundedEntry(readBudget)
+                                caseInsensitiveBytes = zip.readEntry(entry.name)
                             }
                         }
                         zip.closeEntry()

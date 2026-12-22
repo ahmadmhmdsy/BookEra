@@ -390,7 +390,8 @@ class CbzDocumentEngine(
                 source = source,
                 entryName = entryName,
                 ignoreCaseFallback = false,
-                readBudget = readBudget
+                readBudget = readBudget,
+                countOnceFor = "page"
             ) ?: return null
             val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
@@ -445,7 +446,8 @@ class CbzDocumentEngine(
                 source = source,
                 entryName = entryName,
                 ignoreCaseFallback = false,
-                readBudget = readBudget
+                readBudget = readBudget,
+                countOnceFor = "page"
             ) ?: return null
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)

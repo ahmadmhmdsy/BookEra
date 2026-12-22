@@ -208,6 +208,45 @@ class ReflowPaginatorTest {
     }
 
     @Test
+    fun `laid out chapters with large pictures do not all stay in memory`() = runTest {
+        val paginator = ReflowPaginator()
+        val settings = sampleSettings()
+        val picture = pngBytes(1200, 1600)
+        val units = (1..12).map { idx ->
+            BookUnit(id = "picture_$idx", title = null, blocks = listOf(BookBlock.Image(bytes = picture, alt = "Picture $idx")))
+        }
+        units.forEach { paginator.paginate(it, settings) }
+
+        assertTrue("The newest chapter should be reused", paginator.isCached(units.last(), settings))
+        assertTrue("The chapter before it should be reused", paginator.isCached(units[10], settings))
+        assertTrue("Every picture was still held", paginator.cachedEntryCount() < units.size)
+        assertTrue("The oldest chapter should be dropped first", !paginator.isCached(units.first(), settings))
+    }
+
+    @Test
+    fun `a picture repeated in one chapter is decoded once`() = runTest {
+        val picture = pngBytes(300, 200)
+        val unit = BookUnit(id = "repeated", title = null, blocks = List(20) { BookBlock.Image(bytes = picture, alt = null) })
+
+        val bitmaps = ReflowPaginator().paginate(unit, sampleSettings()).pages
+            .flatMap { it.elements }
+            .filterIsInstance<PageElement.ImageElement>()
+            .map { it.bitmap }
+        assertEquals(20, bitmaps.size)
+        bitmaps.forEach { assertTrue("The picture was decoded again", it === bitmaps.first()) }
+    }
+
+    private fun pngBytes(width: Int, height: Int): ByteArray {
+        val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(Color.RED)
+        return java.io.ByteArrayOutputStream().use { out ->
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+            bitmap.recycle()
+            out.toByteArray()
+        }
+    }
+
+    @Test
     fun `hit tester detects tapped footnote reference and link targets on paginated page`() = runTest {
         val paginator = ReflowPaginator()
         val unit = BookUnit(

@@ -26,6 +26,7 @@ import androidx.core.content.res.ResourcesCompat
 import app.bookera.domain.model.ReaderAlignment
 import app.bookera.domain.model.ReaderFont
 import app.bookera.domain.model.ReaderFontWeight
+import app.bookera.engines.common.WeightedLruCache
 import app.bookera.engines.model.BlockAlignment
 import app.bookera.engines.model.BlockDirection
 import app.bookera.engines.model.BookBlock
@@ -34,6 +35,7 @@ import app.bookera.engines.model.BookUnit
 import app.bookera.engines.model.TextSpan
 import app.bookera.R
 import java.security.MessageDigest
+import java.util.IdentityHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -296,7 +298,8 @@ object ReaderFontResolver {
 }
 
 class ReflowPaginator(
-    maxCachedUnits: Int = 24
+    maxCachedUnits: Int = 24,
+    maxCachedBitmapBytes: Long = 64L * 1024L * 1024L
 ) {
     private data class CacheKey(
         val unitId: String,
@@ -304,25 +307,23 @@ class ReflowPaginator(
         val settingsHash: String
     )
 
-    private val cacheLock = Any()
-    private val pageCache = object : LinkedHashMap<CacheKey, PaginatedUnit>(maxCachedUnits, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<CacheKey, PaginatedUnit>?): Boolean {
-            return size > maxCachedUnits
-        }
-    }
+    /** Laid out chapters hold their decoded pictures, which weigh far more than the text. */
+    private val pageCache = WeightedLruCache<CacheKey, PaginatedUnit>(
+        maxEntries = maxCachedUnits,
+        maxWeight = maxCachedBitmapBytes,
+        weightOf = ::bitmapBytes
+    )
 
     fun clearCache() {
-        synchronized(cacheLock) {
-            pageCache.clear()
-        }
+        pageCache.clear()
     }
 
-    fun cachedEntryCount(): Int = synchronized(cacheLock) { pageCache.size }
+    fun cachedEntryCount(): Int = pageCache.size
 
     fun isCached(unit: BookUnit, settings: ReflowSettings): Boolean {
         val text = unit.toPlainText()
         val key = CacheKey(unit.id, text.length, settings.settingsHash())
-        return synchronized(cacheLock) { pageCache.containsKey(key) }
+        return key in pageCache
     }
 
     fun toSpanned(unit: BookUnit, settings: ReflowSettings): SpannedString {
@@ -348,9 +349,7 @@ class ReflowPaginator(
         val settingsHash = settings.settingsHash()
         val cacheKey = CacheKey(unit.id, plainText.length, settingsHash)
 
-        synchronized(cacheLock) {
-            pageCache[cacheKey]?.let { return@withContext it }
-        }
+        pageCache[cacheKey]?.let { return@withContext it }
 
         val fullSpanned = toSpanned(unit, settings)
         val pages = buildPages(
@@ -374,9 +373,7 @@ class ReflowPaginator(
             totalHeightPx = totalHeightPx
         )
 
-        synchronized(cacheLock) {
-            pageCache[cacheKey] = result
-        }
+        pageCache[cacheKey] = result
         result
     }
 
@@ -409,6 +406,8 @@ class ReflowPaginator(
         }
 
         val pages = mutableListOf<ReflowPage>()
+        // The engine shares one array between the uses of an image in a chapter, so share its bitmap too.
+        val bitmaps = IdentityHashMap<ByteArray, Bitmap?>()
         var currentElements = mutableListOf<PageElement>()
         var currentY = topMarginPx
         var pageStartChar = 0
@@ -454,7 +453,9 @@ class ReflowPaginator(
             when (block) {
                 is BookBlock.Image -> {
                     val bitmap = block.bytes?.let { bytes ->
-                        decodeBitmapForViewport(bytes, contentWidth, contentHeight.toInt())
+                        bitmaps.getOrPut(bytes) {
+                            decodeBitmapForViewport(bytes, contentWidth, contentHeight.toInt())
+                        }
                     }
                     if (bitmap != null && bitmap.width > 0 && bitmap.height > 0) {
                         val maxImgHeight = (contentHeight * 0.96f).coerceAtLeast(64f)
@@ -829,6 +830,16 @@ class ReflowPaginator(
             if (span.footnoteRefId != null) {
                 sb.setSpan(RelativeSizeSpan(0.78f), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 sb.setSpan(SuperscriptSpan(), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+    }
+
+    private fun bitmapBytes(unit: PaginatedUnit): Long {
+        val counted = IdentityHashMap<Bitmap, Unit>()
+        return unit.pages.sumOf { page ->
+            page.elements.sumOf { element ->
+                val bitmap = (element as? PageElement.ImageElement)?.bitmap
+                if (bitmap != null && counted.put(bitmap, Unit) == null) bitmap.allocationByteCount.toLong() else 0L
             }
         }
     }
