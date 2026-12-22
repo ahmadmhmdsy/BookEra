@@ -915,13 +915,13 @@ A reader can see which TTS engine and voices their device has, reach system sett
 - Voice Phase 2 (voice packs, in-app downloads and the D1 amendment) needs the user's listening test and explicit approval before implementation.
 
 ## T32 — Tests that can be trusted
-- status: doing
+- status: done
 - milestone: v1.0
 - depends: T26
 - fit: ai-studio=no (local); dsh=yes
 - size: M
 - loop-safe: no
-- done-in:
+- done-in: claude-code
 
 ### Goal
 The same code gives the same test result every time, on Windows and on Linux.
