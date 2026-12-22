@@ -287,10 +287,11 @@ class LibraryUiTest {
         LibrarySection.entries.forEach { section ->
             viewModel.selectSection(section)
             val tag = "section_empty_state_${section.name.lowercase()}"
+            // Right after a switch the previous list can still show for a moment, already under the new
+            // section, before its own books load. So wait until the message can be scrolled to and seen.
             composeRule.waitUntil(timeoutMillis = 5_000) {
-                composeRule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+                runCatching { composeRule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed() }.isSuccess
             }
-            composeRule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
         }
     }
 
