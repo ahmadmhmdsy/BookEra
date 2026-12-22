@@ -1,0 +1,42 @@
+# Builds the unsigned release APK twice on separate machines and compares the two.
+# F-Droid rebuilds the app from source, so both builds should be identical.
+name: Release build comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: ["t35-*"]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        copy: [one, two]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      # No build cache: a cached result would hide a difference.
+      - run: bash ./gradlew assembleRelease --no-build-cache --console=plain
+      - uses: actions/upload-artifact@v7
+        with:
+          name: apk-${{ matrix.copy }}
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+  compare:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          path: apks
+      - run: python3 scripts/compare-apks.py apks/apk-one/*.apk apks/apk-two/*.apk
