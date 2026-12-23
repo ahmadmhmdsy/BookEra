@@ -1,0 +1,9 @@
+name: Idea / اقتراح
+description: Suggest something for BookEra. Arabic or English.
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: What would you like to do? / ماذا تريد أن تفعل؟
+    validations:
+      required: true
