@@ -469,7 +469,7 @@ Split `ReaderScreen.kt`, `ReflowCanvasViewer.kt` and `ReaderAnnotationComponents
 - [device] Open a TXT, an FB2 and a CBZ; page, highlight, search, read aloud still work
 
 ## T13 — PDF reader (PdfiumAndroid)
-- status: todo
+- status: doing
 - milestone: v1.0
 - depends: T06, T10, T22a, T22b, T27, T35
 - fit: ai-studio=spike (prebuilt native AAR, probe A); dsh=yes
@@ -477,6 +477,7 @@ Split `ReaderScreen.kt`, `ReflowCanvasViewer.kt` and `ReaderAnnotationComponents
 - split: T13a render + zoom + thumbnails; T13b text selection + highlights + search; T13c crop + two-page split
 - loop-safe: no
 - done-in:
+- progress: 2026-12-23 (claude-code): T13a code done (PDFium engine, outline, password card, page grid); verify PASS, device and human checks open. See docs/tasks/T13a-pdf-rendering.md.
 
 ### Goal
 Full PDF reading through DocumentEngine with PdfiumAndroid (io.legere:pdfiumandroid).

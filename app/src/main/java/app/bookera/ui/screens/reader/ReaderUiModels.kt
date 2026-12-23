@@ -36,6 +36,8 @@ enum class ReaderErrorKind {
     FILE_DISAPPEARED,
     CORRUPTED_FILE,
     TOO_LARGE,
+    PASSWORD_NEEDED,
+    PASSWORD_WRONG,
     EMPTY_CONTENT,
     UNKNOWN
 }

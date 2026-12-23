@@ -234,6 +234,12 @@
     <string name="reader_continuous_scroll">Continuous vertical scroll</string>
     <string name="reader_paged_rtl_hint">Choose RTL for manga right-to-left page order.</string>
     <string name="reader_thumbnail_strip_desc">Page %1$d thumbnail</string>
+    <string name="reader_page_grid">All pages</string>
+    <string name="reader_password_title">This book is locked</string>
+    <string name="reader_password_body">Enter the book’s password to open it. BookEra does not save the password.</string>
+    <string name="reader_password_label">Password</string>
+    <string name="reader_password_wrong">Wrong password. Try again.</string>
+    <string name="reader_password_open">Open</string>
     <string name="reader_back_chip">Back</string>
     <string name="reader_footnote_title">Footnote %1$s</string>
     <string name="reader_footnote_go_to_note">Go to note</string>

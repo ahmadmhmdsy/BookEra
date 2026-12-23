@@ -120,6 +120,8 @@ class ReaderViewModel(
 
     fun retryOpen() = loader.observeAndOpenBook()
 
+    fun openWithPassword(password: String) = loader.observeAndOpenBook(password)
+
     fun toggleBars() {
         session.uiState.update { it.copy(areBarsVisible = !it.areBarsVisible) }
     }

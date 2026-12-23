@@ -33,6 +33,7 @@ import app.bookera.engines.docx.DocxDocumentEngine
 import app.bookera.engines.epub.EpubDocumentEngine
 import app.bookera.engines.fb2.Fb2DocumentEngine
 import app.bookera.engines.pdf.PdfDocumentEngine
+import app.bookera.engines.pdf.failingPdfOpener
 import app.bookera.engines.text.TxtDocumentEngine
 import app.bookera.reader.reflow.ReflowPaginator
 import app.bookera.testsupport.CloseAppDataRule
@@ -169,7 +170,8 @@ class ReaderErrorHandlingTest {
             DocxDocumentEngine(context).open(BookSource(docxFile.toURI().toString(), "h3", BookFormat.DOCX, "broken.docx"))
         }
         assertCorrupted {
-            PdfDocumentEngine(context).open(BookSource(pdfFile.toURI().toString(), "h4", BookFormat.PDF, "broken.pdf"))
+            // PDFium itself only runs on Android, so an opener that fails stands in for it.
+            PdfDocumentEngine(context, failingPdfOpener).open(BookSource(pdfFile.toURI().toString(), "h4", BookFormat.PDF, "broken.pdf"))
         }
         assertCorrupted {
             CbzDocumentEngine(context).open(BookSource(cbzFile.toURI().toString(), "h5", BookFormat.CBZ, "broken.cbz"))

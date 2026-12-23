@@ -164,6 +164,9 @@ internal fun ReaderErrorCard(
             stringResource(R.string.reader_error_too_large_body)
         app.bookera.ui.screens.reader.ReaderErrorKind.EMPTY_CONTENT ->
             stringResource(R.string.reader_error_empty_content)
+        app.bookera.ui.screens.reader.ReaderErrorKind.PASSWORD_NEEDED,
+        app.bookera.ui.screens.reader.ReaderErrorKind.PASSWORD_WRONG ->
+            stringResource(R.string.reader_password_body)
         app.bookera.ui.screens.reader.ReaderErrorKind.UNKNOWN ->
             detail?.takeIf { it.isNotBlank() }
                 ?: stringResource(R.string.reader_error_missing_book)

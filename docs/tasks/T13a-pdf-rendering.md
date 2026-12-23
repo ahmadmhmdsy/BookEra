@@ -5,7 +5,7 @@
 - size: M
 - loop-safe: no
 
-Status 2026-12-22: designed, no code written yet.
+Status 2026-12-23: code and automatic checks done; device checks open, so the task is not done.
 
 ## Goal
 Show PDF pages through PDFium instead of Android's `PdfRenderer`, with contents, passwords and a page grid. Text selection and search are T13b; crop and two-page split are T13c.
@@ -44,3 +44,14 @@ Pinch zoom, double-tap zoom, the thumbnail strip and the 3-page limit already ex
 
 ## Known limit
 Zooming enlarges the rendered page and does not redraw it sharper.
+
+## Results (2026-12-23)
+- [auto] PASS: `docs/evidence/T13a/verify-20261223-080818.txt` — 181 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 93 warnings.
+- [device] BLOCKED: no emulator was running. The computer tests use a stand-in for PDFium, so drawing a real PDF is not proven yet.
+- [human] open.
+- Review: a PDFium load failure was reported as a damaged file, a cancelled open left the file open, a failed page count left the file open, and the page grid could reopen after an error. All four are fixed; the first two have tests.
+
+### Not fixed
+- A page that cannot be drawn still replaces the whole book with the damaged-file card when it is opened (comics too). This is older than T13a, but the page grid makes it easier to reach. Its thumbnail is safe.
+- A damaged PDF whose outline loops back on itself might hang inside PDFium (not reproduced).
+- Bookmarks and the page title now use the last contents entry at or before the page, when the PDF has an outline.

@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -93,6 +94,7 @@ fun ReaderScreen(
 
     var contentsSheetInitialTab by remember { mutableStateOf<Int?>(null) }
     var showSettingsSheet by remember { mutableStateOf(false) }
+    var showPageGrid by remember { mutableStateOf(false) }
     var showVoicesAndEngines by remember { mutableStateOf(false) }
     var readerMenuExpanded by remember { mutableStateOf(false) }
     var readerTopBarBottomPx by remember { mutableIntStateOf(0) }
@@ -154,7 +156,8 @@ fun ReaderScreen(
             uiState.activeFootnote == null &&
             !uiState.isSearchVisible &&
             contentsSheetInitialTab == null &&
-            !showSettingsSheet
+            !showSettingsSheet &&
+            !showPageGrid
     ) {
         if (uiState.canNavigateBackInHistory) {
             viewModel.navigateBackInHistory()
@@ -181,6 +184,18 @@ fun ReaderScreen(
             },
             onDeleteAnnotation = viewModel::deleteAnnotationById,
             onDismiss = { contentsSheetInitialTab = null }
+        )
+    }
+
+    LaunchedEffect(readyState == null) {
+        if (readyState == null) showPageGrid = false
+    }
+    if (showPageGrid && readyState != null) {
+        ReaderPageGridSheet(
+            readyState = readyState,
+            onRequestThumbnail = viewModel::requestPagedThumbnailIfNeeded,
+            onSelectPage = viewModel::onPagedPageSelected,
+            onDismiss = { showPageGrid = false }
         )
     }
 
@@ -370,16 +385,27 @@ fun ReaderScreen(
                             .padding(24.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        ReaderErrorCard(
-                            kind = content.kind,
-                            detail = content.message,
-                            readCrashReport = readCrashReport,
-                            onRetry = viewModel::retryOpen,
-                            onBackToLibrary = {
-                                viewModel.onPause()
-                                onBackToLibrary()
-                            }
-                        )
+                        val leaveReader = {
+                            viewModel.onPause()
+                            onBackToLibrary()
+                        }
+                        if (content.kind == ReaderErrorKind.PASSWORD_NEEDED ||
+                            content.kind == ReaderErrorKind.PASSWORD_WRONG
+                        ) {
+                            ReaderPasswordCard(
+                                wrongPassword = content.kind == ReaderErrorKind.PASSWORD_WRONG,
+                                onSubmit = viewModel::openWithPassword,
+                                onBackToLibrary = leaveReader
+                            )
+                        } else {
+                            ReaderErrorCard(
+                                kind = content.kind,
+                                detail = content.message,
+                                readCrashReport = readCrashReport,
+                                onRetry = viewModel::retryOpen,
+                                onBackToLibrary = leaveReader
+                            )
+                        }
                     }
                 }
 
@@ -632,6 +658,7 @@ fun ReaderScreen(
                         onScrubProgress = viewModel::scrubToBookProgress,
                         onSelectPage = viewModel::onPagedPageSelected,
                         onRequestThumbnail = viewModel::requestPagedThumbnailIfNeeded,
+                        onOpenPageGrid = { showPageGrid = true },
                         onPrevious = viewModel::previousPage,
                         onNext = viewModel::nextPage
                     )

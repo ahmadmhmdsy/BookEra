@@ -132,7 +132,10 @@ internal class ReaderSession(
     fun tocTitleForUnit(doc: OpenedDocument, unitIndex: Int): String? {
         if (doc.toc.isEmpty() || doc.units <= 0) return null
         if (doc.layoutKind == LayoutKind.PAGED) {
-            return doc.toc.firstOrNull { it.locator.page == unitIndex }?.title
+            // A contents entry covers every page up to the next entry.
+            return doc.toc.filter { (it.locator.page ?: Int.MAX_VALUE) <= unitIndex }
+                .maxByOrNull { it.locator.page ?: 0 }
+                ?.title
         }
         val targetProg = if (doc.units > 1) {
             unitIndex.toDouble() / (doc.units - 1).toDouble()

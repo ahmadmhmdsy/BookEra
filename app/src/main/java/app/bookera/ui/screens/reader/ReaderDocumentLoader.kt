@@ -19,10 +19,12 @@ import app.bookera.domain.model.PageTurnDirection
 import app.bookera.domain.model.ReaderFont
 import app.bookera.domain.reader.PagedPageRenderer
 import app.bookera.domain.reader.PagedReadingDirectionHint
+import app.bookera.domain.reader.PasswordAwareEngine
 import app.bookera.domain.reader.ReaderTextUtils
 import app.bookera.domain.reader.ReflowableBookProvider
 import app.bookera.engines.common.BookCorruptedException
 import app.bookera.engines.common.BookFileUnavailableException
+import app.bookera.engines.common.BookPasswordException
 import app.bookera.engines.common.BookTooLargeException
 import app.bookera.engines.model.BookBlock
 import app.bookera.engines.model.BookUnit
@@ -64,7 +66,8 @@ internal class ReaderDocumentLoader(
     private var repaginateJob: Job? = null
     private var paginationGeneration: Long = 0L
 
-    fun observeAndOpenBook() {
+    /** [password] is used for this attempt only and is not kept. */
+    fun observeAndOpenBook(password: String? = null) {
         session.scope.launch {
             session.uiState.update { it.copy(contentState = ReaderContentState.Loading) }
 
@@ -133,13 +136,21 @@ internal class ReaderDocumentLoader(
                 return@launch
             }
 
+            var lateDocument: OpenedDocument? = null
             val openResult = runCatching {
                 withContext(Dispatchers.IO) {
-                    engine.open(source)
+                    val opened = if (password != null && engine is PasswordAwareEngine) {
+                        engine.open(source, password)
+                    } else {
+                        engine.open(source)
+                    }
+                    opened.also { lateDocument = it }
                 }
             }
 
             val doc = openResult.getOrElse { err ->
+                // The reader was left while the book was still opening.
+                lateDocument?.let { late -> runCatching { late.close() } }
                 handleDocumentReadFailure(err, wasAlreadyOpen = false)
                 return@launch
             }
@@ -258,6 +269,8 @@ internal class ReaderDocumentLoader(
                 }
                 if (wasAlreadyOpen) ReaderErrorKind.FILE_DISAPPEARED else ReaderErrorKind.FILE_UNAVAILABLE
             }
+            is BookPasswordException ->
+                if (err.wrongPassword) ReaderErrorKind.PASSWORD_WRONG else ReaderErrorKind.PASSWORD_NEEDED
             is BookTooLargeException -> ReaderErrorKind.TOO_LARGE
             is BookCorruptedException,
             is java.util.zip.ZipException,

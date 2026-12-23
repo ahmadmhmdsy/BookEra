@@ -17,6 +17,12 @@ class BookCorruptedException(
     cause: Throwable? = null
 ) : BookOpenException(message, cause)
 
+/** The book is locked. [wrongPassword] is true when a password was given and did not open it. */
+class BookPasswordException(
+    val wrongPassword: Boolean,
+    cause: Throwable? = null
+) : BookOpenException("The book needs a password", cause)
+
 class BookTooLargeException(
     message: String,
     cause: Throwable? = null

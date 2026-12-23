@@ -5,6 +5,7 @@ import app.bookera.core.contracts.LayoutKind
 import app.bookera.core.contracts.OpenedDocument
 import app.bookera.domain.reader.PagedPageRenderer
 import app.bookera.engines.common.BookFileUnavailableException
+import java.io.IOException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -112,7 +113,15 @@ internal class ReaderPagedCache(
 
         session.scope.launch {
             try {
-                val thumb = renderer.renderThumbnail(clamped, maxWidthPx = 140, maxHeightPx = 200)
+                // A page that cannot be drawn keeps its number instead of a picture.
+                val thumb = try {
+                    renderer.renderThumbnail(clamped, maxWidthPx = 140, maxHeightPx = 200)
+                } catch (err: BookFileUnavailableException) {
+                    if (session.openedDocument === doc) onReadFailure(err)
+                    null
+                } catch (_: IOException) {
+                    null
+                }
                 if (thumb != null && session.openedDocument === doc) {
                     pagedThumbnailLru[clamped] = thumb
                     pagedAspectRatios.putIfAbsent(
@@ -196,6 +205,6 @@ internal class ReaderPagedCache(
     }
 
     private companion object {
-        const val MAX_PAGED_THUMBNAILS = 16
+        const val MAX_PAGED_THUMBNAILS = 96
     }
 }

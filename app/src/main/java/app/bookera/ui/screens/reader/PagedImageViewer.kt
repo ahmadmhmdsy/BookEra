@@ -301,7 +301,7 @@ fun PagedImageReaderViewer(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 8.dp)
-                            .aspectRatio(aspectRatio.coerceIn(0.25f, 3.0f))
+                            .aspectRatio(aspectRatio.coerceIn(0.05f, 3.0f))
                             .testTag("paged_continuous_page_$pageIndex")
                     )
                 }
@@ -471,10 +471,11 @@ fun PagedThumbnailStrip(
             count = safeTotal,
             key = { it }
         ) { index ->
-            LaunchedEffect(index) {
-                onRequestThumbnail(index)
-            }
             val thumb = thumbnails[index]
+            val isMissing = thumb == null
+            LaunchedEffect(index, isMissing) {
+                if (isMissing) onRequestThumbnail(index)
+            }
             val selected = index == currentUnitIndex
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

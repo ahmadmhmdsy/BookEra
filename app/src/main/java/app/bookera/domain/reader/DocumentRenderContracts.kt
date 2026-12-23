@@ -1,8 +1,10 @@
 package app.bookera.domain.reader
 
 import android.graphics.Bitmap
+import app.bookera.core.contracts.BookSource
 import app.bookera.core.contracts.LayoutKind
 import app.bookera.core.contracts.Locator
+import app.bookera.core.contracts.OpenedDocument
 import app.bookera.engines.model.BookDocument
 import app.bookera.engines.model.BookUnit
 
@@ -13,6 +15,15 @@ interface PagedPageRenderer {
     suspend fun renderThumbnail(index: Int, maxWidthPx: Int = 140, maxHeightPx: Int = 200): Bitmap? =
         renderPage(index, maxWidthPx, maxHeightPx)
     suspend fun pageAspectRatio(index: Int): Float? = null
+}
+
+/**
+ * Optional capability for engines whose books can be locked. Opening a locked book through the
+ * frozen [app.bookera.core.contracts.DocumentEngine] contract fails with
+ * [app.bookera.engines.common.BookPasswordException]; callers then ask the user and come here.
+ */
+interface PasswordAwareEngine {
+    suspend fun open(source: BookSource, password: String): OpenedDocument
 }
 
 interface PagedReadingDirectionHint {

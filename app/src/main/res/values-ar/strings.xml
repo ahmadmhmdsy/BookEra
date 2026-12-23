@@ -238,6 +238,12 @@
     <string name="reader_continuous_scroll">تمرير عمودي مستمر</string>
     <string name="reader_paged_rtl_hint">اختر من اليمين إلى اليسار لقراءة المانجا.</string>
     <string name="reader_thumbnail_strip_desc">مصغّرة الصفحة %1$d</string>
+    <string name="reader_page_grid">كل الصفحات</string>
+    <string name="reader_password_title">هذا الكتاب مقفل</string>
+    <string name="reader_password_body">أدخل كلمة مرور الكتاب لفتحه. لا يحفظ BookEra كلمة المرور.</string>
+    <string name="reader_password_label">كلمة المرور</string>
+    <string name="reader_password_wrong">كلمة المرور غير صحيحة. حاول مرة أخرى.</string>
+    <string name="reader_password_open">فتح</string>
     <string name="reader_back_chip">رجوع</string>
     <string name="reader_footnote_title">حاشية %1$s</string>
     <string name="reader_footnote_go_to_note">الانتقال إلى الحاشية</string>

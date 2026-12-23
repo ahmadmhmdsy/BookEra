@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +44,7 @@ internal fun ReaderBottomNavBar(
     onScrubProgress: (Float) -> Unit,
     onSelectPage: (Int) -> Unit,
     onRequestThumbnail: (Int) -> Unit,
+    onOpenPageGrid: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit
 ) {
@@ -168,12 +170,28 @@ internal fun ReaderBottomNavBar(
                         readyState.totalPagesInUnit.coerceAtLeast(1)
                     )
                 }
-                Text(
-                    text = counterText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = tokens.onSurfaceVariant,
-                    modifier = Modifier.testTag("reader_unit_counter")
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = counterText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = tokens.onSurfaceVariant,
+                        modifier = Modifier.testTag("reader_unit_counter")
+                    )
+                    if (readyState.layoutKind == LayoutKind.PAGED) {
+                        IconButton(
+                            onClick = onOpenPageGrid,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("reader_page_grid_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.GridView,
+                                contentDescription = stringResource(R.string.reader_page_grid),
+                                tint = tokens.primary
+                            )
+                        }
+                    }
+                }
 
                 IconButton(
                     onClick = if (readyState.isRtlPageTurn) onPrevious else onNext,
