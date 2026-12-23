@@ -222,7 +222,7 @@ internal class ReaderNavigator(
         } else {
             1.0
         }
-        val activeBitmap = loader.pages.pagedBitmapLru[clamped] ?: ready.pageBitmap
+        val activeBitmap = loader.pages.pagedBitmapLru[clamped]
         val updatedReady = ready.copy(
             currentUnitIndex = clamped,
             unitTitle = session.tocTitleForUnit(doc, clamped),

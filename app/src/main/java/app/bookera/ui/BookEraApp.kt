@@ -3,6 +3,7 @@ package app.bookera.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -370,6 +371,8 @@ fun BookEraApp(
         LaunchedEffect(isReaderRoute) {
             if (isReaderRoute) {
                 hasEnteredReader = true
+                // Another app can send a book while the drawer covers the library.
+                if (drawerState.targetValue == DrawerValue.Open) launch { drawerState.close() }
             } else if (hasEnteredReader) {
                 hasEnteredReader = false
                 withContext(NonCancellable) {
@@ -468,6 +471,10 @@ fun BookEraApp(
                                 )
                             }
                         )
+                        // Added only while open, so it comes before the handlers of the screen below.
+                        if (drawerState.isOpen) {
+                            BackHandler { coroutineScope.launch { drawerState.close() } }
+                        }
                     }
                 }
             }

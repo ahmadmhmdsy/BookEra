@@ -32,4 +32,7 @@ Split `ReaderScreen.kt`, `ReflowCanvasViewer.kt` and `ReaderAnnotationComponents
 - The first run failed one test (`verify-20261222-152029.txt`): `LibraryUiTest` changed two filters, waited for one card to show, and checked at once that the other was gone. It now waits for both. The test does not use the reader; it then passed four focused runs and the full run.
 - [auto] File size: PASS, the largest file is `ReaderScreen.kt` with 709 lines
 - Review: no defects. One small difference: the top bar's buttons use the state from the last time it was drawn, not the state at the moment of the tap. This matters only for two taps within about one frame.
-- [device] Open: TXT, FB2 and CBZ (page, highlight, search, read aloud), when the emulator runs again
+- [device] PASS (2026-12-23), evidence in `docs/evidence/T22b/`: TXT and FB2 page, highlight, search and read aloud; CBZ pages and shows thumbnails (comics have no text to highlight, search or read aloud)
+- Two older faults found on the device and fixed, each with a test that failed on the old code:
+  - Search results next to a paragraph break showed an empty preview. The text is now put on one line.
+  - An Arabic paragraph in a book marked English was given to the English voice, which skipped through it. It now goes to the Arabic voice, but only when most of its letters are Arabic; a paragraph that just quotes an Arabic word keeps the book's voice. The book's language still wins in other cases.

@@ -38,6 +38,7 @@ Problems can be reported offline, links in books work, and installed voice engin
 ## Results (2026-12-22)
 - [auto] PASS: `docs/evidence/T34/verify-20261222-145649.txt` — 172 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 94 warnings.
 - Review: five defects found and fixed (links in `<sup>`, error card clipped on short screens, no test of the real crash wiring, a second crash replacing the report, handlers piling up between tests).
-- [device] Not run: no emulator was running.
+- [device] PASS (2026-12-23): after a forced crash in a debug build, "Copy crash report" put the report on the clipboard, and it was pasted to check; a web link in a book opened Chrome after the question. Evidence in `docs/evidence/T34/`.
+- Found on the device and fixed: a book sent from another app opened hidden behind the open library drawer, and Back did not close the drawer. Both have tests that failed on the old code.
 - [human] Open.
 - Known limit: the error screen offers the last saved crash even if it is old. The report shows its time.

@@ -22,6 +22,7 @@ import app.bookera.engines.common.BookReadBudget
 import app.bookera.engines.common.BookSourceOpener
 import app.bookera.engines.common.BookTooLargeException
 import app.bookera.engines.common.NaturalOrderComparator
+import app.bookera.engines.common.OpenArchive
 import app.bookera.engines.common.ZipSourceHelper
 import app.bookera.engines.model.BlockAlignment
 import app.bookera.engines.model.BlockDirection
@@ -36,6 +37,7 @@ import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
@@ -91,9 +93,13 @@ class DocxDocumentEngine(
         if (!BookSourceOpener.isSourceAccessible(appContext, source)) {
             throw BookFileUnavailableException("DOCX source unavailable: ${source.displayName}")
         }
-        if (!ZipSourceHelper.isValidZipArchive(appContext, source)) {
-            throw BookCorruptedException("DOCX archive is corrupted or unreadable: ${source.displayName}")
-        }
+        val archive = OpenArchive.open(appContext, source) { ensureActive() }
+            ?: throw BookCorruptedException("DOCX archive is corrupted or unreadable: ${source.displayName}")
+        // Everything is read here, so the archive isn't needed afterwards.
+        archive.use { readDocument(it.source) }
+    }
+
+    private fun readDocument(source: BookSource): OpenedDocument {
         val readBudget = BookReadBudget()
         val docBytes = ZipSourceHelper.readEntryBytes(
             appContext,
@@ -156,7 +162,7 @@ class DocxDocumentEngine(
             throw BookCorruptedException("No readable content found in DOCX: ${source.displayName}")
         }
 
-        DocxOpenedDocument(
+        return DocxOpenedDocument(
             fileHash = source.fileHash,
             bookDocument = built.bookDocument,
             toc = built.toc,

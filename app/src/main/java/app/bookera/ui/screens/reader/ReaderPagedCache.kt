@@ -6,9 +6,12 @@ import app.bookera.core.contracts.OpenedDocument
 import app.bookera.domain.reader.PagedPageRenderer
 import app.bookera.engines.common.BookFileUnavailableException
 import java.io.IOException
+import kotlin.math.abs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Decodes and keeps the few page pictures, thumbnails and page shapes a paged book needs. */
 internal class ReaderPagedCache(
@@ -35,6 +38,30 @@ internal class ReaderPagedCache(
     var pagedDecodeViewportWidthPx: Int = 0
     var pagedDecodeViewportHeightPx: Int = 0
 
+    private val decodeTurn = Mutex()
+
+    /**
+     * Decodes one page at a time. A page that was left far behind while it waited is skipped (null),
+     * so the page on screen doesn't wait for every page passed on the way. So is a picture for a
+     * screen size that has changed since: the new size asks for its own.
+     */
+    suspend fun decodePage(renderer: PagedPageRenderer, index: Int, widthPx: Int, heightPx: Int): Bitmap? =
+        decodeTurn.withLock {
+            val current = (session.uiState.value.contentState as? ReaderContentState.Ready)?.currentUnitIndex
+            when {
+                !isCurrentSize(widthPx, heightPx) -> null
+                current != null && abs(current - index) > ReaderViewModel.MAX_PAGED_DECODED_PAGES -> null
+                pagedDecodeViewportWidthPx == widthPx && pagedDecodeViewportHeightPx == heightPx &&
+                    pagedBitmapLru.containsKey(index) -> pagedBitmapLru[index]
+                else -> renderer.renderPage(index, maxWidthPx = widthPx, maxHeightPx = heightPx)
+                    ?.takeIf { isCurrentSize(widthPx, heightPx) }
+            }
+        }
+
+    private fun isCurrentSize(widthPx: Int, heightPx: Int): Boolean =
+        session.viewportMetrics.widthPx.coerceAtLeast(320) == widthPx &&
+            session.viewportMetrics.heightPx.coerceAtLeast(320) == heightPx
+
     fun requestPagedPageIfNeeded(pageIndex: Int, prefetchNeighbors: Boolean = false) {
         val doc = session.openedDocument ?: return
         if (doc.layoutKind != LayoutKind.PAGED) return
@@ -51,16 +78,16 @@ internal class ReaderPagedCache(
             return
         }
         if (!inFlightPageDecodes.add(clamped)) return
+        if (!viewportMatches) {
+            pagedBitmapLru.clear()
+            pagedDecodeViewportWidthPx = targetW
+            pagedDecodeViewportHeightPx = targetH
+        }
 
         session.scope.launch {
             try {
-                if (!viewportMatches) {
-                    pagedBitmapLru.clear()
-                    pagedDecodeViewportWidthPx = targetW
-                    pagedDecodeViewportHeightPx = targetH
-                }
                 val decoded = runCatching {
-                    renderer.renderPage(clamped, maxWidthPx = targetW, maxHeightPx = targetH)
+                    decodePage(renderer, clamped, targetW, targetH)
                 }.getOrElse { err ->
                     if (session.openedDocument === doc) {
                         onReadFailure(err)
@@ -143,6 +170,7 @@ internal class ReaderPagedCache(
         targetW: Int,
         targetH: Int
     ) {
+        if (!isCurrentSize(targetW, targetH)) return
         pagedPrefetchJob?.cancel()
         val candidates = listOf(centerIndex + 1, centerIndex - 1)
             .filter { it in 0 until doc.units && !pagedBitmapLru.containsKey(it) }
@@ -154,7 +182,7 @@ internal class ReaderPagedCache(
                 val latestReady = session.uiState.value.contentState as? ReaderContentState.Ready
                 if (latestReady != null && latestReady.currentUnitIndex != centerIndex) break
                 val decoded = runCatching {
-                    renderer.renderPage(neighborIdx, maxWidthPx = targetW, maxHeightPx = targetH)
+                    decodePage(renderer, neighborIdx, targetW, targetH)
                 }.getOrElse { err ->
                     if (err is BookFileUnavailableException && session.openedDocument === doc) {
                         onReadFailure(err)

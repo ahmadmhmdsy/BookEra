@@ -37,4 +37,10 @@ The chapter being read always stays in memory, so one chapter with very many ful
 
 ## Results
 - PASS: `verify.ps1 -Task T33 -ForceTests`, exit 0 (latest `docs/evidence/T33/verify-*.txt`).
-- WAITING: both [device] checks. On 2026-12-22 a comic from a content URI was paged with about 256 swipes and no error or crash, but the emulator was overloaded and no pass reached the last page, so this does not count as a pass. The emulator then closed. The task stays `doing` until they pass.
+- [device] PASS (2026-12-23), comic from a content URI: paged from page 60 to page 1 and back without an error; memory 152–198 MB (`docs/evidence/T33/comic-paging.txt`).
+- [device] PASS (2026-12-23), a 207 MB EPUB full of pictures: read and searched to the end without a crash; memory 205–365 MB (`docs/evidence/T33/epub-reading.txt`).
+- Two faults found on the device and fixed, each with a test that failed on the old code:
+  - Fast page turns in a comic could jump back to an earlier page.
+  - A zipped book from a content URI was read again from the start for every entry, so the large EPUB took about 38 s to open. The book now keeps one temporary copy in `cacheDir/open-books/` while it is open; opening takes about 7 s. The copy is deleted when the book closes, and copies left by a killed process are deleted the next time a book is opened this way.
+- Found in review and fixed: leaving a book while it was still opening left the temporary copy or the open file behind. Both cases have tests that failed on the old code.
+- Known limit: when there is no space for the temporary copy, the book is reported as damaged.

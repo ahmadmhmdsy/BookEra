@@ -202,7 +202,7 @@ internal fun SearchBarPanel(
                         val isActive = index == activeIndex
                         val annotated = buildAnnotatedString {
                             if (!loc.textBefore.isNullOrBlank()) {
-                                append("…${loc.textBefore}")
+                                append("…${loc.textBefore.onOneLine()}")
                             }
                             withStyle(
                                 SpanStyle(
@@ -211,10 +211,10 @@ internal fun SearchBarPanel(
                                     background = tokens.primaryContainer.copy(alpha = if (isActive) 0.85f else 0.35f)
                                 )
                             ) {
-                                append(loc.highlight.orEmpty())
+                                append(loc.highlight.orEmpty().onOneLine())
                             }
                             if (!loc.textAfter.isNullOrBlank()) {
-                                append("${loc.textAfter}…")
+                                append("${loc.textAfter.onOneLine()}…")
                             }
                         }
                         Surface(
@@ -247,3 +247,8 @@ internal fun SearchBarPanel(
         }
     }
 }
+
+// Paragraph breaks and picture placeholders (U+FFFC) would push the match out of the two-line preview.
+private val previewGaps = Regex("[\\s\\uFFFC]+")
+
+private fun String.onOneLine(): String = replace(previewGaps, " ")

@@ -40,6 +40,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -382,6 +383,8 @@ fun ReaderScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
+                            // The top bar is drawn over this area and stays visible here.
+                            .padding(top = TopAppBarDefaults.TopAppBarExpandedHeight)
                             .padding(24.dp),
                         contentAlignment = Alignment.Center
                     ) {

@@ -312,8 +312,13 @@ fun PagedImageReaderViewer(
                 pageCount = { totalPages }
             )
 
+            // The page the pager and the reader last agreed on. Only a page the user swiped to is
+            // reported: reporting our own scroll would undo a page turn made in the meantime.
+            var lastReportedPage by remember { mutableIntStateOf(state.currentUnitIndex) }
+
             LaunchedEffect(state.currentUnitIndex) {
                 val target = state.currentUnitIndex.coerceIn(0, totalPages - 1)
+                lastReportedPage = target
                 if (pagerState.currentPage != target) {
                     pagerState.scrollToPage(target)
                 }
@@ -323,7 +328,10 @@ fun PagedImageReaderViewer(
                 snapshotFlow { pagerState.settledPage }
                     .distinctUntilChanged()
                     .collect { settled ->
-                        onSelectPage(settled)
+                        if (settled != lastReportedPage) {
+                            lastReportedPage = settled
+                            onSelectPage(settled)
+                        }
                     }
             }
 

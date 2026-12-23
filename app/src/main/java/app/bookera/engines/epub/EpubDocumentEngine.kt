@@ -18,9 +18,12 @@ import app.bookera.engines.common.BookFileUnavailableException
 import app.bookera.engines.common.BookReadBudget
 import app.bookera.engines.common.BookSourceOpener
 import app.bookera.engines.common.BookTooLargeException
+import app.bookera.engines.common.EngineCloseScope
 import app.bookera.engines.common.NaturalOrderComparator
+import app.bookera.engines.common.OpenArchive
 import app.bookera.engines.common.WeightedLruCache
 import app.bookera.engines.common.ZipSourceHelper
+import app.bookera.engines.common.openOnIo
 import app.bookera.engines.model.BookBlock
 import app.bookera.engines.model.BookDocument
 import app.bookera.engines.model.BookUnit
@@ -29,6 +32,8 @@ import java.io.IOException
 import java.net.URLDecoder
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
@@ -74,13 +79,22 @@ class EpubDocumentEngine(
         )
     }
 
-    override suspend fun open(source: BookSource): OpenedDocument = withContext(Dispatchers.IO) {
+    override suspend fun open(source: BookSource): OpenedDocument = openOnIo {
         if (!BookSourceOpener.isSourceAccessible(appContext, source)) {
             throw BookFileUnavailableException("EPUB source unavailable: ${source.displayName}")
         }
-        if (!ZipSourceHelper.isValidZipArchive(appContext, source)) {
-            throw BookCorruptedException("EPUB archive is corrupted or unreadable: ${source.displayName}")
+        val archive = OpenArchive.open(appContext, source) { ensureActive() }
+            ?: throw BookCorruptedException("EPUB archive is corrupted or unreadable: ${source.displayName}")
+        try {
+            openArchive(archive)
+        } catch (err: Throwable) {
+            archive.close()
+            throw err
         }
+    }
+
+    private fun openArchive(archive: OpenArchive): OpenedDocument {
+        val source = archive.source
         val readBudget = readBudgetFactory()
         val opfPath = resolveOpfPath(source, readBudget)
             ?: throw BookCorruptedException("Missing OPF package in EPUB: ${source.displayName}")
@@ -120,9 +134,9 @@ class EpubDocumentEngine(
             readBudget = readBudget
         )
 
-        EpubOpenedDocument(
+        return EpubOpenedDocument(
             appContext = appContext,
-            source = source,
+            archive = archive,
             title = parsed.title,
             language = parsed.language,
             spineEntries = spineEntries,
@@ -632,13 +646,15 @@ class EpubDocumentEngine(
 
     private class EpubOpenedDocument(
         private val appContext: Context,
-        private val source: BookSource,
+        private val archive: OpenArchive,
         private val title: String?,
         private val language: String?,
         private val spineEntries: List<String>,
         override val toc: List<TocEntry>,
         private val readBudget: BookReadBudget = BookReadBudget()
     ) : OpenedDocument, ReflowableBookProvider, SearchOptionsAware {
+
+        private val source: BookSource get() = archive.source
 
         /** Chapters near the reading position; image bytes make them heavy. */
         private val cachedUnits = WeightedLruCache<Int, BookUnit>(
@@ -721,6 +737,7 @@ class EpubDocumentEngine(
         override fun close() {
             cachedUnits.clear()
             cachedTexts.clear()
+            EngineCloseScope.launch { archive.close() }
         }
 
         private fun parseUnitSync(index: Int): BookUnit {

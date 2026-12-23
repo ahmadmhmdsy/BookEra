@@ -340,7 +340,11 @@ internal class ReaderDocumentLoader(
                     isRtlContent = existingReady?.isRtlContent ?: false,
                     isRtlPageTurn = existingReady?.isRtlPageTurn ?: false,
                     paginatedUnit = existingReady?.paginatedUnit,
-                    pageBitmap = existingReady?.pageBitmap,
+                    // Never the previous page's picture: it would show under the new page's number.
+                    pageBitmap = pages.pagedBitmapLru[unitIndex],
+                    pagedBitmaps = pages.pagedBitmapLru.toMap(),
+                    pagedAspectRatios = pages.pagedAspectRatios.toMap(),
+                    pagedThumbnails = pages.pagedThumbnailLru.toMap(),
                     isLoadingUnit = true
                 )
             )
@@ -359,11 +363,7 @@ internal class ReaderDocumentLoader(
 
             val cachedBitmap = pages.pagedBitmapLru[unitIndex]
             val bitmap = cachedBitmap ?: try {
-                renderer?.renderPage(
-                    index = unitIndex,
-                    maxWidthPx = targetW,
-                    maxHeightPx = targetH
-                )?.also { decoded ->
+                renderer?.let { pages.decodePage(it, unitIndex, targetW, targetH) }?.also { decoded ->
                     pages.pagedBitmapLru[unitIndex] = decoded
                     pages.pagedAspectRatios.putIfAbsent(
                         unitIndex,
@@ -371,9 +371,12 @@ internal class ReaderDocumentLoader(
                     )
                 }
             } catch (err: Throwable) {
-                handleDocumentReadFailure(err, wasAlreadyOpen = true)
+                if (session.openedDocument === doc) handleDocumentReadFailure(err, wasAlreadyOpen = true)
                 return
             }
+            // The reader may have turned further while this picture was decoded; don't pull it back.
+            val current = session.uiState.value.contentState as? ReaderContentState.Ready
+            if (session.openedDocument !== doc || current?.currentUnitIndex != unitIndex) return
 
             val totalProg = if (doc.units > 1) {
                 (unitIndex.toDouble() / (doc.units - 1).toDouble()).coerceIn(0.0, 1.0)

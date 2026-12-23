@@ -241,6 +241,32 @@ class SpeechControllerAndReaderTtsTest {
     }
 
     @Test
+    fun `an Arabic paragraph in a book marked English is read by an Arabic voice`() {
+        val spoken = SpeechSentenceSegmenter.segmentUnit(
+            unitText = "An English line.\nهذا القسم عربي.",
+            unitIndex = 0,
+            bookLanguage = "en"
+        )
+        assertEquals(listOf("en", "ar"), spoken.map { it.locale.language })
+
+        val persian = SpeechSentenceSegmenter.segmentUnit("این کتاب فارسی است.", 0, bookLanguage = "fa")
+        assertEquals("fa", persian.single().locale.language)
+    }
+
+    @Test
+    fun `a paragraph that only quotes an Arabic word keeps the voice of its book`() {
+        fun languageOf(text: String, book: String) =
+            SpeechSentenceSegmenter.segmentUnit(text, 0, bookLanguage = book).single().locale.language
+
+        assertEquals("ru", languageOf("Слово كتاب означает книга", "ru"))
+        assertEquals("el", languageOf("Η λέξη كتاب σημαίνει βιβλίο", "el"))
+        assertEquals("zh", languageOf("阿拉伯语单词 كتاب 的意思是书", "zh"))
+        // Malay is written in Latin letters unless the book says otherwise.
+        assertEquals("ar", languageOf("هذا القسم عربي", "ms"))
+        assertEquals("ms", languageOf("بهاس ملايو", "ms-Arab"))
+    }
+
+    @Test
     fun `lookahead queues ahead, switches voice per paragraph, handles next previous and missing voice`() = runTest(testDispatcher) {
         val fakeTts = FakeTtsAdapter()
         val fakeFocus = FakeAudioFocus()

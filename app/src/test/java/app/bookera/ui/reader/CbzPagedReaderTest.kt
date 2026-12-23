@@ -12,7 +12,13 @@ import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.bookera.core.contracts.BookFormat
+import app.bookera.core.contracts.BookMetadata
+import app.bookera.core.contracts.BookSource
+import app.bookera.core.contracts.DocumentEngine
 import app.bookera.core.contracts.LayoutKind
+import app.bookera.core.contracts.Locator
+import app.bookera.core.contracts.OpenedDocument
+import app.bookera.core.contracts.TocEntry
 import app.bookera.data.debug.SampleDocumentGenerator
 import app.bookera.data.local.BookEraDatabase
 import app.bookera.data.repository.AnnotationRepository
@@ -21,6 +27,7 @@ import app.bookera.data.repository.LibraryRepository
 import app.bookera.data.repository.SettingsRepository
 import app.bookera.domain.model.LibraryBook
 import app.bookera.domain.model.PageTurnDirection
+import app.bookera.domain.reader.PagedPageRenderer
 import app.bookera.engines.comic.CbzDocumentEngine
 import app.bookera.reader.reflow.ReflowPaginator
 import app.bookera.testsupport.CloseAppDataRule
@@ -37,6 +44,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -46,6 +54,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -296,6 +305,100 @@ class CbzPagedReaderTest {
         assertEquals(5, savedContinuous.locator.page)
 
         advanceTimeBy(1_100)
+    }
+
+    @Test
+    fun `fast page turns stay on the last page asked for while pictures are still being decoded`() = runTest(testDispatcher) {
+        val book = seedCbzBook("slow_pages.cbz")
+        val slow = HeldPagesEngine(pages = 20)
+        val vm = createVm("slow_pages_vm", book.fileHash, DefaultEngineRegistry(listOf(slow)))
+        vm.updateViewport(720, 1280, 2f, 2f)
+        slow.finish(0)
+        awaitReady(vm) { it.pageBitmap != null }
+
+        // Ten turns before the picture of page 1 is ready.
+        repeat(10) {
+            vm.nextPage()
+            testDispatcher.scheduler.advanceUntilIdle()
+        }
+        fun current() = vm.uiState.value.contentState as ReaderContentState.Ready
+        assertEquals(10, current().currentUnitIndex)
+        assertNull("The first page's picture must not stand in for page 10", current().pageBitmap)
+
+        // The late pictures of the pages passed on the way must not move the reader back.
+        for (page in 1..9) {
+            slow.finish(page)
+            testDispatcher.scheduler.advanceUntilIdle()
+            assertEquals("After page $page was decoded", 10, current().currentUnitIndex)
+        }
+        slow.finish(10)
+        val settled = awaitReady(vm) { it.pageBitmap != null }
+        assertEquals(10, settled.currentUnitIndex)
+        assertEquals(HeldPagesEngine.widthOf(10), settled.pageBitmap?.width)
+        assertFalse("A page left far behind must not be decoded, was ${slow.started}", slow.started.contains(4))
+
+        slow.finishAll()
+        advanceTimeBy(1_100)
+    }
+
+    @Test
+    fun `turning the device while a page is decoded shows the page in the new size`() = runTest(testDispatcher) {
+        val book = seedCbzBook("turned.cbz")
+        val slow = HeldPagesEngine(pages = 3, widthFromViewport = true)
+        val vm = createVm("turned_vm", book.fileHash, DefaultEngineRegistry(listOf(slow)))
+        vm.updateViewport(720, 1280, 2f, 2f)
+        slow.finish(0)
+        awaitReady(vm) { it.pageBitmap != null }
+        vm.nextPage()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        vm.updateViewport(1280, 720, 2f, 2f)
+        slow.finishAll()
+
+        val turned = awaitReady(vm) { it.pageBitmap?.width == 1280 }
+        assertEquals(1, turned.currentUnitIndex)
+        assertEquals(1280, turned.pagedBitmaps[1]?.width)
+        advanceTimeBy(1_100)
+    }
+
+    /** A paged book whose pictures are only ready once the test says so. */
+    private class HeldPagesEngine(
+        private val pages: Int,
+        private val widthFromViewport: Boolean = false
+    ) : DocumentEngine {
+        private val gates = List(pages) { CompletableDeferred<Unit>() }
+        val started = mutableListOf<Int>()
+
+        fun finish(page: Int) {
+            gates[page].complete(Unit)
+        }
+
+        fun finishAll() = gates.forEach { it.complete(Unit) }
+
+        override val formats = setOf(BookFormat.CBZ)
+        override suspend fun readMetadata(source: BookSource) = BookMetadata(null, null, null, null, null, null)
+        override suspend fun open(source: BookSource): OpenedDocument = HeldPages()
+
+        private inner class HeldPages : OpenedDocument, PagedPageRenderer {
+            override val layoutKind = LayoutKind.PAGED
+            override val toc = emptyList<TocEntry>()
+            override val units = pages
+            override suspend fun unitText(index: Int) = ""
+            override suspend fun search(query: String) = emptyList<Locator>()
+            override fun resolve(locator: Locator) = locator
+            override fun close() = Unit
+
+            override suspend fun renderPage(index: Int, maxWidthPx: Int): Bitmap? {
+                started += index
+                gates[index].await()
+                val width = if (widthFromViewport) maxWidthPx else widthOf(index)
+                return Bitmap.createBitmap(width, 100, Bitmap.Config.ARGB_8888)
+            }
+        }
+
+        companion object {
+            fun widthOf(page: Int) = 100 + page
+        }
     }
 
     private fun createPngBytes(width: Int, height: Int, color: Int): ByteArray {

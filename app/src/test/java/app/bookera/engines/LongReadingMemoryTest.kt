@@ -18,9 +18,15 @@ import app.bookera.engines.model.BookBlock
 import app.bookera.engines.model.BookUnit
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.InputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.random.Random
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -40,6 +46,7 @@ import org.robolectric.annotation.Config
 class LongReadingMemoryTest {
 
     private lateinit var context: Context
+    private var streamOpens = 0
 
     @Before
     fun setUp() {
@@ -173,6 +180,121 @@ class LongReadingMemoryTest {
         }
     }
 
+    @Test
+    fun `reading a content uri epub does not go through the whole file again for every chapter`() = runTest {
+        val source = epubSource("seek.epub", 8) { listOf("img$it.png") }
+        EpubDocumentEngine(context).open(source).use { doc ->
+            val opensToOpen = streamOpens
+            assertTrue("Opening the book read the file $opensToOpen times", opensToOpen <= 2)
+            for (index in 0 until doc.units) {
+                assertEquals(IMAGE_BYTES, (doc as ReflowableBookProvider).unitDocument(index).images().single().bytes?.size)
+            }
+            assertEquals("Reading chapters must not start the file again", opensToOpen, streamOpens)
+        }
+        assertNoCopiesLeft()
+    }
+
+    @Test
+    fun `reading a content uri comic does not go through the whole file again for every page`() = runTest {
+        val source = contentSource("seek.cbz", BookFormat.CBZ, (1..8).associate { "$it.png" to createPngBytes(32 + it, 48) })
+        CbzDocumentEngine(context).open(source).use { doc ->
+            val opensToOpen = streamOpens
+            assertTrue("Opening the book read the file $opensToOpen times", opensToOpen <= 2)
+            for (page in 0 until doc.units) assertNotNull((doc as PagedPageRenderer).renderPage(page, 100, 100))
+            assertEquals("Reading pages must not start the file again", opensToOpen, streamOpens)
+        }
+        assertNoCopiesLeft()
+    }
+
+    @Test
+    fun `a book stays readable when the system clears the cache`() = runTest {
+        val source = epubSource("cleared.epub", 3) { listOf("img$it.png") }
+        EpubDocumentEngine(context).open(source).use { doc ->
+            assertTrue("The test needs a copy to remove", copies().isNotEmpty())
+            copies().forEach { assertTrue(it.delete()) }
+            assertEquals("needle 2", doc.unitText(2).lineSequence().first())
+        }
+    }
+
+    @Test
+    fun `a book that cannot be opened leaves no copy behind`() = runTest {
+        val source = contentSource("empty.cbz", BookFormat.CBZ, mapOf("readme.txt" to ByteArray(10)))
+        assertNotNull(runCatching { CbzDocumentEngine(context).open(source) }.exceptionOrNull())
+        val epub = contentSource("empty.epub", BookFormat.EPUB, mapOf("readme.txt" to ByteArray(10)))
+        assertNotNull(runCatching { EpubDocumentEngine(context).open(epub) }.exceptionOrNull())
+        assertNoCopiesLeft()
+    }
+
+    @Test
+    fun `leaving while a book is being copied stops the copy and leaves nothing behind`() = runTest {
+        val opens = cancelledOpens(cancelAtEnd = false)
+        opens.forEach { (name, stream) ->
+            assertTrue("$name: the copy went on for ${stream.readsAfterCancel} reads", stream.readsAfterCancel <= 1)
+        }
+        assertNoCopiesLeft()
+    }
+
+    @Test
+    fun `leaving just before a book has finished opening leaves no copy behind`() = runTest {
+        cancelledOpens(cancelAtEnd = true)
+        assertNoCopiesLeft()
+    }
+
+    /** Opens an EPUB and a comic, each cancelled while its file is being read. */
+    private suspend fun TestScope.cancelledOpens(cancelAtEnd: Boolean): Map<String, CancellingStream> {
+        val sources = listOf(
+            EpubDocumentEngine(context) to epubSource("left.epub", 3) { listOf("img$it.png") },
+            CbzDocumentEngine(context) to contentSource("left.cbz", BookFormat.CBZ, mapOf("1.png" to createPngBytes(32, 48)))
+        )
+        return sources.associate { (engine, source) ->
+            val uri = Uri.parse(source.uri)
+            val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+            lateinit var opening: Job
+            lateinit var stream: CancellingStream
+            Shadows.shadowOf(context.contentResolver).registerInputStreamSupplier(uri) {
+                CancellingStream(bytes, cancelAtEnd) { opening.cancel() }.also { stream = it }
+            }
+            opening = backgroundScope.async(start = CoroutineStart.LAZY) { engine.open(source) }
+            opening.start()
+            opening.join()
+            assertTrue("${source.displayName} should have been cancelled", opening.isCancelled)
+            source.displayName to stream
+        }
+    }
+
+    private class CancellingStream(
+        bytes: ByteArray,
+        private val cancelAtEnd: Boolean,
+        private val cancel: () -> Unit
+    ) : InputStream() {
+        private val input = ByteArrayInputStream(bytes)
+        private var cancelled = false
+        var readsAfterCancel = 0
+            private set
+
+        override fun read(): Int = ByteArray(1).let { if (read(it, 0, 1) < 0) -1 else it[0].toInt() and 0xFF }
+
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (cancelled) readsAfterCancel++
+            val count = input.read(b, off, minOf(len, 256))
+            if (!cancelled && (count < 0 || !cancelAtEnd)) {
+                cancelled = true
+                cancel()
+            }
+            return count
+        }
+    }
+
+    private fun copies(): List<File> =
+        context.cacheDir.walkTopDown().filter { it.isFile && it.name.startsWith("bookera-archive-") }.toList()
+
+    /** Copies are deleted in the background after a book is closed. */
+    private fun assertNoCopiesLeft() {
+        val deadline = System.nanoTime() + 5_000_000_000L
+        while (copies().isNotEmpty() && System.nanoTime() < deadline) Thread.sleep(10)
+        assertEquals(emptyList<File>(), copies())
+    }
+
     private fun BookUnit.images(): List<BookBlock.Image> = blocks.filterIsInstance<BookBlock.Image>()
 
     private fun epubSource(
@@ -214,6 +336,7 @@ class LongReadingMemoryTest {
         }.toByteArray()
         val uri = Uri.parse("content://bookera.test/$name")
         Shadows.shadowOf(context.contentResolver).registerInputStreamSupplier(uri) {
+            streamOpens++
             ByteArrayInputStream(zipBytes)
         }
         return BookSource(uri = uri.toString(), fileHash = "hash_$name", format = format, displayName = name)

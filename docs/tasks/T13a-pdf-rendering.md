@@ -5,7 +5,7 @@
 - size: M
 - loop-safe: no
 
-Status 2026-12-23: code and automatic checks done; device checks open, so the task is not done.
+Status 2026-12-23: code, automatic checks and device checks done; the [human] check with real PDFs is open.
 
 ## Goal
 Show PDF pages through PDFium instead of Android's `PdfRenderer`, with contents, passwords and a page grid. Text selection and search are T13b; crop and two-page split are T13c.
@@ -47,7 +47,10 @@ Zooming enlarges the rendered page and does not redraw it sharper.
 
 ## Results (2026-12-23)
 - [auto] PASS: `docs/evidence/T13a/verify-20261223-080818.txt` — 181 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 93 warnings.
-- [device] BLOCKED: no emulator was running. The computer tests use a stand-in for PDFium, so drawing a real PDF is not proven yet.
+- [device] PASS on `Small_Phone` (2026-12-23), with generated PDFs and `sample.pdf`: page 3 renders, the grid opens a page (English and Arabic), a wrong password is refused and the right one opens the file, and tall pages scroll. Evidence: PNG files in `docs/evidence/T13a/`.
+- Fault found on the device and fixed: with the keyboard open, Android moved the whole window up and the app added its own space for the keyboard on top, so the password card was cut off. `MainActivity` now uses `adjustResize`, and the card stays below the top bar. On a small phone the card scrolls to reach its buttons (`docs/evidence/T13a/password-keyboard.png`). The reader's search panel was checked with the keyboard open too.
+- Fault found in review and fixed: a page still being drawn while the device was turned was kept at the old size. The test failed on the old code.
+- After all device and review fixes, verify again: PASS, `docs/evidence/T13a/verify-20261223-092018.txt` — 195 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 93 warnings.
 - [human] open.
 - Review: a PDFium load failure was reported as a damaged file, a cancelled open left the file open, a failed page count left the file open, and the page grid could reopen after an error. All four are fixed; the first two have tests.
 

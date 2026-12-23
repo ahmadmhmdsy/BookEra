@@ -32,4 +32,4 @@
 ## Results (2026-12-22)
 - [auto] verify: PASS — `docs/evidence/T22a/verify-20261222-151741.txt` (172 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 94 warnings); no test file changed
 - [auto] File size: PASS, the largest file is 650 lines
-- [device] Open: covered once together with T22b, when the emulator runs again
+- [device] PASS (2026-12-23), together with T22b; see `docs/tasks/T22b-split-reader-screen.md`

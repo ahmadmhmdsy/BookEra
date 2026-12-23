@@ -3,12 +3,16 @@ package app.bookera.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -20,6 +24,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.core.app.ApplicationProvider
 import app.bookera.BookEraApplication
+import app.bookera.R
 import app.bookera.core.contracts.BookFormat
 import app.bookera.data.scan.FileHasher
 import app.bookera.di.AppContainer
@@ -192,6 +197,67 @@ class BookEraAppOpenWithTest {
             runBlocking { container.settingsRepository.getActiveReaderFileHash() } == null
         }
         assertNull(runBlocking { container.settingsRepository.getActiveReaderFileHash() })
+    }
+
+    @Test
+    fun `a book opened from another app is not hidden behind the open drawer`() {
+        val dir = tempFolder.newFolder("drawer_open_with")
+        val betaFile = File(dir, "Beta Book.txt").apply { writeText(longBookText("Beta"), Charsets.UTF_8) }
+        val pendingIntent = mutableStateOf<Intent?>(null)
+        showLibraryWithOpenDrawer(pendingIntent)
+
+        composeRule.runOnUiThread {
+            pendingIntent.value = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(Uri.fromFile(betaFile), "text/plain")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        }
+        waitForReader()
+        waitForDrawerToClose()
+    }
+
+    @Test
+    fun `back closes the open drawer and stays in the library`() {
+        val backDispatcher = showLibraryWithOpenDrawer(mutableStateOf(null))
+
+        composeRule.runOnUiThread { backDispatcher().onBackPressed() }
+        waitForDrawerToClose()
+        composeRule.onNodeWithTag("open_drawer_button").assertIsDisplayed()
+    }
+
+    private fun showLibraryWithOpenDrawer(pendingIntent: MutableState<Intent?>): () -> OnBackPressedDispatcher {
+        val container = AppContainer(context, settingsDataStore).also { containers.add(it) }
+        val owner = newSessionOwner()
+        runBlocking {
+            container.settingsRepository.setStorageAccessTier(StorageAccessTier.ALL_FILES)
+            container.settingsRepository.setActiveReaderFileHash(null)
+        }
+        lateinit var backDispatcher: OnBackPressedDispatcher
+        composeRule.setContent {
+            backDispatcher = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
+            CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+                BookEraApp(
+                    appContainer = container,
+                    externalIntent = pendingIntent.value,
+                    onExternalIntentConsumed = { pendingIntent.value = null }
+                )
+            }
+        }
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.waitForIdle()
+            composeRule.onAllNodes(hasTestTag("open_drawer_button")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("open_drawer_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText(context.getString(R.string.drawer_offline_badge)).assertIsDisplayed()
+        return { backDispatcher }
+    }
+
+    private fun waitForDrawerToClose() {
+        composeRule.waitUntil("the drawer to close", timeoutMillis = 10_000) {
+            composeRule.waitForIdle()
+            !composeRule.onNodeWithText(context.getString(R.string.drawer_offline_badge)).isDisplayed()
+        }
     }
 
     @Test

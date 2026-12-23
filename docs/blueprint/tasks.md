@@ -344,7 +344,7 @@ While typing in "Search in book" before pressing Search, the panel shows "No mat
 
 Implement SpeechController with android.speech.tts.TextToSpeech, used while the reader is open (no background service yet).
 - Split the unit text into sentences (handle Arabic punctuation ، ؟ ؛ and periods). Queue a few sentences ahead.
-- Choose the voice language from the book's language, else detect per paragraph (Arabic script vs Latin) and switch voices.
+- Choose the voice language from the book's language, else detect per paragraph (Arabic script vs Latin) and switch voices. A paragraph in Arabic script is read by an Arabic voice when the book's language is not written in that script (2026-12-23).
 - Highlight the current sentence on the page and turn pages automatically.
 - Mini player bar in the reader: play/pause, previous/next sentence, speed (0.5x–2x), pitch, stop, sleep timer (15/30/60 min, end of chapter).
 - If the needed voice is missing, show a sheet explaining how to install it, with a button that opens TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA.
@@ -421,15 +421,16 @@ Turn the AI Studio export into a clean local project that builds with gradlew.ba
 - [human] Read-aloud on arabic.txt without an Arabic voice shows the install-voice sheet (PASS 2026-12-21: reproduced by disabling Google TTS on both AVDs; the user accepted the simulation — docs/evidence/T11/speech.txt)
 
 ## T22a — Split ReaderViewModel
-- status: doing
+- status: done
 - milestone: v1.0
 - depends: T21
 - fit: ai-studio=yes; dsh=yes
 - size: L
 - loop-safe: no
-- done-in:
+- done-in: claude-code
 - progress: 2026-12-20 (dsh): rescoped from T22. Baseline after T27: verify PASS (docs/evidence/T27/verify-20261220-155546.txt — 115 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings); line counts: ReaderViewModel.kt 2,706, ReaderScreen.kt 1,506, ReflowCanvasViewer.kt 922, ReaderAnnotationComponents.kt 905; ReaderSettingsSheet.kt is 826 and stays outside this split.
 - progress: 2026-12-22 (claude-code): split into 12 files, the largest 650 lines; verify PASS (docs/evidence/T22a/verify-20261222-151741.txt — 172 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 94 warnings). Open: the device check, done once together with T22b.
+- progress: 2026-12-23 (claude-code): device check PASS, covered with T22b (docs/evidence/T22b/). verify PASS (docs/evidence/T13a/verify-20261223-092018.txt — 195 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 93 warnings).
 
 ### Goal
 `ui/screens/reader/ReaderViewModel.kt` (2,706 lines) is too large; split its responsibilities so later tasks (PDF, EPUB, TTS service) touch small files.
@@ -445,15 +446,16 @@ Turn the AI Studio export into a clean local project that builds with gradlew.ba
 - [device] Open a TXT, an FB2 and a CBZ; page, highlight, search, read aloud still work (covered once together with T22b)
 
 ## T22b — Split ReaderScreen and viewer components
-- status: doing
+- status: done
 - milestone: v1.0
 - depends: T22a, T27
 - fit: ai-studio=yes; dsh=yes
 - size: L
 - loop-safe: no
-- done-in:
+- done-in: claude-code
 - progress: 2026-12-20 (dsh): rescoped from T22 after T27; baseline after T27: verify PASS (docs/evidence/T27/verify-20261220-155546.txt — 115 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 91 warnings); line counts: ReaderScreen.kt 1,506, ReflowCanvasViewer.kt 922, ReaderAnnotationComponents.kt 905.
 - progress: 2026-12-22 (claude-code): split into 10 files, the largest 709 lines; verify PASS (docs/evidence/T22b/verify-20261222-152556.txt — 172 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 94 warnings). Open: the device check, which also covers T22a.
+- progress: 2026-12-23 (claude-code): device check PASS for TXT, FB2 and CBZ (docs/evidence/T22b/); two older faults found and fixed: empty search previews, and Arabic paragraphs read by the English voice in books marked English. verify PASS (docs/evidence/T13a/verify-20261223-092018.txt — 195 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 93 warnings).
 
 ### Goal
 Split `ReaderScreen.kt`, `ReflowCanvasViewer.kt` and `ReaderAnnotationComponents.kt` so the reader UI files stay near 800 lines and later tasks touch small files.
@@ -477,7 +479,7 @@ Split `ReaderScreen.kt`, `ReflowCanvasViewer.kt` and `ReaderAnnotationComponents
 - split: T13a render + zoom + thumbnails; T13b text selection + highlights + search; T13c crop + two-page split
 - loop-safe: no
 - done-in:
-- progress: 2026-12-23 (claude-code): T13a code done (PDFium engine, outline, password card, page grid); verify PASS, device and human checks open. See docs/tasks/T13a-pdf-rendering.md.
+- progress: 2026-12-23 (claude-code): T13a code done (PDFium engine, outline, password card, page grid); verify PASS, device check PASS 2026-12-23, human check with real PDFs open. See docs/tasks/T13a-pdf-rendering.md.
 
 ### Goal
 Full PDF reading through DocumentEngine with PdfiumAndroid (io.legere:pdfiumandroid).
@@ -822,14 +824,15 @@ Tapping "Back to library" on the reader's corrupt/unreadable error card lands on
 Opening the same corrupt EPUB through a non-persistable MediaStore content URI takes the transient reader path and does not show the error card: the UI shows a blank reader titled "bad" with "Chapter 1: Foundations" / "Page 1 of 1 in chapter" / 0%. The truncated ZIP's readable prefix is accepted by the streaming ZipInputStream path (the file:// path uses ZipFile and rejects it). One top-bar Back from that screen goes straight to the library, so the previous reader is not beneath it; the transient branch navigates with `launchSingleTop = true` (BookEraApp.kt:353). Evidence: docs/evidence/T28/followup-transient-content-uri-blank-reader-095953.png, followup-transient-content-uri-blank-reader2-100015.png, followup-transient-content-uri-back-one-tap-100251.png and docs/evidence/T28/device-notes.txt. Fixed in T29: the streaming path now validates streamed archives through a bounded temp file and ZipFile, and transient external opens stack instead of replacing the open reader. No code was changed for it in T28; see T29 for the fix and its evidence.
 
 ## T29 — Reject truncated streamed archives and stack transient external readers
-- status: doing
+- status: done
 - milestone: v1.0
 - depends: T28
 - fit: ai-studio=no (local follow-up); dsh=yes
 - size: S
 - loop-safe: no
-- done-in:
+- done-in: claude-code
 - progress: 2026-12-21 (dsh): fixed both parts of the T28 follow-up, as approved by the user. `ZipSourceHelper.isValidZipArchive` now copies a content-URI stream to a temp file in `context.cacheDir` bounded by `BoundedRead.MAX_BOOK_BYTES` (cleaned up in `finally`; `BookTooLargeException` still propagates) and validates it with `ZipFile`, so a truncated archive without its central directory is rejected on the transient path exactly like the local `file://` path. Removed `launchSingleTop = true` from the transient external-open navigation in `BookEraApp` so it stacks over an open reader; the top-bar back returns to the previous reader and its active hash. Added `ZipSourceHelperTest` cases for a valid and a truncated remote ZIP, and a `BookEraAppOpenWithTest` case using an injected `takePersistableReadPermission = { _, _ -> false }` that opens Alpha, delivers a corrupt content URI, sees the error card, verifies no library row was added, and one Back restores Alpha. Focused runs PASS (ZipSourceHelperTest 4/4, BookEraAppOpenWithTest 4/4); full verify PASS: docs/evidence/T29/verify-20261221-144706.txt — 119 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 92 warnings. Device check pending: the user's emulator was in use when this landed, so no adb/device command was run. No contract or dependency change.
+- progress: 2026-12-23 (claude-code): device check PASS (docs/evidence/T29/). verify PASS (docs/evidence/T13a/verify-20261223-092018.txt — 195 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 93 warnings).
 
 ### Goal
 A corrupt or truncated book opened through a non-persistable content URI shows the reader's error card instead of a blank reader, and a transient external open stacks over an open reader instead of replacing it.
@@ -841,7 +844,7 @@ A corrupt or truncated book opened through a non-persistable content URI shows t
 
 ### Acceptance
 - [auto] verify passes (PASS 2026-12-21: docs/evidence/T29/verify-20261221-144706.txt — 119 tests, 0 failures, 0 errors, 1 allowlisted skip; lint 0 errors, 92 warnings; focused ZipSourceHelperTest 4/4 and BookEraAppOpenWithTest 4/4)
-- [device] Pending (2026-12-21: emulator in use by the user; do not disturb). With an English reader open, VIEW a corrupt EPUB through a MediaStore content URI, see the error card, and tap top-bar Back to return to the previous reader. Repeat with a valid content-URI book to confirm it stacks.
+- [device] PASS (2026-12-23, Small_Phone): with a TXT open at page 2, a damaged EPUB opened through a MediaStore content URI showed the error card, and Back returned to page 2; a valid EPUB also stacked and Back returned. Evidence: docs/evidence/T29/.
 - [human] Confirm the error card and Back behaviour on a free emulator/device.
 
 ### Notes for the agent
@@ -849,14 +852,15 @@ A corrupt or truncated book opened through a non-persistable content URI shows t
 - `ShadowContentResolver.takePersistableUriPermission` always succeeds under Robolectric, so the UI test injects a false permission grant through `BookEraApp`'s defaulted `takePersistableReadPermission` hook.
 
 ## T30 — Typed-tashkeel search toggle and pre-submit "No matches found" fix
-- status: doing
+- status: done
 - milestone: v1.0
 - depends: T10
 - fit: ai-studio=no (local follow-up); dsh=yes
 - size: M
 - loop-safe: no
-- done-in:
+- done-in: claude-code
 - progress: 2026-12-21 (dsh): implemented the user-approved hybrid option. Default search is unchanged (ignores tashkeel/tatweel and keeps the Arabic letter folds); with the new session-only "Match typed tashkeel" switch ON, a query that contains tashkeel requires every typed mark (by count) on its base-letter cluster, while untyped text marks remain wildcards and substring matching is preserved. Unvowelled or tatweel-only queries stay broad even with the switch ON. The switch is off by default and appears only for Arabic content or a query containing Arabic script; changing it re-runs an already submitted query immediately and leaves an edited, unsubmitted query alone. Hints explain when to type tashkeel (ON) or that tashkeel is ignored (OFF). "No matches found" now appears only after a search for the exact submitted query completes with zero results, fixing the T10 false negative while typing before submit. Wired through an optional `SearchOptionsAware` side interface in `domain/reader` (no `core/contracts/` change), implemented by the TXT/EPUB/DOCX/FB2 engines; PDF/CBZ already return no search results and the search UI is reflowable-only. Added `ArabicTashkeelSearchFixture` (minimal pairs, separate from T10's fixture) with 4 pure tests (broad default, typed marks/wildcards, letter folding, raw offsets) and 2 Compose UI tests (toggle visibility, labels/state, hints, re-run on toggle, no pre-submit no-results, post-submit no-results). Focused runs PASS (`ArabicTashkeelSearchTest` 4/4, `ReflowAnnotationsAndSearchTest` 7/7); full verify PASS: docs/evidence/T30/verify-20261221-151405.txt — 125 tests, 0 failures, 0 errors, 1 allowlisted skip; lint 0 errors, 92 warnings. Device/human checks pending while the user's emulator is in use; no adb/device command was run. No contract or dependency change.
+- progress: 2026-12-23 (claude-code): device check PASS (docs/evidence/T30/). verify PASS (docs/evidence/T13a/verify-20261223-092018.txt — 195 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 93 warnings).
 
 ### Goal
 A reader searching an Arabic book can require the tashkeel they typed without changing default search, and never sees a false "No matches found" while typing before submitting.
@@ -873,7 +877,7 @@ A reader searching an Arabic book can require the tashkeel they typed without ch
 ### Acceptance
 - [auto] verify passes (PASS 2026-12-21: docs/evidence/T30/verify-20261221-151405.txt — 125 tests, 0 failures, 0 errors, 1 allowlisted skip; lint 0 errors, 92 warnings).
 - [auto] Typed-tashkeel fixture tests and search-panel UI tests pass (PASS: `ArabicTashkeelSearchTest` 4/4; focused `ReflowAnnotationsAndSearchTest` 7/7).
-- [device] Pending (2026-12-21: emulator in use by the user; do not disturb). On a free emulator/device, open an Arabic book (e.g. arabic.txt), open Search, and check: switch off by default; typing كتب shows no "No matches found" before submit; submitting returns results; typing a vowelled query with the switch ON narrows results to the typed marks; turning the switch OFF re-runs the submitted query broad; the narrow/ignored hints appear in the right states; an English book shows no switch until an Arabic query is typed.
+- [device] PASS (2026-12-23, Small_Phone; docs/evidence/T30/device-search.txt). In arabic.txt the switch is off by default and nothing says "No matches found" before submit. The vowelled الْكُتُبِ gave 100 results (the display limit) with the switch off, 91 with it on (the file has exactly 91), and 100 again when turned off. Both hints appeared in the right states. english.txt showed no switch until an Arabic query was entered. Queries were pasted, because adb cannot type Arabic.
 - [human] Confirm the switch and hint wording and behaviour in English and Arabic, and that the T10 false "No matches found" before submit is gone.
 
 ### Notes for the agent
@@ -883,14 +887,15 @@ A reader searching an Arabic book can require the tashkeel they typed without ch
 - At 360dp the top bar keeps Search in the overflow menu; the UI tests open Search through `reader_overflow_button` and advance the test dispatcher between ViewModel-driven state changes and Compose assertions.
 
 ## T31 — Voices & engines directory (Phase 1)
-- status: doing
+- status: done
 - milestone: v1.0
 - depends: T11
 - fit: ai-studio=no (local follow-up); dsh=yes
 - size: M
 - loop-safe: no
-- done-in:
+- done-in: claude-code
 - progress: 2026-12-21 (dsh): implemented the user-approved Phase 1 Voices & engines directory; no network, permission, dependency, D1 or `core/contracts/` change. A full-screen dialog reachable from Settings → Read aloud, the reader overflow menu, the reader settings sheet, and the read-aloud mini player's tuning panel shows the current engine, installed engines when more than one, counts and grouped lists of Arabic/local/network voices with per-voice local/network badges, and states that read-aloud uses local voices only. It opens system TTS settings (with an accessibility-settings fallback) or the existing install-voice-data intent, and lists Google Text-to-Speech, eSpeak NG and SherpaTTS as third-party options with user-tapped links and an explicit no-download/no-endorsement/no-superiority note. The shared `TtsCatalogInspector` now backs both the directory and the diagnostics TTS card (log strings unchanged); the installed-engine picker is deferred until a clean device probe. T11's missing-voice flow is unchanged. Focused runs PASS (`TtsCatalogTest` 5/5, `VoicesAndEnginesDialogTest` 7/7); full verify PASS: docs/evidence/T31/verify-20261221-160216.txt — 138 tests, 0 failures, 0 errors, 1 allowlisted skip; lint 0 errors, 93 warnings. One unrelated full-run flake (`ReaderErrorHandlingTest` About license-dialog wait) passed focused (6/6) and on the clean full rerun. Follow-up (2026-12-22, dsh): a first device pass on emulator-5554 found that Google TTS reports 473 voices here, so listing every non-Arabic voice pushed the third-party directory to the end of the dialog (measured ~100 swipes). Other local and network-required voice groups now start collapsed behind a Show voices/Hide voices toggle while Arabic voices stay expanded; focused `VoicesAndEnginesDialogTest` 8/8 and full verify PASS: docs/evidence/T31/verify-20261222-082513.txt — 139 tests, 0 failures, 0 errors, 1 allowlisted skip; lint 0 errors, 93 warnings. Device pass confirmed the Settings → Read aloud entry, live engine/counts/Arabic voices, system TTS settings launch, install-voice-data intent launch (Google TTS routes that intent to Google Voice Typing settings on this image), and the eSpeak link opening F-Droid in Chrome; the third-party directory was reachable only after scrolling through all 473 voices before this fix. Remaining device checks paused when the emulator stopped: post-fix dialog, other entry points, active read-aloud, Arabic RTL, larger screen and remaining links.
+- progress: 2026-12-23 (claude-code): remaining device checks PASS (docs/evidence/T31/). verify PASS (docs/evidence/T13a/verify-20261223-092018.txt — 195 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 93 warnings).
 
 ### Goal
 A reader can see which TTS engine and voices their device has, reach system settings to change engines or install voice data, and find honest third-party alternatives, without BookEra downloading or installing anything.
@@ -907,7 +912,7 @@ A reader can see which TTS engine and voices their device has, reach system sett
 ### Acceptance
 - [auto] verify passes (PASS 2026-12-22: docs/evidence/T31/verify-20261222-082513.txt — 139 tests, 0 failures, 0 errors, 1 allowlisted skip; lint 0 errors, 93 warnings; earlier 2026-12-21 run: docs/evidence/T31/verify-20261221-160216.txt — 138 tests, 0 failures, 0 errors, 1 allowlisted skip; lint 0 errors, 93 warnings).
 - [auto] Focused tests pass (PASS: `TtsCatalogTest` 5/5, `VoicesAndEnginesDialogTest` 8/8; reader wiring covered by `SpeechControllerAndReaderTtsTest` and `ReaderSettingsAndControlsTest`).
-- [device] In progress (2026-12-22 on emulator-5554; evidence in docs/evidence/T31/): Settings → Read aloud → Voices & engines opens the dialog at 360x640dp outside system bars; the current engine (`com.google.android.tts`, 473 voices: 284 local, 9 Arabic, 189 network), Arabic voices and local/network badges load; Open system TTS settings opens Android's Text-to-speech output screen; Install voice data fires the existing `ACTION_INSTALL_TTS_DATA` intent (Google TTS routes it to Google Voice Typing settings on this image); the eSpeak F-Droid link opens the F-Droid page in Chrome; returning from system screens or the browser preserves the dialog. Pre-fix, the third-party directory required scrolling through all 473 voices, which motivated the collapsed non-Arabic groups. Still pending: post-fix device re-check, reader overflow/settings-sheet/mini-player entries, active read-aloud while the dialog is open, Google Play/Sherpa link taps, English/Arabic RTL, and a larger screen. Installed-engines >1/default badge could not be exercised because only `com.google.android.tts` is installed.
+- [device] PASS (2026-12-22 and 2026-12-23 on emulator-5554; evidence in docs/evidence/T31/): Settings → Read aloud → Voices & engines opens the dialog at 360x640dp outside system bars; the current engine (`com.google.android.tts`, 473 voices: 284 local, 9 Arabic, 189 network), Arabic voices and local/network badges load; Open system TTS settings opens Android's Text-to-speech output screen; Install voice data fires the existing `ACTION_INSTALL_TTS_DATA` intent (Google TTS routes it to Google Voice Typing settings on this image); the eSpeak F-Droid link opens the F-Droid page in Chrome; returning from system screens or the browser preserves the dialog. Pre-fix, the third-party directory required scrolling through all 473 voices, which motivated the collapsed non-Arabic groups. PASS after the fix (2026-12-23): the third-party list is one swipe away; the dialog opens from the reader menu, the settings sheet and the mini player; reading aloud went on under the open dialog; the Google Play and Sherpa links opened their apps; Arabic right-to-left and a large screen (800x1280dp) look right. On wide screens the reader has no overflow menu, so the entry is in the settings sheet and the mini player there. Installed-engines >1/default badge could not be exercised because only `com.google.android.tts` is installed.
 - [human] Confirm the third-party facts/wording and the no-download/no-endorsement promise; confirm links only open on tap; run the listening test; decide whether the installed-engine picker is wanted after the device probe; decide whether the install-voice-data handler (Voice Typing on Google TTS) is acceptable or should be relabelled.
 
 ### Notes for the agent
@@ -942,13 +947,14 @@ The same code gives the same test result every time, on Windows and on Linux.
 - [auto] `.\scripts\verify.ps1` exits 0
 
 ## T33 — Bounded memory in long reading sessions
-- status: doing
+- status: done
 - milestone: v1.0
 - depends: T25, T32
 - fit: ai-studio=no (local); dsh=yes
 - size: M
 - loop-safe: no
-- done-in:
+- done-in: claude-code
+- progress: 2026-12-23 (claude-code): both device checks PASS (docs/evidence/T33/); two faults found and fixed, see docs/tasks/T33-bounded-memory.md. verify PASS (docs/evidence/T13a/verify-20261223-092018.txt — 195 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 93 warnings).
 
 ### Goal
 Long comics and image-heavy EPUBs can be read for hours without an error or running out of memory.
@@ -965,13 +971,14 @@ Long comics and image-heavy EPUBs can be read for hours without an error or runn
 - [device] An image-heavy EPUB can be read and searched to the end without a crash
 
 ## T34 — Crash report, links and voice engines
-- status: doing
+- status: done
 - milestone: v1.0
 - depends: T31, T32
 - fit: ai-studio=no (local); dsh=yes
 - size: M
 - loop-safe: no
-- done-in:
+- done-in: claude-code
+- progress: 2026-12-23 (claude-code): both device checks PASS (docs/evidence/T34/); two drawer faults found and fixed. Open: the human check with a second voice engine. verify PASS (docs/evidence/T13a/verify-20261223-092018.txt — 195 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 93 warnings).
 
 ### Goal
 Problems can be reported offline, links in books work, and installed voice engines are visible.
