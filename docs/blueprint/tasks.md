@@ -640,6 +640,7 @@ Comic archives in RAR format open like CBZ.
 - milestone: v1.0
 - depends: T20a and T20b on T23; T20c on T24
 - split: T20a shrinking, signing setup, permissions; T20b benchmark, 16 KB, upgrade test, store texts; T20c publish on GitHub
+- progress: 2026-12-23 (claude-code): the automatic GitHub release was set up early at the user's request (`.github/workflows/release.yml`, steps for the owner in `docs/releasing.md`). A `v*` tag builds, signs and publishes the APK. Still open: the user's signing key and the three GitHub secrets; no tag has been pushed. README, changelog and screenshots written.
 - fit: ai-studio=no (signing, benchmarks); dsh=yes
 - size: M
 - loop-safe: no
