@@ -2,9 +2,16 @@ package app.bookera.engines.pdf
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Point
+import android.graphics.PointF
+import android.graphics.RectF
 import android.os.ParcelFileDescriptor
 import android.util.Size
+import app.bookera.domain.model.PageRect
+import app.bookera.domain.reader.PageText
+import app.bookera.domain.reader.PageTextBuilder
 import io.legere.pdfiumandroid.PdfDocument
+import io.legere.pdfiumandroid.PdfPage
 import io.legere.pdfiumandroid.PdfiumCore
 import io.legere.pdfiumandroid.api.Bookmark
 import io.legere.pdfiumandroid.api.Config
@@ -29,6 +36,9 @@ internal interface PdfFile : AutoCloseable {
 
     /** Draws the whole page over all of [target]. Throws when the page cannot be read. */
     fun drawPage(index: Int, target: Bitmap)
+
+    /** The page's characters in reading order. Empty for a scan. Throws when the page cannot be read. */
+    fun pageText(index: Int): PageText
 }
 
 internal class PdfPasswordRequiredException(cause: Throwable? = null) :
@@ -85,8 +95,7 @@ private class PdfiumFile(private val document: PdfDocument) : PdfFile {
     }
 
     override fun drawPage(index: Int, target: Bitmap) {
-        val page = document.openPage(index) ?: throw IOException("PDF page ${index + 1} cannot be read")
-        page.use {
+        openPage(index).use {
             it.renderPageBitmap(
                 bitmap = target,
                 startX = 0,
@@ -98,6 +107,24 @@ private class PdfiumFile(private val document: PdfDocument) : PdfFile {
         }
     }
 
+    override fun pageText(index: Int): PageText {
+        val size = pageSize(index) ?: throw IOException("PDF page ${index + 1} has no size")
+        val builder = PageTextBuilder(aspectRatio = size.width.toFloat() / size.height)
+        openPage(index).use { page ->
+            val place = PagePlacement(page)
+            page.openTextPage().use { text ->
+                for (i in 0 until text.textPageCountChars()) {
+                    val char = text.textPageGetUnicode(i)
+                    builder.add(char, text.textPageGetCharBox(i)?.let(place::toFractions))
+                }
+            }
+        }
+        return builder.build()
+    }
+
+    private fun openPage(index: Int): PdfPage =
+        document.openPage(index) ?: throw IOException("PDF page ${index + 1} cannot be read")
+
     override fun close() = document.close()
 
     private fun toItem(bookmark: Bookmark): PdfOutlineItem = PdfOutlineItem(
@@ -108,5 +135,43 @@ private class PdfiumFile(private val document: PdfDocument) : PdfFile {
 
     private companion object {
         const val SIZE_DPI = 144
+    }
+}
+
+/**
+ * Turns places on the paper (points, upwards from the bottom) into fractions of the picture that
+ * [PdfFile.drawPage] draws. PDFium answers for three points, which covers turned and cropped pages.
+ */
+private class PagePlacement(page: PdfPage) {
+    private val origin = page.toPicture(0.0, 0.0)
+    private val alongX = page.toPicture(SPAN, 0.0)
+    private val alongY = page.toPicture(0.0, SPAN)
+
+    fun toFractions(box: RectF): PageRect {
+        val a = toFraction(box.left, box.top)
+        val b = toFraction(box.right, box.bottom)
+        return PageRect(
+            left = minOf(a.x, b.x),
+            top = minOf(a.y, b.y),
+            right = maxOf(a.x, b.x),
+            bottom = maxOf(a.y, b.y)
+        )
+    }
+
+    private fun toFraction(x: Float, y: Float): PointF {
+        val dx = x / SPAN
+        val dy = y / SPAN
+        return PointF(
+            ((origin.x + dx * (alongX.x - origin.x) + dy * (alongY.x - origin.x)) / PICTURE_SIZE).toFloat(),
+            ((origin.y + dx * (alongX.y - origin.y) + dy * (alongY.y - origin.y)) / PICTURE_SIZE).toFloat()
+        )
+    }
+
+    private fun PdfPage.toPicture(x: Double, y: Double): Point =
+        mapPageCoordsToDevice(0, 0, PICTURE_SIZE, PICTURE_SIZE, 0, x, y)
+
+    private companion object {
+        const val SPAN = 1000.0
+        const val PICTURE_SIZE = 1_000_000
     }
 }

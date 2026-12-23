@@ -462,9 +462,10 @@ internal class ReaderNavigator(
         val targetUnitIdx = session.resolveUnitIndex(doc, destination)
         val targetOffset = destination.charOffset ?: 0
 
-        if (prevLocator != null &&
-            (targetUnitIdx != ready.currentUnitIndex || targetOffset != ready.currentCharOffset)
-        ) {
+        // A page of a paged book is shown whole, so a place on the same page is no journey.
+        val movesInUnit = ready != null && ready.layoutKind != LayoutKind.PAGED &&
+            targetOffset != ready.currentCharOffset
+        if (prevLocator != null && (targetUnitIdx != ready.currentUnitIndex || movesInUnit)) {
             pushHistoryAndShowBackChip(prevLocator)
         }
 

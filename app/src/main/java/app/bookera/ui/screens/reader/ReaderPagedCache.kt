@@ -3,6 +3,8 @@ package app.bookera.ui.screens.reader
 import android.graphics.Bitmap
 import app.bookera.core.contracts.LayoutKind
 import app.bookera.core.contracts.OpenedDocument
+import app.bookera.domain.reader.PageText
+import app.bookera.domain.reader.PageTextProvider
 import app.bookera.domain.reader.PagedPageRenderer
 import app.bookera.engines.common.BookFileUnavailableException
 import java.io.IOException
@@ -32,6 +34,12 @@ internal class ReaderPagedCache(
             return size > MAX_PAGED_THUMBNAILS
         }
     }
+    val pagedTextLru = object : LinkedHashMap<Int, PageText>(8, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, PageText>?): Boolean {
+            return size > MAX_PAGE_TEXTS
+        }
+    }
+    private val inFlightPageTexts = mutableSetOf<Int>()
     val inFlightPageDecodes = mutableSetOf<Int>()
     private val inFlightThumbDecodes = mutableSetOf<Int>()
     private val inFlightAspectRatios = mutableSetOf<Int>()
@@ -163,6 +171,28 @@ internal class ReaderPagedCache(
         }
     }
 
+    fun requestPageTextIfNeeded(pageIndex: Int) {
+        if (pagedTextLru.containsKey(pageIndex) || !inFlightPageTexts.add(pageIndex)) return
+        session.scope.launch {
+            try {
+                loadPageText(pageIndex)
+            } finally {
+                inFlightPageTexts.remove(pageIndex)
+            }
+        }
+    }
+
+    /** Null when the page has no text (a scan or a comic) or the book was closed meanwhile. */
+    suspend fun loadPageText(pageIndex: Int): PageText? {
+        val doc = session.openedDocument ?: return null
+        pagedTextLru[pageIndex]?.let { return it }
+        val text = (doc as? PageTextProvider)?.pageText(pageIndex) ?: return null
+        if (session.openedDocument !== doc) return null
+        pagedTextLru[pageIndex] = text
+        syncPagedCachesToUiState()
+        return text
+    }
+
     fun prefetchPagedNeighbors(
         doc: OpenedDocument,
         renderer: PagedPageRenderer,
@@ -213,7 +243,8 @@ internal class ReaderPagedCache(
                     pageBitmap = activeBitmap,
                     pagedBitmaps = pagedBitmapLru.toMap(),
                     pagedAspectRatios = pagedAspectRatios.toMap(),
-                    pagedThumbnails = pagedThumbnailLru.toMap()
+                    pagedThumbnails = pagedThumbnailLru.toMap(),
+                    pagedTexts = pagedTextLru.toMap()
                 )
             )
         }
@@ -225,14 +256,17 @@ internal class ReaderPagedCache(
         pagedBitmapLru.clear()
         pagedAspectRatios.clear()
         pagedThumbnailLru.clear()
+        pagedTextLru.clear()
         inFlightPageDecodes.clear()
         inFlightThumbDecodes.clear()
         inFlightAspectRatios.clear()
+        inFlightPageTexts.clear()
         pagedDecodeViewportWidthPx = 0
         pagedDecodeViewportHeightPx = 0
     }
 
     private companion object {
         const val MAX_PAGED_THUMBNAILS = 96
+        const val MAX_PAGE_TEXTS = 8
     }
 }

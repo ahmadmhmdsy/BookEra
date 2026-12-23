@@ -72,7 +72,8 @@ class AppContainer(
             .addMigrations(
                 BookEraDatabase.MIGRATION_1_2,
                 BookEraDatabase.MIGRATION_2_3,
-                BookEraDatabase.MIGRATION_3_4
+                BookEraDatabase.MIGRATION_3_4,
+                BookEraDatabase.MIGRATION_4_5
             )
             .build()
     }

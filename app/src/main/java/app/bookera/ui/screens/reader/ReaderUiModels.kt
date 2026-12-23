@@ -9,6 +9,7 @@ import app.bookera.core.contracts.TocEntry
 import app.bookera.data.speech.SpeechSessionState
 import app.bookera.domain.model.AppSettings
 import app.bookera.domain.model.BookAnnotation
+import app.bookera.domain.reader.PageText
 import app.bookera.reader.reflow.PaginatedUnit
 
 enum class TapZone {
@@ -66,6 +67,8 @@ sealed interface ReaderContentState {
         val pagedBitmaps: Map<Int, Bitmap> = emptyMap(),
         val pagedAspectRatios: Map<Int, Float> = emptyMap(),
         val pagedThumbnails: Map<Int, Bitmap> = emptyMap(),
+        /** Text of the pages that needed it so far; a scanned page never gets an entry. */
+        val pagedTexts: Map<Int, PageText> = emptyMap(),
         val isLoadingUnit: Boolean
     ) : ReaderContentState
 }
@@ -89,6 +92,8 @@ data class ReaderUiState(
     val isSearching: Boolean = false,
     val searchResults: List<Locator> = emptyList(),
     val activeSearchResultIndex: Int = -1,
+    /** Grows each time the reader is sent to a match. A finished search alone must not move the page. */
+    val searchJumpCount: Int = 0,
     val matchTypedTashkeel: Boolean = false,
     val searchSubmittedQuery: String? = null,
     val currentUnitSearchMatches: List<SearchRenderRange> = emptyList(),

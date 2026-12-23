@@ -76,7 +76,8 @@ class AnnotationRepository(
         isOrphaned = isOrphaned,
         bookTitleSnapshot = bookTitleSnapshot,
         createdAt = createdAt,
-        updatedAt = updatedAt
+        updatedAt = updatedAt,
+        rects = rects.orEmpty()
     )
 
     private fun BookAnnotation.toEntity(): AnnotationEntity = AnnotationEntity(
@@ -91,6 +92,7 @@ class AnnotationRepository(
         isOrphaned = isOrphaned,
         bookTitleSnapshot = bookTitleSnapshot,
         createdAt = createdAt,
-        updatedAt = updatedAt
+        updatedAt = updatedAt,
+        rects = rects.ifEmpty { null }
     )
 }

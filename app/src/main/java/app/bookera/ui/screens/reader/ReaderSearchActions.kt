@@ -4,6 +4,7 @@ import app.bookera.core.contracts.Locator
 import app.bookera.domain.reader.SearchOptionsAware
 import app.bookera.domain.reader.TextSearchOptions
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -17,8 +18,16 @@ internal class ReaderSearchActions(
 
     private var searchRequestId = 0
 
+    /** Stopped as soon as its answer is not wanted: a long PDF is read page by page. */
+    private var searchJob: Job? = null
+
+    private fun newSearchRequest(): Int {
+        searchJob?.cancel()
+        return ++searchRequestId
+    }
+
     fun toggleSearch(visible: Boolean) {
-        if (!visible) searchRequestId++
+        if (!visible) newSearchRequest()
         session.uiState.update {
             if (!visible) {
                 it.copy(
@@ -56,7 +65,7 @@ internal class ReaderSearchActions(
         val doc = session.openedDocument ?: return
         val state = session.uiState.value
         val query = state.searchQuery.trim()
-        val requestId = ++searchRequestId
+        val requestId = newSearchRequest()
         if (query.isEmpty()) {
             session.uiState.update {
                 it.copy(
@@ -70,7 +79,7 @@ internal class ReaderSearchActions(
             return
         }
         val options = TextSearchOptions(matchTypedTashkeel = state.matchTypedTashkeel)
-        session.scope.launch {
+        searchJob = session.scope.launch {
             // The search may have been closed or replaced before this coroutine started.
             if (requestId != searchRequestId) return@launch
             session.uiState.update { it.copy(isSearching = true) }
@@ -126,6 +135,7 @@ internal class ReaderSearchActions(
             val ready = state.contentState as? ReaderContentState.Ready
             state.copy(
                 activeSearchResultIndex = index,
+                searchJumpCount = state.searchJumpCount + 1,
                 currentUnitSearchMatches = anchors.computeSearchMatchesForUnit(
                     ready = ready,
                     results = results,

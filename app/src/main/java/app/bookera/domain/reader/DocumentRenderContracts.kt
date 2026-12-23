@@ -288,7 +288,7 @@ object ReaderTextUtils {
             fileHash = fileHash,
             href = href,
             page = if (layoutKind == LayoutKind.PAGED) unitIndex else null,
-            charOffset = if (layoutKind == LayoutKind.REFLOWABLE) safeStart else null,
+            charOffset = safeStart,
             progression = unitProg,
             totalProgression = totalProg,
             textBefore = rawText.substring(beforeStart, safeStart),

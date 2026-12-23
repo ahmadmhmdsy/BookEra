@@ -3,12 +3,23 @@ package app.bookera.ui.reader
 import android.content.Context
 import android.graphics.Typeface
 import android.util.Size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -32,6 +43,8 @@ import app.bookera.testsupport.closeWhenIdle
 import app.bookera.ui.screens.reader.ReaderContentState
 import app.bookera.ui.screens.reader.ReaderScreen
 import app.bookera.ui.screens.reader.ReaderViewModel
+import app.bookera.ui.screens.reader.rectsFor
+import app.bookera.ui.screens.reader.selectionToolbarTop
 import app.bookera.ui.theme.BookEraTheme
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +56,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -53,7 +67,7 @@ import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], qualifiers = "w411dp-h891dp")
 class PdfReaderTest {
 
     @get:Rule(order = TestRuleOrder.UI_DISPATCHER)
@@ -217,6 +231,183 @@ class PdfReaderTest {
             testDispatcher.scheduler.advanceUntilIdle()
             composeRule.onAllNodes(hasTestTag("reader_page_grid_sheet")).fetchSemanticsNodes().isEmpty()
         }
+        advanceTimeBy(1_100)
+    }
+
+    private val desertPages = mapOf(0 to "The desert wind blows", 2 to "One desert more")
+
+    private fun desertRegistry() = DefaultEngineRegistry(
+        listOf(PdfDocumentEngine(context, FakePdfOpener(FakePdfFile(List(4) { a4 }, texts = desertPages))))
+    )
+
+    /** Waits until the picture of the page is shown, and the text layer with it. */
+    private suspend fun awaitPage(vm: ReaderViewModel, page: Int) {
+        awaitReady(vm) { it.currentUnitIndex == page && it.pageBitmap != null }
+        awaitTag("paged_text_overlay_$page")
+    }
+
+    private fun waitFor(condition: () -> Boolean) = composeRule.waitUntil(6_000L) {
+        testDispatcher.scheduler.advanceUntilIdle()
+        condition()
+    }
+
+    /** The middle of a letter as [FakePdfFile] sets it. */
+    private fun TouchInjectionScope.letter(index: Int) =
+        Offset(width * ((index % 10) + 0.5f) / 10f, height * (FakePdfFile.FIRST_LINE + (index / 10) / 10f + 0.025f))
+
+    /** A page is drawn again when the reader learns the screen size, so it can be away for a moment. */
+    private fun touchPage(block: TouchInjectionScope.() -> Unit) {
+        awaitTag("paged_text_overlay_0")
+        composeRule.onNodeWithTag("paged_text_overlay_0").performTouchInput(block)
+    }
+
+    @Test
+    fun `a selected and highlighted word is still there after reopening the book`() = runTest(testDispatcher) {
+        val book = seedPdf("select.pdf")
+        val registry = desertRegistry()
+        var vm by mutableStateOf(createVm("first", book.fileHash, registry))
+        vm.updateViewport(720, 1280, 2f, 2f)
+        composeRule.setContent {
+            BookEraTheme { key(vm) { ReaderScreen(viewModel = vm, onNavigateBack = {}) } }
+        }
+        awaitPage(vm, 0)
+
+        // Empty paper selects nothing.
+        touchPage {
+            longClick(Offset(width * 0.5f, height * 0.7f))
+        }
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.activeSelection)
+
+        touchPage { longClick(letter(5)) }
+        waitFor { vm.uiState.value.selectedText == "desert" }
+        awaitTag("reader_selection_toolbar")
+        composeRule.onNodeWithTag("selection_action_read_aloud", useUnmergedTree = true).assertDoesNotExist()
+
+        // The end handle stands right of the "t" in "desert"; "wind" ends one line lower.
+        touchPage {
+            down(Offset(width * 0.99f, height * (FakePdfFile.FIRST_LINE + 0.025f)))
+            moveTo(Offset(width * 0.7f, height * (FakePdfFile.FIRST_LINE + 0.125f)))
+            moveTo(Offset(width * 0.49f, height * (FakePdfFile.FIRST_LINE + 0.125f)))
+            up()
+        }
+        waitFor { vm.uiState.value.selectedText == "desert wind" }
+
+        composeRule.onNodeWithTag("selection_highlight_green").performClick()
+        waitFor { vm.uiState.value.quotesAndNotes.isNotEmpty() && vm.uiState.value.activeSelection == null }
+        val saved = vm.uiState.value.quotesAndNotes.single()
+        assertEquals("desert wind", saved.quotedText)
+        assertEquals(0, saved.locator.page)
+        assertEquals(4, saved.locator.charOffset)
+        assertEquals(15, saved.endLocator?.charOffset)
+        assertEquals(2, saved.rects.size)
+        assertEquals(0, (vm.uiState.value.contentState as ReaderContentState.Ready).currentUnitIndex)
+
+        vm = createVm("second", book.fileHash, registry).also { it.updateViewport(720, 1280, 2f, 2f) }
+        awaitPage(vm, 0)
+        waitFor { vm.uiState.value.quotesAndNotes == listOf(saved) }
+        touchPage { click(letter(12)) }
+        waitFor { vm.uiState.value.editingAnnotation == saved }
+        awaitTag("edit_highlight_sheet")
+        advanceTimeBy(1_100)
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w320dp-h470dp")
+    fun `the toolbar moves below a word it would cover`() = runTest(testDispatcher) {
+        val book = seedPdf("toolbar.pdf")
+        val vm = createVm("toolbar", book.fileHash, desertRegistry())
+        showReader(vm)
+        awaitPage(vm, 0)
+
+        touchPage { longClick(letter(5)) }
+        waitFor { vm.uiState.value.activeSelection != null }
+        awaitTag("reader_selection_toolbar")
+        val page = composeRule.onNodeWithTag("paged_text_overlay_0").fetchSemanticsNode().boundsInRoot
+        val wordBottom = page.top + page.height * (FakePdfFile.FIRST_LINE + 0.05f)
+        waitFor {
+            composeRule.onNodeWithTag("reader_selection_toolbar").fetchSemanticsNode().boundsInRoot.top > wordBottom
+        }
+        advanceTimeBy(1_100)
+    }
+
+    @Test
+    fun `the toolbar only moves when it hides the selection and there is room below`() {
+        fun top(selection: IntRange?) = selectionToolbarTop(100, 200, selection, screenHeight = 1000, gap = 10)
+        assertEquals(100, top(null))
+        assertEquals(100, top(400..440))
+        assertEquals(290, top(240..280))
+        assertEquals(100, top(150..900))
+    }
+
+    @Test
+    fun `a tap outside a selection only clears it, and leaving the page does too`() = runTest(testDispatcher) {
+        val book = seedPdf("clear.pdf")
+        val vm = createVm("clear", book.fileHash, desertRegistry())
+        showReader(vm)
+        awaitPage(vm, 0)
+
+        touchPage { longClick(letter(5)) }
+        waitFor { vm.uiState.value.activeSelection != null }
+        touchPage {
+            click(Offset(width * 0.95f, height * 0.7f))
+        }
+        waitFor { vm.uiState.value.activeSelection == null }
+        assertEquals(0, awaitReady(vm).currentUnitIndex)
+
+        touchPage { longClick(letter(5)) }
+        waitFor { vm.uiState.value.activeSelection != null }
+        vm.nextPage()
+        awaitPage(vm, 1)
+        waitFor { vm.uiState.value.activeSelection == null }
+        advanceTimeBy(1_100)
+    }
+
+    @Test
+    fun `search lists the matches of all pages and opens their page`() = runTest(testDispatcher) {
+        val book = seedPdf("search.pdf")
+        val vm = createVm("search", book.fileHash, desertRegistry())
+        showReader(vm)
+        awaitPage(vm, 0)
+
+        vm.updateSearchQuery("desert")
+        vm.executeSearch()
+        waitFor { vm.uiState.value.searchResults.size == 2 && !vm.uiState.value.isSearching }
+        assertEquals(listOf(0, 2), vm.uiState.value.searchResults.map { it.page })
+        vm.nextSearchMatch()
+        awaitPage(vm, 2)
+        val text = checkNotNull(awaitReady(vm) { 2 in it.pagedTexts }.pagedTexts[2])
+        val match = vm.uiState.value.searchResults[1]
+        assertEquals("desert", text.text.substring(checkNotNull(match.charOffset)).take(6))
+        assertEquals(1, text.rectsFor(match).size)
+        advanceTimeBy(1_100)
+    }
+
+    @Test
+    fun `in continuous scroll a search stays on the page until a match is chosen`() = runTest(testDispatcher) {
+        settingsRepository.setContinuousScroll(true)
+        val book = seedPdf("scroll.pdf")
+        val vm = createVm("scroll", book.fileHash, desertRegistry())
+        showReader(vm)
+        awaitTag("reader_paged_continuous_list")
+        awaitReady(vm)
+        vm.requestPageTextIfNeeded(0)
+        awaitReady(vm) { 0 in it.pagedTexts }
+        composeRule.onNodeWithTag("reader_paged_continuous_list").performScrollToIndex(3)
+        waitFor { (vm.uiState.value.contentState as? ReaderContentState.Ready)?.currentUnitIndex == 3 }
+
+        vm.updateSearchQuery("desert")
+        vm.executeSearch()
+        waitFor { vm.uiState.value.searchResults.size == 2 && !vm.uiState.value.isSearching }
+        repeat(3) {
+            advanceUntilIdle()
+            composeRule.waitForIdle()
+        }
+        assertEquals(3, awaitReady(vm).currentUnitIndex)
+
+        vm.jumpToSearchMatchAt(0)
+        waitFor { (vm.uiState.value.contentState as? ReaderContentState.Ready)?.currentUnitIndex == 0 }
+        composeRule.onNodeWithTag("paged_continuous_page_0").assertIsDisplayed()
         advanceTimeBy(1_100)
     }
 }

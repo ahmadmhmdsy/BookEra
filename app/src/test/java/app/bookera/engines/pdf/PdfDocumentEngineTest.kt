@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.bookera.core.contracts.BookFormat
 import app.bookera.core.contracts.BookSource
 import app.bookera.core.contracts.Locator
+import app.bookera.domain.reader.PageTextProvider
 import app.bookera.domain.reader.PagedPageRenderer
 import app.bookera.engines.common.BookCorruptedException
 import app.bookera.engines.common.BookPasswordException
@@ -13,6 +14,7 @@ import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -78,6 +80,8 @@ class PdfDocumentEngineTest {
             assertEquals(listOf("1", "2", "3"), doc.toc.map { it.title })
             val saved = Locator(fileHash = "hash", page = 2, totalProgression = 1.0)
             assertEquals(2, doc.resolve(saved).page)
+            val inText = saved.copy(charOffset = 7, highlight = "desert")
+            assertEquals(7, doc.resolve(inText).charOffset)
         }
     }
 
@@ -157,6 +161,28 @@ class PdfDocumentEngineTest {
             }
         }
         assertNotNull(engine(FakePdfFile(listOf(tall))).readMetadata(source).coverBytes)
+    }
+
+    @Test
+    fun `search finds words with their page and place, and ignores Arabic marks`() = runTest {
+        val file = FakePdfFile(
+            pages = List(4) { a4 },
+            texts = mapOf(0 to "The desert wind", 2 to "A desert and a Desert", 3 to "هذا كِتَابٌ جديد")
+        )
+        engine(file).open(source).use { doc ->
+            val found = doc.search("desert").toList()
+            assertEquals(listOf(0 to 4, 2 to 2, 2 to 15), found.map { it.page to it.charOffset })
+            assertEquals(listOf("desert", "desert", "Desert"), found.map { it.highlight })
+
+            val arabic = doc.search("كتاب").toList().single()
+            assertEquals(3, arabic.page)
+            assertEquals("كِتَابٌ", arabic.highlight)
+
+            val pages = doc as PageTextProvider
+            assertEquals("The desert wind", pages.pageText(0)?.text)
+            assertNull("a scan has no text", pages.pageText(1))
+            assertNull(pages.pageText(9))
+        }
     }
 
     @Test

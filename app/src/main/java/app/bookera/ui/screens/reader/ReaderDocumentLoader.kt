@@ -345,6 +345,7 @@ internal class ReaderDocumentLoader(
                     pagedBitmaps = pages.pagedBitmapLru.toMap(),
                     pagedAspectRatios = pages.pagedAspectRatios.toMap(),
                     pagedThumbnails = pages.pagedThumbnailLru.toMap(),
+                    pagedTexts = pages.pagedTextLru.toMap(),
                     isLoadingUnit = true
                 )
             )
@@ -400,6 +401,7 @@ internal class ReaderDocumentLoader(
                 pagedBitmaps = pages.pagedBitmapLru.toMap(),
                 pagedAspectRatios = pages.pagedAspectRatios.toMap(),
                 pagedThumbnails = pages.pagedThumbnailLru.toMap(),
+                pagedTexts = pages.pagedTextLru.toMap(),
                 isLoadingUnit = false
             )
             session.uiState.update { state ->

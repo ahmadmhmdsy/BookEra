@@ -4,6 +4,7 @@ import app.bookera.core.contracts.BookFormat
 import app.bookera.core.contracts.Locator
 import app.bookera.domain.model.AnnotationColorKey
 import app.bookera.domain.model.AnnotationKind
+import app.bookera.domain.model.PageRect
 import app.bookera.domain.model.AppLanguage
 import app.bookera.domain.model.AppSettings
 import app.bookera.domain.model.LibrarySortOption
@@ -73,7 +74,8 @@ data class BackupAnnotationRecord(
     val bookTitleSnapshot: String = "",
     val isOrphaned: Boolean = false,
     val createdAt: Long = 0L,
-    val updatedAt: Long = 0L
+    val updatedAt: Long = 0L,
+    val rects: List<PageRect>? = null
 )
 
 @Serializable

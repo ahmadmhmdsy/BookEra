@@ -66,6 +66,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.bookera.R
+import app.bookera.core.contracts.BookFormat
 import app.bookera.core.contracts.LayoutKind
 import app.bookera.data.speech.TtsSettingsLauncher
 import app.bookera.domain.reader.ReaderTextUtils
@@ -99,6 +100,9 @@ fun ReaderScreen(
     var showVoicesAndEngines by remember { mutableStateOf(false) }
     var readerMenuExpanded by remember { mutableStateOf(false) }
     var readerTopBarBottomPx by remember { mutableIntStateOf(0) }
+    // Only pages with drawn text report this; reflowable books keep the toolbar at the top.
+    var pageSelectionSpan by remember { mutableStateOf<IntRange?>(null) }
+    var screenHeightPx by remember { mutableIntStateOf(0) }
 
     val readyState = uiState.contentState as? ReaderContentState.Ready
     val statusBarHeightPx = WindowInsets.statusBars.getTop(density)
@@ -320,6 +324,7 @@ fun ReaderScreen(
         modifier = modifier
             .fillMaxSize()
             .background(viewportBackground)
+            .onSizeChanged { screenHeightPx = it.height }
     ) {
         val isStartEdgeRtl = (LocalLayoutDirection.current == LayoutDirection.Rtl) ||
             (readyState?.isRtlContent == true)
@@ -423,7 +428,27 @@ fun ReaderScreen(
                             onContinuousPageChanged = viewModel::onPagedContinuousPageChanged,
                             onRequestPageBitmap = { idx -> viewModel.requestPagedPageIfNeeded(idx, prefetchNeighbors = false) },
                             onRequestAspectRatio = viewModel::requestPagedAspectRatioIfNeeded,
-                            onTapZone = viewModel::onTapZone
+                            onTapZone = viewModel::onTapZone,
+                            textLayer = if (uiState.format == BookFormat.PDF) {
+                                PagedTextLayer(
+                                    highlights = uiState.quotesAndNotes,
+                                    searchResults = uiState.searchResults,
+                                    activeMatch = uiState.searchResults
+                                        .getOrNull(uiState.activeSearchResultIndex),
+                                    matchJumpCount = uiState.searchJumpCount,
+                                    selection = uiState.activeSelection,
+                                    onRequestText = viewModel::requestPageTextIfNeeded,
+                                    onLongPress = viewModel::onLongPressPage,
+                                    onMoveHandle = viewModel::movePageSelectionHandle,
+                                    onHighlightTap = viewModel::openEditAnnotation,
+                                    onClearSelection = viewModel::clearSelection,
+                                    onSelectionPlaced = { top, bottom ->
+                                        pageSelectionSpan = top.roundToInt()..bottom.roundToInt()
+                                    }
+                                )
+                            } else {
+                                null
+                            }
                         )
                     } else if (uiState.settings.continuousScroll) {
                         ReflowContinuousScrollViewer(
@@ -539,6 +564,8 @@ fun ReaderScreen(
             val dictionaryIntent = remember(selectedText) {
                 ExternalTextActions.resolveDictionaryIntent(context, selectedText)
             }
+            var selectionToolbarHeightPx by remember { mutableIntStateOf(0) }
+            DisposableEffect(Unit) { onDispose { pageSelectionSpan = null } }
             FloatingSelectionToolbar(
                 hasTranslateApp = translateIntent != null,
                 hasDictionaryApp = dictionaryIntent != null,
@@ -567,7 +594,9 @@ fun ReaderScreen(
                     viewModel.clearSelection()
                 },
                 onSearchInBook = viewModel::searchSelectionInBook,
-                onReadAloudFromHere = viewModel::readAloudFromSelection,
+                onReadAloudFromHere = viewModel::readAloudFromSelection.takeIf {
+                    (uiState.contentState as? ReaderContentState.Ready)?.layoutKind == LayoutKind.REFLOWABLE
+                },
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .offset {
@@ -576,8 +605,18 @@ fun ReaderScreen(
                         } else {
                             statusBarHeightPx + 8.dp.roundToPx()
                         }
-                        IntOffset(0, topPx)
+                        IntOffset(
+                            0,
+                            selectionToolbarTop(
+                                defaultTop = topPx,
+                                toolbarHeight = selectionToolbarHeightPx,
+                                selection = pageSelectionSpan,
+                                screenHeight = screenHeightPx,
+                                gap = 8.dp.roundToPx()
+                            )
+                        )
                     }
+                    .onSizeChanged { selectionToolbarHeightPx = it.height }
             )
         }
 

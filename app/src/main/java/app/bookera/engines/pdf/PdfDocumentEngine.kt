@@ -14,9 +14,13 @@ import app.bookera.core.contracts.Locator
 import app.bookera.core.contracts.OpenedDocument
 import app.bookera.core.contracts.TocEntry
 import app.bookera.data.scan.BookFormatDetector
+import app.bookera.domain.reader.PageText
+import app.bookera.domain.reader.PageTextProvider
 import app.bookera.domain.reader.PagedPageRenderer
 import app.bookera.domain.reader.PasswordAwareEngine
 import app.bookera.domain.reader.ReaderTextUtils
+import app.bookera.domain.reader.SearchOptionsAware
+import app.bookera.domain.reader.TextSearchOptions
 import app.bookera.engines.common.BookCorruptedException
 import app.bookera.engines.common.BookFileUnavailableException
 import app.bookera.engines.common.BookPasswordException
@@ -104,7 +108,6 @@ class PdfDocumentEngine internal constructor(
         return PdfOpenedDocument(
             appContext = appContext,
             source = source,
-            title = BookFormatDetector.titleFromDisplayName(source.displayName),
             file = file,
             outline = runCatching { file.outline() }.getOrDefault(emptyList())
         )
@@ -133,10 +136,9 @@ class PdfDocumentEngine internal constructor(
     private class PdfOpenedDocument(
         private val appContext: Context,
         private val source: BookSource,
-        private val title: String,
         private val file: PdfFile,
         outline: List<PdfOutlineItem>
-    ) : OpenedDocument, PagedPageRenderer {
+    ) : OpenedDocument, PagedPageRenderer, PageTextProvider, SearchOptionsAware {
 
         private val mutex = Mutex()
         private val closed = AtomicBoolean(false)
@@ -167,7 +169,16 @@ class PdfDocumentEngine internal constructor(
         )
 
         override suspend fun unitText(index: Int): String =
-            if (index in 0 until units) "$title (${index + 1}/$units)" else ""
+            pageText(index)?.text.orEmpty()
+
+        override suspend fun pageText(index: Int): PageText? =
+            withContext(Dispatchers.IO) {
+                if (closed.get() || index !in 0 until units) return@withContext null
+                mutex.withLock {
+                    if (closed.get()) return@withLock null
+                    runCatching { file.pageText(index) }.getOrNull()?.takeIf { it.text.isNotBlank() }
+                }
+            }
 
         override suspend fun renderPage(index: Int, maxWidthPx: Int): Bitmap? =
             renderPage(index, maxWidthPx, (maxWidthPx * 1.8f).roundToInt())
@@ -206,7 +217,18 @@ class PdfDocumentEngine internal constructor(
                 }
             }
 
-        override suspend fun search(query: String): List<Locator> = emptyList()
+        override suspend fun search(query: String): List<Locator> = search(query, TextSearchOptions())
+
+        override suspend fun search(query: String, options: TextSearchOptions): List<Locator> =
+            ReaderTextUtils.searchUnits(
+                fileHash = source.fileHash,
+                unitsCount = units,
+                layoutKind = layoutKind,
+                unitHref = { null },
+                unitTextProvider = ::unitText,
+                query = query,
+                options = options
+            )
 
         override fun resolve(locator: Locator): Locator =
             ReaderTextUtils.resolveLocator(

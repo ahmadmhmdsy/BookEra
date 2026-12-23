@@ -4,13 +4,18 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.ParcelFileDescriptor
 import android.util.Size
+import app.bookera.domain.model.PageRect
+import app.bookera.domain.reader.PageText
+import app.bookera.domain.reader.PageTextBuilder
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Stands in for PDFium, whose native library only exists for Android. */
 internal class FakePdfFile(
     private val pages: List<Size?>,
-    private val outline: List<PdfOutlineItem> = emptyList()
+    private val outline: List<PdfOutlineItem> = emptyList(),
+    /** Text by page; a page that is missing here is a scan. */
+    private val texts: Map<Int, String> = emptyMap()
 ) : PdfFile {
     val closeCount = AtomicInteger()
 
@@ -22,8 +27,24 @@ internal class FakePdfFile(
 
     override fun drawPage(index: Int, target: Bitmap) = target.eraseColor(Color.BLUE)
 
+    /** Sets the letters in lines of ten characters, each a tenth of the page wide. */
+    override fun pageText(index: Int): PageText {
+        val builder = PageTextBuilder(aspectRatio = 1f)
+        texts[index].orEmpty().forEachIndexed { i, char ->
+            val left = (i % 10) / 10f
+            val top = FIRST_LINE + (i / 10) / 10f
+            builder.add(char, PageRect(left, top, left + 0.1f, top + 0.05f))
+        }
+        return builder.build()
+    }
+
     override fun close() {
         closeCount.incrementAndGet()
+    }
+
+    companion object {
+        /** Top of the first line of text, clear of the reader's top bar. */
+        const val FIRST_LINE = 0.3f
     }
 }
 

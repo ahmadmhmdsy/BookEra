@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import app.bookera.core.contracts.BookSource
 import app.bookera.core.contracts.EngineRegistry
+import app.bookera.core.contracts.LayoutKind
 import app.bookera.core.contracts.Locator
 import app.bookera.core.contracts.SpeechController
 import app.bookera.core.contracts.TocEntry
@@ -92,6 +93,7 @@ class ReaderViewModel(
     )
     private val navigator = ReaderNavigator(session, loader, anchors, progress, backChipDurationMs)
     private val annotations = ReaderAnnotationActions(session, annotationRepository, anchors, navigator)
+    private val pagedText = ReaderPagedTextActions(session, annotationRepository, loader.pages, annotations)
     private val search = ReaderSearchActions(session, anchors, navigator)
     private val speech = ReaderSpeechBridge(
         session = session,
@@ -242,7 +244,18 @@ class ReaderViewModel(
     fun dismissSelectionNoteDialog() = annotations.dismissSelectionNoteDialog()
 
     fun saveHighlightFromSelection(colorKey: AnnotationColorKey, noteText: String? = null) =
-        annotations.saveHighlightFromSelection(colorKey, noteText)
+        if (session.openedDocument?.layoutKind == LayoutKind.PAGED) {
+            pagedText.saveHighlight(colorKey, noteText)
+        } else {
+            annotations.saveHighlightFromSelection(colorKey, noteText)
+        }
+
+    fun requestPageTextIfNeeded(pageIndex: Int) = loader.pages.requestPageTextIfNeeded(pageIndex)
+
+    fun onLongPressPage(pageIndex: Int, x: Float, y: Float) = pagedText.onLongPressPage(pageIndex, x, y)
+
+    fun movePageSelectionHandle(isStartHandle: Boolean, offset: Int) =
+        pagedText.moveSelectionHandle(isStartHandle, offset)
 
     fun openEditAnnotation(annotation: BookAnnotation) = annotations.openEditAnnotation(annotation)
 

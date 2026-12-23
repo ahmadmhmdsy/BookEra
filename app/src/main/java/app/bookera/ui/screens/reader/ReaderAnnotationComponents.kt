@@ -66,6 +66,23 @@ import app.bookera.domain.model.AnnotationColorKey
 import app.bookera.domain.model.BookAnnotation
 import app.bookera.ui.theme.LocalAppThemeTokens
 
+/**
+ * The toolbar stays at [defaultTop] unless it would hide the [selection]; then it goes below it.
+ * A selection that leaves no room below keeps the toolbar at the top.
+ */
+internal fun selectionToolbarTop(
+    defaultTop: Int,
+    toolbarHeight: Int,
+    selection: IntRange?,
+    screenHeight: Int,
+    gap: Int
+): Int {
+    if (selection == null) return defaultTop
+    val hidesSelection = selection.first < defaultTop + toolbarHeight && selection.last > defaultTop
+    val below = selection.last + gap
+    return if (hidesSelection && below + toolbarHeight <= screenHeight) below else defaultTop
+}
+
 @Composable
 fun FloatingSelectionToolbar(
     hasTranslateApp: Boolean,
@@ -77,7 +94,8 @@ fun FloatingSelectionToolbar(
     onTranslate: () -> Unit,
     onDictionary: () -> Unit,
     onSearchInBook: () -> Unit,
-    onReadAloudFromHere: () -> Unit,
+    /** Null where the book cannot be read aloud, which hides the action. */
+    onReadAloudFromHere: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalAppThemeTokens.current
@@ -187,12 +205,14 @@ fun FloatingSelectionToolbar(
                     onClick = onSearchInBook,
                     modifier = Modifier.testTag("selection_action_search")
                 )
-                SelectionToolbarActionButton(
-                    icon = Icons.AutoMirrored.Outlined.VolumeUp,
-                    label = stringResource(R.string.selection_action_read_aloud),
-                    onClick = onReadAloudFromHere,
-                    modifier = Modifier.testTag("selection_action_read_aloud")
-                )
+                if (onReadAloudFromHere != null) {
+                    SelectionToolbarActionButton(
+                        icon = Icons.AutoMirrored.Outlined.VolumeUp,
+                        label = stringResource(R.string.selection_action_read_aloud),
+                        onClick = onReadAloudFromHere,
+                        modifier = Modifier.testTag("selection_action_read_aloud")
+                    )
+                }
             }
         }
     }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -50,6 +52,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
@@ -59,12 +62,17 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.bookera.ui.theme.LocalAppThemeTokens
 import app.bookera.R
+import app.bookera.domain.model.PageRect
+import app.bookera.domain.reader.PageText
+import app.bookera.ui.theme.LocalAppThemeTokens
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
 fun PagedImageReaderViewer(
@@ -77,7 +85,9 @@ fun PagedImageReaderViewer(
     onRequestPageBitmap: (Int) -> Unit,
     onRequestAspectRatio: (Int) -> Unit,
     onTapZone: (TapZone) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Null for books whose pages are only pictures. */
+    textLayer: PagedTextLayer? = null
 ) {
     val tokens = LocalAppThemeTokens.current
     val density = LocalDensity.current
@@ -92,6 +102,17 @@ fun PagedImageReaderViewer(
 
     val latestIsRtl by rememberUpdatedState(state.isRtlPageTurn)
     val latestOnTapZone by rememberUpdatedState(onTapZone)
+    val latestTextLayer by rememberUpdatedState(textLayer)
+
+    // Read only while a touch is handled, so it is no Compose state.
+    val fingersDown = remember { AtomicInteger() }
+
+    val selectedPage = textLayer?.selection?.unitIndex
+    LaunchedEffect(state.currentUnitIndex, selectedPage, continuousScroll) {
+        if (!continuousScroll && selectedPage != null && selectedPage != state.currentUnitIndex) {
+            latestTextLayer?.onClearSelection?.invoke()
+        }
+    }
 
     LaunchedEffect(state.currentUnitIndex, continuousScroll) {
         if (!continuousScroll) {
@@ -129,6 +150,13 @@ fun PagedImageReaderViewer(
                     )
                 }
             }
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        fingersDown.set(awaitPointerEvent(PointerEventPass.Initial).changes.count { it.pressed })
+                    }
+                }
+            }
             .pointerInput(continuousScroll) {
                 detectTapGestures(
                     onDoubleTap = { tapOffset ->
@@ -149,7 +177,10 @@ fun PagedImageReaderViewer(
                         }
                     },
                     onTap = { tapOffset ->
-                        if (continuousScroll || scaleAnim.value > 1.05f) {
+                        val layer = latestTextLayer
+                        if (layer?.selection != null) {
+                            layer.onClearSelection()
+                        } else if (continuousScroll || scaleAnim.value > 1.05f) {
                             latestOnTapZone(TapZone.CENTER)
                         } else {
                             val width = size.width.toFloat().coerceAtLeast(1f)
@@ -168,6 +199,9 @@ fun PagedImageReaderViewer(
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
                     var pinchUsed = false
+                    // A finger that only rests on the page must not move it.
+                    var panStarted = false
+                    var waitingPan = Offset.Zero
                     while (true) {
                         val event = awaitPointerEvent()
                         val pressedCount = event.changes.count { it.pressed }
@@ -190,8 +224,12 @@ fun PagedImageReaderViewer(
                                 offsetYAnim.snapTo(clamped.y)
                             }
                             event.changes.forEach { if (it.positionChanged()) it.consume() }
-                        } else if (!pinchUsed && scaleAnim.value > 1.02f) {
-                            if (panChange != Offset.Zero) {
+                        } else if (!pinchUsed && scaleAnim.value > 1.02f &&
+                            event.changes.none { it.isConsumed }
+                        ) {
+                            waitingPan += panChange
+                            if (waitingPan.getDistance() > viewConfiguration.touchSlop) panStarted = true
+                            if (panStarted && panChange != Offset.Zero) {
                                 val clamped = clampOffset(
                                     offsetXAnim.value + panChange.x,
                                     offsetYAnim.value + panChange.y,
@@ -261,6 +299,21 @@ fun PagedImageReaderViewer(
                     }
             }
 
+            val activeMatch = textLayer?.activeMatch
+            val latestTexts by rememberUpdatedState(state.pagedTexts)
+            val matchJumpCount = textLayer?.matchJumpCount ?: 0
+            var handledMatchJump by remember { mutableIntStateOf(matchJumpCount) }
+            LaunchedEffect(matchJumpCount) {
+                if (matchJumpCount == handledMatchJump) return@LaunchedEffect
+                handledMatchJump = matchJumpCount
+                val page = activeMatch?.page ?: return@LaunchedEffect
+                val text = withTimeoutOrNull(MATCH_TEXT_WAIT_MS) {
+                    snapshotFlow { latestTexts[page] }.filterNotNull().first()
+                }
+                val rect = text?.rectsFor(activeMatch)?.firstOrNull() ?: return@LaunchedEffect
+                lazyListState.showOnScreen(page, rect)
+            }
+
             LazyColumn(
                 state = lazyListState,
                 userScrollEnabled = !isZoomed,
@@ -298,6 +351,10 @@ fun PagedImageReaderViewer(
                         fallbackColor = tokens.surface,
                         onSurfaceVariantColor = tokens.onSurfaceVariant,
                         primaryColor = tokens.primary,
+                        text = state.pagedTexts[pageIndex],
+                        textLayer = textLayer,
+                        zoom = { scaleAnim.value },
+                        isPinching = { fingersDown.get() > 1 },
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 8.dp)
@@ -373,6 +430,10 @@ fun PagedImageReaderViewer(
                         fallbackColor = tokens.surface,
                         onSurfaceVariantColor = tokens.onSurfaceVariant,
                         primaryColor = tokens.primary,
+                        text = state.pagedTexts[pageIndex],
+                        textLayer = textLayer,
+                        zoom = { if (applyZoomTransform) scaleAnim.value else 1f },
+                        isPinching = { fingersDown.get() > 1 },
                         modifier = Modifier
                             .fillMaxSize()
                             .let { mod ->
@@ -389,6 +450,17 @@ fun PagedImageReaderViewer(
     }
 }
 
+/** Scrolls only when the place is not already between the bars. */
+private suspend fun LazyListState.showOnScreen(page: Int, rect: PageRect) {
+    if (layoutInfo.visibleItemsInfo.none { it.index == page }) scrollToItem(page)
+    val item = layoutInfo.visibleItemsInfo.firstOrNull { it.index == page } ?: return
+    val viewport = layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset
+    val top = item.offset + rect.top * item.size - layoutInfo.viewportStartOffset
+    if (top !in viewport * 0.15f..viewport * 0.75f) scrollBy(top - viewport * 0.35f)
+}
+
+private const val MATCH_TEXT_WAIT_MS = 3_000L
+
 @Composable
 private fun PagedPageSurface(
     bitmap: Bitmap?,
@@ -398,6 +470,10 @@ private fun PagedPageSurface(
     fallbackColor: Color,
     onSurfaceVariantColor: Color,
     primaryColor: Color,
+    text: PageText?,
+    textLayer: PagedTextLayer?,
+    zoom: () -> Float,
+    isPinching: () -> Boolean,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -422,6 +498,18 @@ private fun PagedPageSurface(
                         contentScale = ContentScale.Fit,
                         modifier = Modifier.fillMaxSize()
                     )
+                    if (textLayer != null) {
+                        PagedTextOverlay(
+                            pageIndex = pageIndex,
+                            text = text,
+                            layer = textLayer,
+                            zoom = zoom,
+                            isPinching = isPinching,
+                            modifier = Modifier.aspectRatio(
+                                bitmap.width.toFloat() / bitmap.height.coerceAtLeast(1)
+                            )
+                        )
+                    }
                 }
                 isLoading -> {
                     CircularProgressIndicator(color = primaryColor)
