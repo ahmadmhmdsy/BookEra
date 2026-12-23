@@ -6,6 +6,7 @@ import androidx.room.PrimaryKey
 import app.bookera.core.contracts.Locator
 import app.bookera.domain.model.AnnotationColorKey
 import app.bookera.domain.model.AnnotationKind
+import app.bookera.domain.model.PageRect
 
 @Entity(
     tableName = "annotations",
@@ -25,5 +26,7 @@ data class AnnotationEntity(
     val bookTitleSnapshot: String,
     val isOrphaned: Boolean = false,
     val createdAt: Long,
-    val updatedAt: Long
+    val updatedAt: Long,
+    /** Null for books without fixed pages. */
+    val rects: List<PageRect>? = null
 )

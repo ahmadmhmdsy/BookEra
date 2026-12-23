@@ -6,13 +6,13 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onChild
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
@@ -32,6 +32,11 @@ import app.bookera.domain.reader.ArabicTashkeelSearchFixture
 import app.bookera.domain.reader.ReaderTextUtils
 import app.bookera.engines.text.TxtDocumentEngine
 import app.bookera.reader.reflow.ReflowPaginator
+import app.bookera.testsupport.CloseAppDataRule
+import app.bookera.testsupport.ComposeUiDispatcherRule
+import app.bookera.testsupport.InMemoryPreferencesDataStore
+import app.bookera.testsupport.TestRuleOrder
+import app.bookera.testsupport.closeWhenIdle
 import app.bookera.ui.screens.reader.ExternalTextActions
 import app.bookera.ui.screens.reader.ReaderContentState
 import app.bookera.ui.screens.reader.ReaderScreen
@@ -43,10 +48,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -64,8 +67,16 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class ReflowAnnotationsAndSearchTest {
 
-    @get:Rule
+    @get:Rule(order = TestRuleOrder.UI_DISPATCHER)
+    val uiDispatcherRule = ComposeUiDispatcherRule()
+
+    @get:Rule(order = TestRuleOrder.TEMP_FILES)
     val tempFolder = TemporaryFolder()
+
+    @get:Rule(order = TestRuleOrder.CLOSE_APP_DATA)
+    val closeAppDataRule = CloseAppDataRule {
+        closeWhenIdle(viewModelStore, testDispatcher, libraryRepository, database)
+    }
 
     @get:Rule
     val composeRule = createComposeRule()
@@ -92,19 +103,7 @@ class ReflowAnnotationsAndSearchTest {
             watchedFolderDao = database.watchedFolderDao()
         )
         annotationRepository = AnnotationRepository(database.annotationDao())
-        val prefsFile = File(tempFolder.newFolder(), "annotations_test.preferences_pb")
-        settingsRepository = SettingsRepository(
-            PreferenceDataStoreFactory.create(produceFile = { prefsFile })
-        )
-    }
-
-    @After
-    fun tearDown() {
-        viewModelStore.clear()
-        testDispatcher.scheduler.advanceUntilIdle()
-        Thread.sleep(80)
-        database.close()
-        Dispatchers.resetMain()
+        settingsRepository = SettingsRepository(InMemoryPreferencesDataStore())
     }
 
     private suspend fun seedTxtBook(
@@ -478,6 +477,31 @@ class ReflowAnnotationsAndSearchTest {
         }
         composeRule.onNodeWithTag("quote_orphaned_badge_$missingAnnId", useUnmergedTree = true)
             .assertIsDisplayed()
+    }
+
+    @Test
+    fun `a search result shows the text around the match on one line`() = runTest(testDispatcher) {
+        val file = File(tempFolder.newFolder(), "preview.txt").apply {
+            writeText("The first paragraph ends.\n\nMany shelves of books.\n\nThe last paragraph.", Charsets.UTF_8)
+        }
+        val book = seedTxtBook(file, "hash_preview", "Preview", language = "en")
+        val vm = createVm("vm_preview", book.fileHash, DefaultEngineRegistry(listOf(TxtDocumentEngine(context))))
+        vm.updateViewport(720, 960, 2f, 2f)
+        awaitReady(vm)
+        composeRule.setContent {
+            BookEraTheme {
+                ReaderScreen(viewModel = vm, onNavigateBack = {})
+            }
+        }
+        composeRule.waitForIdle()
+        openReaderSearch()
+        composeRule.onNodeWithTag("reader_search_input").performTextInput("shelves")
+        syncUi()
+        composeRule.onNodeWithTag("reader_search_submit_button").performClick()
+        awaitSearch(vm) { it.searchSubmittedQuery == "shelves" && !it.isSearching }
+
+        composeRule.onNodeWithTag("reader_search_result_0", useUnmergedTree = true).onChild()
+            .assertTextEquals("…The first paragraph ends. Many shelves of books. The last paragraph.…")
     }
 
     @Test

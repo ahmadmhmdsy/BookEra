@@ -6,12 +6,11 @@ import android.net.Uri
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
@@ -34,8 +33,14 @@ import app.bookera.engines.docx.DocxDocumentEngine
 import app.bookera.engines.epub.EpubDocumentEngine
 import app.bookera.engines.fb2.Fb2DocumentEngine
 import app.bookera.engines.pdf.PdfDocumentEngine
+import app.bookera.engines.pdf.failingPdfOpener
 import app.bookera.engines.text.TxtDocumentEngine
 import app.bookera.reader.reflow.ReflowPaginator
+import app.bookera.testsupport.CloseAppDataRule
+import app.bookera.testsupport.ComposeUiDispatcherRule
+import app.bookera.testsupport.InMemoryPreferencesDataStore
+import app.bookera.testsupport.TestRuleOrder
+import app.bookera.testsupport.closeWhenIdle
 import app.bookera.ui.screens.about.AboutScreen
 import app.bookera.ui.screens.reader.ReaderContentState
 import app.bookera.ui.screens.reader.ReaderErrorKind
@@ -49,10 +54,8 @@ import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -71,8 +74,16 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class ReaderErrorHandlingTest {
 
-    @get:Rule
+    @get:Rule(order = TestRuleOrder.UI_DISPATCHER)
+    val uiDispatcherRule = ComposeUiDispatcherRule()
+
+    @get:Rule(order = TestRuleOrder.TEMP_FILES)
     val tempFolder = TemporaryFolder()
+
+    @get:Rule(order = TestRuleOrder.CLOSE_APP_DATA)
+    val closeAppDataRule = CloseAppDataRule {
+        closeWhenIdle(viewModelStore, testDispatcher, libraryRepository, database)
+    }
 
     @get:Rule
     val composeRule = createComposeRule()
@@ -99,19 +110,7 @@ class ReaderErrorHandlingTest {
             watchedFolderDao = database.watchedFolderDao()
         )
         annotationRepository = AnnotationRepository(database.annotationDao())
-        val prefsFile = File(tempFolder.newFolder(), "error_handling_prefs.preferences_pb")
-        settingsRepository = SettingsRepository(
-            PreferenceDataStoreFactory.create(produceFile = { prefsFile })
-        )
-    }
-
-    @After
-    fun tearDown() {
-        viewModelStore.clear()
-        testDispatcher.scheduler.advanceUntilIdle()
-        Thread.sleep(60)
-        database.close()
-        Dispatchers.resetMain()
+        settingsRepository = SettingsRepository(InMemoryPreferencesDataStore())
     }
 
     private fun createVm(
@@ -171,7 +170,8 @@ class ReaderErrorHandlingTest {
             DocxDocumentEngine(context).open(BookSource(docxFile.toURI().toString(), "h3", BookFormat.DOCX, "broken.docx"))
         }
         assertCorrupted {
-            PdfDocumentEngine(context).open(BookSource(pdfFile.toURI().toString(), "h4", BookFormat.PDF, "broken.pdf"))
+            // PDFium itself only runs on Android, so an opener that fails stands in for it.
+            PdfDocumentEngine(context, failingPdfOpener).open(BookSource(pdfFile.toURI().toString(), "h4", BookFormat.PDF, "broken.pdf"))
         }
         assertCorrupted {
             CbzDocumentEngine(context).open(BookSource(cbzFile.toURI().toString(), "h5", BookFormat.CBZ, "broken.cbz"))
@@ -391,6 +391,7 @@ class ReaderErrorHandlingTest {
     }
 
     @Test
+    @Config(sdk = [36], qualifiers = "w640dp-h320dp-land")
     fun `oversized book maps to TOO_LARGE and shows the too-large error card`() = runTest(testDispatcher) {
         val cbzFile = File(tempFolder.newFolder("too_large"), "too_large.cbz")
         ZipOutputStream(cbzFile.outputStream()).use { zip ->
@@ -430,7 +431,7 @@ class ReaderErrorHandlingTest {
 
         composeRule.setContent {
             BookEraTheme {
-                ReaderScreen(viewModel = vm, onNavigateBack = {})
+                ReaderScreen(viewModel = vm, onNavigateBack = {}, readCrashReport = { "the report" })
             }
         }
         composeRule.waitUntil(5_000L) {
@@ -438,6 +439,34 @@ class ReaderErrorHandlingTest {
         }
         composeRule.onNodeWithTag("reader_error_card").assertIsDisplayed()
         composeRule.onNodeWithText("File too large to open").assertIsDisplayed()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("copy_crash_report_button").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `AboutScreen copies the last crash report`() {
+        composeRule.setContent {
+            BookEraTheme { AboutScreen(onNavigateBack = {}, readCrashReport = { "the report" }) }
+        }
+        composeRule.waitUntil(5_000L) {
+            composeRule.onAllNodes(hasTestTag("copy_crash_report_button")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("copy_crash_report_button").performScrollTo().performClick()
+        composeRule.waitForIdle()
+
+        val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+        assertEquals("the report", clipboard.primaryClip!!.getItemAt(0).text.toString())
+        composeRule.onNodeWithText("Crash report copied").assertIsDisplayed()
+    }
+
+    @Test
+    fun `AboutScreen has no copy button when nothing crashed`() {
+        composeRule.setContent {
+            BookEraTheme { AboutScreen(onNavigateBack = {}) }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("No crash has been recorded.").assertExists()
+        composeRule.onNodeWithTag("copy_crash_report_button").assertDoesNotExist()
     }
 
     @Test
@@ -449,7 +478,7 @@ class ReaderErrorHandlingTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("about_version_text").assertIsDisplayed()
-        composeRule.onNodeWithTag("about_gplv3_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("about_gplv3_card").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("about_libraries_card")
             .performScrollTo()
             .assertIsDisplayed()

@@ -234,6 +234,12 @@
     <string name="reader_continuous_scroll">Continuous vertical scroll</string>
     <string name="reader_paged_rtl_hint">Choose RTL for manga right-to-left page order.</string>
     <string name="reader_thumbnail_strip_desc">Page %1$d thumbnail</string>
+    <string name="reader_page_grid">All pages</string>
+    <string name="reader_password_title">This book is locked</string>
+    <string name="reader_password_body">Enter the book’s password to open it. BookEra does not save the password.</string>
+    <string name="reader_password_label">Password</string>
+    <string name="reader_password_wrong">Wrong password. Try again.</string>
+    <string name="reader_password_open">Open</string>
     <string name="reader_back_chip">Back</string>
     <string name="reader_footnote_title">Footnote %1$s</string>
     <string name="reader_footnote_go_to_note">Go to note</string>
@@ -297,6 +303,7 @@
     <string name="reader_bookmark_corner_toggle">Toggle page bookmark</string>
     <string name="reader_search_prev_match">Previous match</string>
     <string name="reader_search_next_match">Next match</string>
+    <string name="reader_search_show_results">Show all results</string>
     <string name="reader_search_match_counter">%1$d / %2$d</string>
     <string name="reader_read_aloud_playing">Reading aloud…</string>
     <string name="reader_read_aloud_paused">Read aloud paused</string>
@@ -502,4 +509,14 @@
     <string name="diagnostics_tts_voices_count">Voices (%1$d)</string>
     <string name="diagnostics_section_logs">Log Buffer (Last %1$d Lines)</string>
     <string name="diagnostics_none">None</string>
+    <string name="crash_report_title">Crash report</string>
+    <string name="crash_report_body">BookEra closed unexpectedly. The report has the error, app version, device model and Android version. It has no file names or book text, and it stays on this device unless you share it.</string>
+    <string name="crash_report_none">No crash has been recorded.</string>
+    <string name="crash_report_copy">Copy crash report</string>
+    <string name="crash_report_copied">Crash report copied</string>
+    <string name="reader_external_link_title">Open link outside BookEra?</string>
+    <string name="reader_external_link_body">This link opens in another app:</string>
+    <string name="reader_external_link_open">Open</string>
+    <string name="reader_external_link_cancel">Cancel</string>
+    <string name="settings_about_sub">Version, crash report and licenses</string>
 </resources>

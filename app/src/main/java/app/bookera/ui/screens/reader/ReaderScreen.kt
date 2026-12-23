@@ -2,15 +2,14 @@ package app.bookera.ui.screens.reader
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,61 +25,27 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
-import androidx.compose.material.icons.automirrored.outlined.VolumeUp
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.BrightnessMedium
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.HourglassTop
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -89,38 +54,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.bookera.R
 import app.bookera.core.contracts.BookFormat
 import app.bookera.core.contracts.LayoutKind
-import app.bookera.core.contracts.Locator
+import app.bookera.data.speech.TtsSettingsLauncher
 import app.bookera.domain.reader.ReaderTextUtils
 import app.bookera.ui.screens.speech.VoicesAndEnginesDialog
 import app.bookera.ui.theme.LocalAppThemeTokens
 import app.bookera.ui.theme.toTokens
-import app.bookera.R
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+
+/** In landscape the page stays readable, even if the row then covers a little of it. */
+private const val MIN_SEARCH_PAGE_SCALE = 0.6f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -128,6 +88,7 @@ fun ReaderScreen(
     viewModel: ReaderViewModel,
     onNavigateBack: () -> Unit,
     onBackToLibrary: () -> Unit = onNavigateBack,
+    readCrashReport: suspend () -> String? = { null },
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalAppThemeTokens.current
@@ -141,14 +102,28 @@ fun ReaderScreen(
 
     var contentsSheetInitialTab by remember { mutableStateOf<Int?>(null) }
     var showSettingsSheet by remember { mutableStateOf(false) }
+    var showPageGrid by remember { mutableStateOf(false) }
     var showVoicesAndEngines by remember { mutableStateOf(false) }
     var readerMenuExpanded by remember { mutableStateOf(false) }
     var readerTopBarBottomPx by remember { mutableIntStateOf(0) }
+
+    // While only the small search row is shown, the page shrinks to fit below it, so that a match in
+    // its first line is not covered. Its layout stays the same.
+    val fitsBelowSearchRow = uiState.isSearchVisible && uiState.isSearchPanelCollapsed
+    var searchRowBottomPx by remember { mutableIntStateOf(0) }
+    val shrinkBelowSearchRow by animateFloatAsState(
+        targetValue = if (fitsBelowSearchRow) 1f else 0f,
+        label = "reader_fit_below_search_row"
+    )
+    // Only pages with drawn text report this; reflowable books keep the toolbar at the top.
+    var pageSelectionSpan by remember { mutableStateOf<IntRange?>(null) }
+    var screenHeightPx by remember { mutableIntStateOf(0) }
 
     val readyState = uiState.contentState as? ReaderContentState.Ready
     val statusBarHeightPx = WindowInsets.statusBars.getTop(density)
     val copiedMessage = stringResource(R.string.selection_copied_message)
     val shareTitle = stringResource(R.string.selection_action_share)
+    val linkUnavailableMsg = stringResource(R.string.voices_engines_open_link_failed)
     val voiceInstallerUnavailableMsg = stringResource(R.string.tts_missing_voice_unavailable)
 
     ApplyReaderHardwareEffects(
@@ -201,7 +176,8 @@ fun ReaderScreen(
             uiState.activeFootnote == null &&
             !uiState.isSearchVisible &&
             contentsSheetInitialTab == null &&
-            !showSettingsSheet
+            !showSettingsSheet &&
+            !showPageGrid
     ) {
         if (uiState.canNavigateBackInHistory) {
             viewModel.navigateBackInHistory()
@@ -228,6 +204,18 @@ fun ReaderScreen(
             },
             onDeleteAnnotation = viewModel::deleteAnnotationById,
             onDismiss = { contentsSheetInitialTab = null }
+        )
+    }
+
+    LaunchedEffect(readyState == null) {
+        if (readyState == null) showPageGrid = false
+    }
+    if (showPageGrid && readyState != null) {
+        ReaderPageGridSheet(
+            readyState = readyState,
+            onRequestThumbnail = viewModel::requestPagedThumbnailIfNeeded,
+            onSelectPage = viewModel::onPagedPageSelected,
+            onDismiss = { showPageGrid = false }
         )
     }
 
@@ -297,62 +285,27 @@ fun ReaderScreen(
         )
     }
 
+    val pendingExternalLink = uiState.pendingExternalLink
+    if (pendingExternalLink != null) {
+        ExternalLinkDialog(
+            link = pendingExternalLink,
+            onOpen = {
+                viewModel.dismissExternalLink()
+                if (!TtsSettingsLauncher.launchExternalLink(context, pendingExternalLink)) {
+                    coroutineScope.launch { snackbarHostState.showSnackbar(linkUnavailableMsg) }
+                }
+            },
+            onDismiss = viewModel::dismissExternalLink
+        )
+    }
+
     val activeFootnote = uiState.activeFootnote
     if (activeFootnote != null) {
-        ModalBottomSheet(
-            onDismissRequest = viewModel::dismissFootnote,
-            containerColor = tokens.surface,
-            modifier = Modifier.testTag("reader_footnote_sheet")
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.reader_footnote_title, activeFootnote.id),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = tokens.onSurface
-                )
-                HorizontalDivider(color = tokens.outline.copy(alpha = 0.4f))
-                Text(
-                    text = activeFootnote.text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = tokens.onSurface,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("reader_footnote_body")
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextButton(
-                        onClick = viewModel::dismissFootnote,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("footnote_close_button")
-                    ) {
-                        Text(stringResource(R.string.action_close))
-                    }
-                    if (activeFootnote.targetLocator != null) {
-                        Spacer(modifier = Modifier.widthIn(min = 8.dp))
-                        Button(
-                            onClick = viewModel::goToFootnote,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("footnote_go_to_note_button")
-                        ) {
-                            Text(stringResource(R.string.reader_footnote_go_to_note))
-                        }
-                    }
-                }
-            }
-        }
+        ReaderFootnoteSheet(
+            footnote = activeFootnote,
+            onGoToNote = viewModel::goToFootnote,
+            onDismiss = viewModel::dismissFootnote
+        )
     }
 
     val missingVoiceLocale = uiState.speechSessionState.missingVoiceLocale
@@ -386,9 +339,12 @@ fun ReaderScreen(
         modifier = modifier
             .fillMaxSize()
             .background(viewportBackground)
+            .onSizeChanged { screenHeightPx = it.height }
     ) {
         val isStartEdgeRtl = (LocalLayoutDirection.current == LayoutDirection.Rtl) ||
             (readyState?.isRtlContent == true)
+
+        val safeDrawingInsets = WindowInsets.safeDrawing
 
         // Primary reader viewport keeps stable dimensions regardless of overlay bar visibility
         Box(
@@ -400,6 +356,16 @@ fun ReaderScreen(
                     onBrightnessDragActiveChange = viewModel::setBrightnessGestureActive
                 )
                 .windowInsetsPadding(WindowInsets.safeDrawing)
+                .graphicsLayer {
+                    if (size.height > 0f) {
+                        val covered = searchRowBottomPx - safeDrawingInsets.getTop(this)
+                        val fitted = 1f - covered.coerceAtLeast(0) / size.height
+                        val scale = 1f + (fitted.coerceAtLeast(MIN_SEARCH_PAGE_SCALE) - 1f) * shrinkBelowSearchRow
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin = TransformOrigin(0.5f, 1f)
+                    }
+                }
                 .onSizeChanged { size ->
                     if (size.width > 0 && size.height > 0) {
                         viewModel.updateViewport(
@@ -449,18 +415,32 @@ fun ReaderScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
+                            // The top bar is drawn over this area and stays visible here.
+                            .padding(top = TopAppBarDefaults.TopAppBarExpandedHeight)
                             .padding(24.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        ReaderErrorCard(
-                            kind = content.kind,
-                            detail = content.message,
-                            onRetry = viewModel::retryOpen,
-                            onBackToLibrary = {
-                                viewModel.onPause()
-                                onBackToLibrary()
-                            }
-                        )
+                        val leaveReader = {
+                            viewModel.onPause()
+                            onBackToLibrary()
+                        }
+                        if (content.kind == ReaderErrorKind.PASSWORD_NEEDED ||
+                            content.kind == ReaderErrorKind.PASSWORD_WRONG
+                        ) {
+                            ReaderPasswordCard(
+                                wrongPassword = content.kind == ReaderErrorKind.PASSWORD_WRONG,
+                                onSubmit = viewModel::openWithPassword,
+                                onBackToLibrary = leaveReader
+                            )
+                        } else {
+                            ReaderErrorCard(
+                                kind = content.kind,
+                                detail = content.message,
+                                readCrashReport = readCrashReport,
+                                onRetry = viewModel::retryOpen,
+                                onBackToLibrary = leaveReader
+                            )
+                        }
                     }
                 }
 
@@ -475,7 +455,27 @@ fun ReaderScreen(
                             onContinuousPageChanged = viewModel::onPagedContinuousPageChanged,
                             onRequestPageBitmap = { idx -> viewModel.requestPagedPageIfNeeded(idx, prefetchNeighbors = false) },
                             onRequestAspectRatio = viewModel::requestPagedAspectRatioIfNeeded,
-                            onTapZone = viewModel::onTapZone
+                            onTapZone = viewModel::onTapZone,
+                            textLayer = if (uiState.format == BookFormat.PDF) {
+                                PagedTextLayer(
+                                    highlights = uiState.quotesAndNotes,
+                                    searchResults = uiState.searchResults,
+                                    activeMatch = uiState.searchResults
+                                        .getOrNull(uiState.activeSearchResultIndex),
+                                    matchJumpCount = uiState.searchJumpCount,
+                                    selection = uiState.activeSelection,
+                                    onRequestText = viewModel::requestPageTextIfNeeded,
+                                    onLongPress = viewModel::onLongPressPage,
+                                    onMoveHandle = viewModel::movePageSelectionHandle,
+                                    onHighlightTap = viewModel::openEditAnnotation,
+                                    onClearSelection = viewModel::clearSelection,
+                                    onSelectionPlaced = { top, bottom ->
+                                        pageSelectionSpan = top.roundToInt()..bottom.roundToInt()
+                                    }
+                                )
+                            } else {
+                                null
+                            }
                         )
                     } else if (uiState.settings.continuousScroll) {
                         ReflowContinuousScrollViewer(
@@ -544,340 +544,22 @@ fun ReaderScreen(
             exit = slideOutVertically { -it } + fadeOut(),
             modifier = Modifier.align(Alignment.TopCenter)
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    val compactBar = maxWidth < 480.dp
-                    TopAppBar(
-                        modifier = Modifier
-                            .testTag("reader_top_bar")
-                            .onGloballyPositioned { coordinates ->
-                                readerTopBarBottomPx = coordinates.boundsInRoot().bottom.roundToInt()
-                            },
-                        title = {
-                            if (compactBar) {
-                                // The unit title already appears in the bottom bar, so the
-                                // compact top bar gives the book title two lines instead.
-                                Text(
-                                    text = uiState.bookTitle.ifBlank { stringResource(R.string.reader_title) },
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = tokens.onTopBarContainer,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.testTag("reader_top_bar_title")
-                                )
-                            } else {
-                                Column {
-                                    Text(
-                                        text = uiState.bookTitle.ifBlank { stringResource(R.string.reader_title) },
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = tokens.onTopBarContainer,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.testTag("reader_top_bar_title")
-                                    )
-                                    val unitTitle = readyState?.unitTitle
-                                    if (!unitTitle.isNullOrBlank()) {
-                                        Text(
-                                            text = unitTitle,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = tokens.onTopBarContainer.copy(alpha = 0.8f),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.testTag("reader_top_bar_subtitle")
-                                        )
-                                    }
-                                }
-                            }
-                        },
-                        navigationIcon = {
-                            IconButton(
-                                onClick = {
-                                    if (uiState.canNavigateBackInHistory) {
-                                        viewModel.navigateBackInHistory()
-                                    } else {
-                                        viewModel.onPause()
-                                        onNavigateBack()
-                                    }
-                                },
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("reader_back_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = stringResource(R.string.nav_back),
-                                    tint = tokens.onTopBarContainer
-                                )
-                            }
-                        },
-                        actions = {
-                            if (compactBar) {
-                                if (readyState != null) {
-                                    Box {
-                                        IconButton(
-                                            onClick = { readerMenuExpanded = true },
-                                            modifier = Modifier
-                                                .minimumInteractiveComponentSize()
-                                                .testTag("reader_overflow_button")
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Filled.MoreVert,
-                                                contentDescription = stringResource(R.string.reader_more_actions),
-                                                tint = tokens.onTopBarContainer
-                                            )
-                                        }
-
-                                        DropdownMenu(
-                                            expanded = readerMenuExpanded,
-                                            onDismissRequest = { readerMenuExpanded = false },
-                                            containerColor = tokens.surface
-                                        ) {
-                                            DropdownMenuItem(
-                                                text = {
-                                                    Text(
-                                                        text = stringResource(R.string.reader_toc),
-                                                        color = tokens.onSurface
-                                                    )
-                                                },
-                                                leadingIcon = {
-                                                    Icon(
-                                                        imageVector = Icons.AutoMirrored.Outlined.FormatListBulleted,
-                                                        contentDescription = null,
-                                                        tint = tokens.onSurfaceVariant
-                                                    )
-                                                },
-                                                onClick = {
-                                                    readerMenuExpanded = false
-                                                    contentsSheetInitialTab = 0
-                                                },
-                                                modifier = Modifier.testTag("reader_toc_button")
-                                            )
-                                            if (readyState.layoutKind == LayoutKind.REFLOWABLE) {
-                                                val speechActive = uiState.speechSessionState.isActive
-                                                DropdownMenuItem(
-                                                    text = {
-                                                        Text(
-                                                            text = stringResource(R.string.reader_read_aloud_start),
-                                                            color = if (speechActive) tokens.primary else tokens.onSurface
-                                                        )
-                                                    },
-                                                    leadingIcon = {
-                                                        Icon(
-                                                            imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
-                                                            contentDescription = null,
-                                                            tint = if (speechActive) tokens.primary else tokens.onSurfaceVariant
-                                                        )
-                                                    },
-                                                    onClick = {
-                                                        readerMenuExpanded = false
-                                                        if (speechActive) {
-                                                            viewModel.togglePlayPauseReadAloud()
-                                                        } else {
-                                                            viewModel.startReadAloudFromCurrentPage()
-                                                        }
-                                                    },
-                                                    modifier = Modifier.testTag("reader_read_aloud_button")
-                                                )
-                                                DropdownMenuItem(
-                                                    text = {
-                                                        Text(
-                                                            text = stringResource(R.string.voices_engines_title),
-                                                            color = tokens.onSurface
-                                                        )
-                                                    },
-                                                    leadingIcon = {
-                                                        Icon(
-                                                            imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
-                                                            contentDescription = null,
-                                                            tint = tokens.onSurfaceVariant
-                                                        )
-                                                    },
-                                                    onClick = {
-                                                        readerMenuExpanded = false
-                                                        showVoicesAndEngines = true
-                                                    },
-                                                    modifier = Modifier.testTag("reader_voices_engines_button")
-                                                )
-                                                DropdownMenuItem(
-                                                    text = {
-                                                        Text(
-                                                            text = stringResource(
-                                                                if (uiState.isSearchVisible) {
-                                                                    R.string.reader_close_search
-                                                                } else {
-                                                                    R.string.reader_search
-                                                                }
-                                                            ),
-                                                            color = tokens.onSurface
-                                                        )
-                                                    },
-                                                    leadingIcon = {
-                                                        Icon(
-                                                            imageVector = if (uiState.isSearchVisible) {
-                                                                Icons.Outlined.Close
-                                                            } else {
-                                                                Icons.Outlined.Search
-                                                            },
-                                                            contentDescription = null,
-                                                            tint = tokens.onSurfaceVariant
-                                                        )
-                                                    },
-                                                    onClick = {
-                                                        readerMenuExpanded = false
-                                                        viewModel.toggleSearch(!uiState.isSearchVisible)
-                                                    },
-                                                    modifier = Modifier.testTag("reader_search_button")
-                                                )
-                                            }
-                                            DropdownMenuItem(
-                                                text = {
-                                                    Text(
-                                                        text = stringResource(R.string.reader_bookmarks),
-                                                        color = tokens.onSurface
-                                                    )
-                                                },
-                                                leadingIcon = {
-                                                    Icon(
-                                                        imageVector = if (uiState.isCurrentPositionBookmarked) {
-                                                            Icons.Filled.Bookmark
-                                                        } else {
-                                                            Icons.Outlined.BookmarkBorder
-                                                        },
-                                                        contentDescription = null,
-                                                        tint = tokens.onSurfaceVariant
-                                                    )
-                                                },
-                                                onClick = {
-                                                    readerMenuExpanded = false
-                                                    contentsSheetInitialTab = 1
-                                                },
-                                                modifier = Modifier.testTag("reader_bookmarks_button")
-                                            )
-                                            DropdownMenuItem(
-                                                text = {
-                                                    Text(
-                                                        text = stringResource(R.string.reader_settings),
-                                                        color = tokens.onSurface
-                                                    )
-                                                },
-                                                leadingIcon = {
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.Tune,
-                                                        contentDescription = null,
-                                                        tint = tokens.onSurfaceVariant
-                                                    )
-                                                },
-                                                onClick = {
-                                                    readerMenuExpanded = false
-                                                    showSettingsSheet = true
-                                                },
-                                                modifier = Modifier.testTag("reader_settings_button")
-                                            )
-                                        }
-                                    }
-                                }
-                            } else {
-                                if (readyState != null) {
-                                    IconButton(
-                                        onClick = { contentsSheetInitialTab = 0 },
-                                        modifier = Modifier
-                                            .minimumInteractiveComponentSize()
-                                            .testTag("reader_toc_button")
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Outlined.FormatListBulleted,
-                                            contentDescription = stringResource(R.string.reader_toc),
-                                            tint = tokens.onTopBarContainer
-                                        )
-                                    }
-                                }
-                                if (readyState != null && readyState.layoutKind == LayoutKind.REFLOWABLE) {
-                                    IconButton(
-                                        onClick = {
-                                            if (uiState.speechSessionState.isActive) {
-                                                viewModel.togglePlayPauseReadAloud()
-                                            } else {
-                                                viewModel.startReadAloudFromCurrentPage()
-                                            }
-                                        },
-                                        modifier = Modifier
-                                            .minimumInteractiveComponentSize()
-                                            .testTag("reader_read_aloud_button")
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
-                                            contentDescription = stringResource(R.string.reader_read_aloud_start),
-                                            tint = if (uiState.speechSessionState.isActive) {
-                                                tokens.primary
-                                            } else {
-                                                tokens.onTopBarContainer
-                                            }
-                                        )
-                                    }
-                                    IconButton(
-                                        onClick = { viewModel.toggleSearch(!uiState.isSearchVisible) },
-                                        modifier = Modifier
-                                            .minimumInteractiveComponentSize()
-                                            .testTag("reader_search_button")
-                                    ) {
-                                        Icon(
-                                            imageVector = if (uiState.isSearchVisible) {
-                                                Icons.Outlined.Close
-                                            } else {
-                                                Icons.Outlined.Search
-                                            },
-                                            contentDescription = stringResource(
-                                                if (uiState.isSearchVisible) {
-                                                    R.string.reader_close_search
-                                                } else {
-                                                    R.string.reader_search
-                                                }
-                                            ),
-                                            tint = tokens.onTopBarContainer
-                                        )
-                                    }
-                                }
-                                if (readyState != null) {
-                                    IconButton(
-                                        onClick = { contentsSheetInitialTab = 1 },
-                                        modifier = Modifier
-                                            .minimumInteractiveComponentSize()
-                                            .testTag("reader_bookmarks_button")
-                                    ) {
-                                        Icon(
-                                            imageVector = if (uiState.isCurrentPositionBookmarked) {
-                                                Icons.Filled.Bookmark
-                                            } else {
-                                                Icons.Outlined.BookmarkBorder
-                                            },
-                                            contentDescription = stringResource(R.string.reader_bookmarks),
-                                            tint = tokens.onTopBarContainer
-                                        )
-                                    }
-                                }
-                                if (readyState != null) {
-                                    IconButton(
-                                        onClick = { showSettingsSheet = true },
-                                        modifier = Modifier
-                                            .minimumInteractiveComponentSize()
-                                            .testTag("reader_settings_button")
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Tune,
-                                            contentDescription = stringResource(R.string.reader_settings),
-                                            tint = tokens.onTopBarContainer
-                                        )
-                                    }
-                                }
-                            }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = tokens.topBarContainer,
-                            titleContentColor = tokens.onTopBarContainer,
-                            navigationIconContentColor = tokens.onTopBarContainer
-                        )
-                    )
-                }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { if (fitsBelowSearchRow) searchRowBottomPx = it.height }
+            ) {
+                ReaderTopBar(
+                    viewModel = viewModel,
+                    uiState = uiState,
+                    menuExpanded = readerMenuExpanded,
+                    onMenuExpandedChange = { readerMenuExpanded = it },
+                    onNavigateBack = onNavigateBack,
+                    onOpenContents = { tab -> contentsSheetInitialTab = tab },
+                    onOpenSettings = { showSettingsSheet = true },
+                    onOpenVoicesAndEngines = { showVoicesAndEngines = true },
+                    onBottomChanged = { readerTopBarBottomPx = it }
+                )
 
                 if (uiState.isSearchVisible && readyState != null) {
                     val showTashkeelOption = uiState.isCurrentBookArabic ||
@@ -894,6 +576,8 @@ fun ReaderScreen(
                         matchTypedTashkeel = uiState.matchTypedTashkeel,
                         showTashkeelOption = showTashkeelOption,
                         showNoResults = showNoResults,
+                        collapsed = uiState.isSearchPanelCollapsed,
+                        onExpand = viewModel::expandSearchPanel,
                         onMatchTypedTashkeelChange = viewModel::setMatchTypedTashkeel,
                         onQueryChange = viewModel::updateSearchQuery,
                         onSearch = viewModel::executeSearch,
@@ -913,6 +597,8 @@ fun ReaderScreen(
             val dictionaryIntent = remember(selectedText) {
                 ExternalTextActions.resolveDictionaryIntent(context, selectedText)
             }
+            var selectionToolbarHeightPx by remember { mutableIntStateOf(0) }
+            DisposableEffect(Unit) { onDispose { pageSelectionSpan = null } }
             FloatingSelectionToolbar(
                 hasTranslateApp = translateIntent != null,
                 hasDictionaryApp = dictionaryIntent != null,
@@ -941,7 +627,9 @@ fun ReaderScreen(
                     viewModel.clearSelection()
                 },
                 onSearchInBook = viewModel::searchSelectionInBook,
-                onReadAloudFromHere = viewModel::readAloudFromSelection,
+                onReadAloudFromHere = viewModel::readAloudFromSelection.takeIf {
+                    (uiState.contentState as? ReaderContentState.Ready)?.layoutKind == LayoutKind.REFLOWABLE
+                },
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .offset {
@@ -950,10 +638,23 @@ fun ReaderScreen(
                         } else {
                             statusBarHeightPx + 8.dp.roundToPx()
                         }
-                        IntOffset(0, topPx)
+                        IntOffset(
+                            0,
+                            selectionToolbarTop(
+                                defaultTop = topPx,
+                                toolbarHeight = selectionToolbarHeightPx,
+                                selection = pageSelectionSpan,
+                                screenHeight = screenHeightPx,
+                                gap = 8.dp.roundToPx()
+                            )
+                        )
                     }
+                    .onSizeChanged { selectionToolbarHeightPx = it.height }
             )
         }
+
+        // While searching, the page needs the room to show its matches.
+        val bottomBarVisible = uiState.areBarsVisible && readyState != null && !uiState.isSearchVisible
 
         // Bottom area: Read Aloud chip + 10s history Back chip + Bottom bar overlay
         Column(
@@ -962,7 +663,7 @@ fun ReaderScreen(
         ) {
             val isMiniPlayerVisible = uiState.speechSessionState.isActive || uiState.speechState.isSpeaking
             AnimatedVisibility(visible = isMiniPlayerVisible) {
-                val playerModifier = if (uiState.areBarsVisible && readyState != null) {
+                val playerModifier = if (bottomBarVisible) {
                     Modifier.padding(bottom = 8.dp)
                 } else {
                     Modifier
@@ -989,8 +690,8 @@ fun ReaderScreen(
                 enter = slideInVertically { it / 2 } + fadeIn(),
                 exit = slideOutVertically { it / 2 } + fadeOut()
             ) {
-                val chipBottomPadding = if (uiState.areBarsVisible) 8.dp else 16.dp
-                val chipBaseModifier = if (uiState.areBarsVisible) {
+                val chipBottomPadding = if (bottomBarVisible) 8.dp else 16.dp
+                val chipBaseModifier = if (bottomBarVisible) {
                     Modifier.padding(bottom = chipBottomPadding)
                 } else {
                     Modifier
@@ -1024,7 +725,7 @@ fun ReaderScreen(
             }
 
             AnimatedVisibility(
-                visible = uiState.areBarsVisible && readyState != null,
+                visible = bottomBarVisible,
                 enter = slideInVertically { it } + fadeIn(),
                 exit = slideOutVertically { it } + fadeOut()
             ) {
@@ -1035,6 +736,7 @@ fun ReaderScreen(
                         onScrubProgress = viewModel::scrubToBookProgress,
                         onSelectPage = viewModel::onPagedPageSelected,
                         onRequestThumbnail = viewModel::requestPagedThumbnailIfNeeded,
+                        onOpenPageGrid = { showPageGrid = true },
                         onPrevious = viewModel::previousPage,
                         onNext = viewModel::nextPage
                     )
@@ -1108,494 +810,5 @@ fun ReaderScreen(
                 .navigationBarsPadding()
                 .padding(bottom = 64.dp)
         )
-    }
-}
-
-@Composable
-private fun ReaderBottomNavBar(
-    bookTitle: String,
-    readyState: ReaderContentState.Ready,
-    onScrubProgress: (Float) -> Unit,
-    onSelectPage: (Int) -> Unit,
-    onRequestThumbnail: (Int) -> Unit,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit
-) {
-    val tokens = LocalAppThemeTokens.current
-    val totalPercent = (readyState.totalProgression * 100.0).roundToInt().coerceIn(0, 100)
-    val remoteProgress = readyState.totalProgression.toFloat().coerceIn(0f, 1f)
-    var isDraggingSlider by remember { mutableStateOf(false) }
-    var sliderDragValue by remember(remoteProgress) { mutableFloatStateOf(remoteProgress) }
-    val displaySliderValue = if (isDraggingSlider) sliderDragValue else remoteProgress
-
-    Surface(
-        color = tokens.surface.copy(alpha = 0.96f),
-        tonalElevation = 4.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("reader_bottom_bar")
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = readyState.unitTitle?.takeIf { it.isNotBlank() } ?: bookTitle,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = tokens.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("reader_chapter_title")
-                )
-                Text(
-                    text = stringResource(R.string.reader_total_percent, totalPercent),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = tokens.primary,
-                    modifier = Modifier
-                        .padding(start = 12.dp)
-                        .testTag("reader_total_percent")
-                )
-            }
-
-            if (readyState.layoutKind == LayoutKind.PAGED && readyState.totalUnits > 0) {
-                PagedThumbnailStrip(
-                    totalUnits = readyState.totalUnits,
-                    currentUnitIndex = readyState.currentUnitIndex,
-                    isRtl = readyState.isRtlPageTurn,
-                    thumbnails = readyState.pagedThumbnails,
-                    onRequestThumbnail = onRequestThumbnail,
-                    onSelectPage = onSelectPage
-                )
-            }
-
-            val sliderDir = if (readyState.isRtlPageTurn) LayoutDirection.Rtl else LayoutDirection.Ltr
-            CompositionLocalProvider(LocalLayoutDirection provides sliderDir) {
-                Slider(
-                    value = displaySliderValue,
-                    onValueChange = { next ->
-                        isDraggingSlider = true
-                        sliderDragValue = next
-                    },
-                    onValueChangeFinished = {
-                        val target = sliderDragValue
-                        isDraggingSlider = false
-                        onScrubProgress(target)
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("reader_progress_slider")
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                val canGoPrev = if (readyState.layoutKind == LayoutKind.PAGED) {
-                    readyState.currentUnitIndex > 0
-                } else {
-                    readyState.currentPageInUnit > 0 || readyState.currentUnitIndex > 0
-                }
-                val canGoNext = if (readyState.layoutKind == LayoutKind.PAGED) {
-                    readyState.currentUnitIndex < readyState.totalUnits - 1
-                } else {
-                    readyState.currentPageInUnit < readyState.totalPagesInUnit - 1 ||
-                        readyState.currentUnitIndex < readyState.totalUnits - 1
-                }
-
-                IconButton(
-                    onClick = if (readyState.isRtlPageTurn) onNext else onPrevious,
-                    enabled = if (readyState.isRtlPageTurn) canGoNext else canGoPrev,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("reader_prev_unit_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        contentDescription = stringResource(
-                            if (readyState.isRtlPageTurn) R.string.reader_next else R.string.reader_previous
-                        ),
-                        tint = tokens.primary
-                    )
-                }
-
-                val counterText = if (readyState.layoutKind == LayoutKind.PAGED) {
-                    stringResource(
-                        R.string.reader_page_counter,
-                        readyState.currentUnitIndex + 1,
-                        readyState.totalUnits
-                    )
-                } else {
-                    stringResource(
-                        R.string.reader_page_in_chapter,
-                        readyState.currentPageInUnit + 1,
-                        readyState.totalPagesInUnit.coerceAtLeast(1)
-                    )
-                }
-                Text(
-                    text = counterText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = tokens.onSurfaceVariant,
-                    modifier = Modifier.testTag("reader_unit_counter")
-                )
-
-                IconButton(
-                    onClick = if (readyState.isRtlPageTurn) onPrevious else onNext,
-                    enabled = if (readyState.isRtlPageTurn) canGoPrev else canGoNext,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("reader_next_unit_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = stringResource(
-                            if (readyState.isRtlPageTurn) R.string.reader_previous else R.string.reader_next
-                        ),
-                        tint = tokens.primary
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SearchBarPanel(
-    query: String,
-    isSearching: Boolean,
-    results: List<Locator>,
-    activeIndex: Int,
-    matchTypedTashkeel: Boolean,
-    showTashkeelOption: Boolean,
-    showNoResults: Boolean,
-    onMatchTypedTashkeelChange: (Boolean) -> Unit,
-    onQueryChange: (String) -> Unit,
-    onSearch: () -> Unit,
-    onResultClick: (Int) -> Unit,
-    onPreviousMatch: () -> Unit,
-    onNextMatch: () -> Unit
-) {
-    val tokens = LocalAppThemeTokens.current
-    Surface(
-        color = tokens.surface,
-        tonalElevation = 2.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    placeholder = { Text(stringResource(R.string.reader_search_hint)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("reader_search_input")
-                )
-                Button(
-                    onClick = onSearch,
-                    enabled = !isSearching,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("reader_search_submit_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Search,
-                        contentDescription = stringResource(R.string.reader_search)
-                    )
-                }
-            }
-
-            if (showTashkeelOption) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .toggleable(
-                            value = matchTypedTashkeel,
-                            role = Role.Switch,
-                            onValueChange = onMatchTypedTashkeelChange
-                        )
-                        .testTag("reader_search_tashkeel_toggle"),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Switch(
-                        checked = matchTypedTashkeel,
-                        onCheckedChange = null
-                    )
-                    Text(
-                        text = stringResource(R.string.reader_search_match_tashkeel),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = tokens.onSurface,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                val trimmedQuery = query.trim()
-                if (trimmedQuery.isNotEmpty()) {
-                    val queryHasTashkeel = ReaderTextUtils.containsArabicTashkeel(trimmedQuery)
-                    when {
-                        matchTypedTashkeel && !queryHasTashkeel -> Text(
-                            text = stringResource(R.string.reader_search_tashkeel_hint_narrow),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = tokens.onSurfaceVariant,
-                            modifier = Modifier.testTag("reader_search_tashkeel_narrow_hint")
-                        )
-                        !matchTypedTashkeel && queryHasTashkeel -> Text(
-                            text = stringResource(R.string.reader_search_tashkeel_hint_ignored),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = tokens.onSurfaceVariant,
-                            modifier = Modifier.testTag("reader_search_tashkeel_ignored_hint")
-                        )
-                    }
-                }
-            }
-
-            if (isSearching) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-            } else if (results.isNotEmpty()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    val currentDisplay = if (activeIndex in results.indices) activeIndex + 1 else 1
-                    Text(
-                        text = stringResource(R.string.reader_search_match_counter, currentDisplay, results.size),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = tokens.primary,
-                        modifier = Modifier.testTag("reader_search_counter")
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
-                            onClick = onPreviousMatch,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("reader_search_prev_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.KeyboardArrowUp,
-                                contentDescription = stringResource(R.string.reader_search_prev_match),
-                                tint = tokens.onSurface
-                            )
-                        }
-                        IconButton(
-                            onClick = onNextMatch,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("reader_search_next_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.KeyboardArrowDown,
-                                contentDescription = stringResource(R.string.reader_search_next_match),
-                                tint = tokens.onSurface
-                            )
-                        }
-                    }
-                }
-
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(148.dp)
-                        .testTag("reader_search_results_list")
-                ) {
-                    itemsIndexed(results) { index, loc ->
-                        val isActive = index == activeIndex
-                        val annotated = buildAnnotatedString {
-                            if (!loc.textBefore.isNullOrBlank()) {
-                                append("…${loc.textBefore}")
-                            }
-                            withStyle(
-                                SpanStyle(
-                                    fontWeight = FontWeight.Bold,
-                                    color = tokens.primary,
-                                    background = tokens.primaryContainer.copy(alpha = if (isActive) 0.85f else 0.35f)
-                                )
-                            ) {
-                                append(loc.highlight.orEmpty())
-                            }
-                            if (!loc.textAfter.isNullOrBlank()) {
-                                append("${loc.textAfter}…")
-                            }
-                        }
-                        Surface(
-                            color = if (isActive) tokens.primaryContainer.copy(alpha = 0.28f) else Color.Transparent,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onResultClick(index) }
-                                .testTag("reader_search_result_$index")
-                        ) {
-                            Text(
-                                text = annotated,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = tokens.onSurface,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp)
-                            )
-                        }
-                        HorizontalDivider(color = tokens.outline.copy(alpha = 0.25f))
-                    }
-                }
-            } else if (showNoResults) {
-                Text(
-                    text = stringResource(R.string.reader_search_no_results),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = tokens.onSurfaceVariant,
-                    modifier = Modifier.testTag("reader_search_no_results")
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ComingSoonCard(format: BookFormat) {
-    val tokens = LocalAppThemeTokens.current
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = tokens.surface,
-        tonalElevation = 2.dp,
-        modifier = Modifier
-            .widthIn(max = 520.dp)
-            .fillMaxWidth()
-            .testTag("reader_coming_soon_card")
-    ) {
-        Column(
-            modifier = Modifier.padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.HourglassTop,
-                contentDescription = null,
-                tint = tokens.primary,
-                modifier = Modifier.size(44.dp)
-            )
-            Text(
-                text = stringResource(R.string.reader_coming_soon_title, format.name),
-                style = MaterialTheme.typography.headlineSmall,
-                color = tokens.onSurface,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = stringResource(R.string.reader_coming_soon_body, format.name),
-                style = MaterialTheme.typography.bodyMedium,
-                color = tokens.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-        }
-    }
-}
-
-@Composable
-private fun ReaderErrorCard(
-    kind: app.bookera.ui.screens.reader.ReaderErrorKind,
-    detail: String?,
-    onRetry: () -> Unit,
-    onBackToLibrary: () -> Unit
-) {
-    val tokens = LocalAppThemeTokens.current
-    val titleRes = when (kind) {
-        app.bookera.ui.screens.reader.ReaderErrorKind.FILE_DISAPPEARED ->
-            R.string.reader_error_disappeared_title
-        app.bookera.ui.screens.reader.ReaderErrorKind.CORRUPTED_FILE ->
-            R.string.reader_error_corrupted_title
-        else -> R.string.reader_error_title
-    }
-    val bodyText = when (kind) {
-        app.bookera.ui.screens.reader.ReaderErrorKind.BOOK_NOT_FOUND ->
-            stringResource(R.string.reader_error_missing_book)
-        app.bookera.ui.screens.reader.ReaderErrorKind.FILE_UNAVAILABLE ->
-            stringResource(R.string.reader_error_unavailable_body)
-        app.bookera.ui.screens.reader.ReaderErrorKind.FILE_DISAPPEARED ->
-            stringResource(R.string.reader_error_disappeared_body)
-        app.bookera.ui.screens.reader.ReaderErrorKind.CORRUPTED_FILE ->
-            stringResource(R.string.reader_error_corrupted_body)
-        app.bookera.ui.screens.reader.ReaderErrorKind.TOO_LARGE ->
-            stringResource(R.string.reader_error_too_large_body)
-        app.bookera.ui.screens.reader.ReaderErrorKind.EMPTY_CONTENT ->
-            stringResource(R.string.reader_error_empty_content)
-        app.bookera.ui.screens.reader.ReaderErrorKind.UNKNOWN ->
-            detail?.takeIf { it.isNotBlank() }
-                ?: stringResource(R.string.reader_error_missing_book)
-    }
-
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = tokens.surface,
-        tonalElevation = 2.dp,
-        modifier = Modifier
-            .widthIn(max = 520.dp)
-            .fillMaxWidth()
-            .testTag("reader_error_card")
-    ) {
-        Column(
-            modifier = Modifier.padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.ErrorOutline,
-                contentDescription = null,
-                tint = tokens.primary,
-                modifier = Modifier.size(44.dp)
-            )
-            Text(
-                text = stringResource(titleRes),
-                style = MaterialTheme.typography.headlineSmall,
-                color = tokens.onSurface,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = bodyText,
-                style = MaterialTheme.typography.bodyMedium,
-                color = tokens.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedButton(
-                    onClick = onBackToLibrary,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("reader_error_back_button")
-                ) {
-                    Text(stringResource(R.string.reader_back_to_library))
-                }
-                Button(
-                    onClick = onRetry,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("reader_retry_button")
-                ) {
-                    Text(stringResource(R.string.reader_retry))
-                }
-            }
-        }
     }
 }

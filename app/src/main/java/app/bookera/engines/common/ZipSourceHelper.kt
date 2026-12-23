@@ -2,72 +2,14 @@ package app.bookera.engines.common
 
 import android.content.Context
 import app.bookera.core.contracts.BookSource
-import java.io.File
 import java.io.InputStream
 import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 
 object ZipSourceHelper {
 
-    fun isValidZipArchive(context: Context, source: BookSource): Boolean {
-        val localFile = BookSourceOpener.resolveLocalFile(source)
-        if (localFile != null) {
-            if (!localFile.isFile || !localFile.canRead()) return false
-            return runCatching {
-                ZipFile(localFile).use { zip ->
-                    zip.entries().hasMoreElements()
-                }
-            }.getOrDefault(false)
-        }
-        // A one-shot content stream cannot be rewound, and ZipInputStream only reads
-        // local headers: it happily accepts a truncated archive whose central directory
-        // is missing. Copy the stream to a bounded temp file so the same ZipFile check
-        // used for local files rejects truncated archives on the transient path too.
-        val tempFile = runCatching {
-            val stream = BookSourceOpener.openInputStream(context, source) ?: return false
-            copyStreamToTempFile(context, stream)
-        }.getOrElse { err ->
-            if (err is BookTooLargeException) throw err
-            return false
-        }
-        return try {
-            ZipFile(tempFile).use { zip ->
-                zip.entries().hasMoreElements()
-            }
-        } catch (_: Throwable) {
-            false
-        } finally {
-            tempFile.delete()
-        }
-    }
-
-    private fun copyStreamToTempFile(context: Context, input: InputStream): File {
-        val tempFile = File.createTempFile("bookera-archive-", ".zip", context.cacheDir)
-        try {
-            input.use { source ->
-                tempFile.outputStream().buffered().use { output ->
-                    val buffer = ByteArray(64 * 1024)
-                    var total = 0L
-                    while (true) {
-                        val read = source.read(buffer)
-                        if (read < 0) break
-                        if (read == 0) continue
-                        total += read
-                        if (total > BoundedRead.MAX_BOOK_BYTES) {
-                            throw BookTooLargeException(
-                                "Book archive exceeds the ${BoundedRead.MAX_BOOK_BYTES}-byte read limit"
-                            )
-                        }
-                        output.write(buffer, 0, read)
-                    }
-                }
-            }
-            return tempFile
-        } catch (err: Throwable) {
-            tempFile.delete()
-            throw err
-        }
-    }
+    fun isValidZipArchive(context: Context, source: BookSource): Boolean =
+        OpenArchive.open(context, source)?.use { true } ?: false
 
     fun listEntryNames(context: Context, source: BookSource): List<String> {
         val localFile = BookSourceOpener.resolveLocalFile(source)
@@ -106,14 +48,23 @@ object ZipSourceHelper {
         }.getOrDefault(emptyList())
     }
 
+    /**
+     * [countOnceFor] names the page, chapter or image being read: reading the same entry for it again
+     * does not use up more of [readBudget]. The entry still counts for every other name.
+     */
     fun readEntryBytes(
         context: Context,
         source: BookSource,
         entryName: String,
         ignoreCaseFallback: Boolean = true,
-        readBudget: BookReadBudget? = null
+        readBudget: BookReadBudget? = null,
+        countOnceFor: String? = null
     ): ByteArray? {
         val normalizedTarget = normalizeZipPath(entryName)
+        fun InputStream.readEntry(actualName: String): ByteArray = readBoundedEntry(
+            budget = readBudget,
+            entryKey = countOnceFor?.let { "$it:${normalizeZipPath(actualName)}" }
+        )
         val localFile = BookSourceOpener.resolveLocalFile(source)
         if (localFile != null && localFile.isFile) {
             return try {
@@ -135,7 +86,7 @@ object ZipSourceHelper {
                     } else {
                         null
                     }
-                    matched?.let { zip.getInputStream(it).use { input -> input.readBoundedEntry(readBudget) } }
+                    matched?.let { zip.getInputStream(it).use { input -> input.readEntry(it.name) } }
                 }
             } catch (err: BookTooLargeException) {
                 throw err
@@ -154,12 +105,12 @@ object ZipSourceHelper {
                         if (!entry.isDirectory) {
                             val currentNorm = normalizeZipPath(entry.name)
                             if (currentNorm == normalizedTarget) {
-                                return@use zip.readBoundedEntry(readBudget)
+                                return@use zip.readEntry(entry.name)
                             } else if (ignoreCaseFallback &&
                                 caseInsensitiveBytes == null &&
                                 currentNorm.equals(normalizedTarget, ignoreCase = true)
                             ) {
-                                caseInsensitiveBytes = zip.readBoundedEntry(readBudget)
+                                caseInsensitiveBytes = zip.readEntry(entry.name)
                             }
                         }
                         zip.closeEntry()

@@ -18,6 +18,10 @@ object BoundedRead {
  * Tracks how many bytes one book open has read. Engines create a fresh budget
  * per open and pass it to every entry read, so many individually acceptable
  * entries cannot add up past [BoundedRead.MAX_BOOK_BYTES].
+ *
+ * Reads that name an `entryKey` count that entry once, however often it is read.
+ * Use it only where the caller does not keep every copy it reads (pages and
+ * chapters that are evicted); otherwise repeated reads must keep counting.
  */
 class BookReadBudget(
     val maxBytes: Long = BoundedRead.MAX_BOOK_BYTES
@@ -27,19 +31,26 @@ class BookReadBudget(
     }
 
     private var usedBytes: Long = 0L
+    private val countedByEntry = HashMap<String, Long>()
 
     @Synchronized
-    fun remainingBytes(): Long = (maxBytes - usedBytes).coerceAtLeast(0L)
+    fun remainingBytes(entryKey: String? = null): Long =
+        (maxBytes - usedBytes + alreadyCounted(entryKey)).coerceAtLeast(0L)
 
     @Synchronized
-    fun consume(bytes: Int) {
-        if (bytes <= 0) return
-        val next = usedBytes + bytes.toLong()
+    fun consume(bytes: Int, entryKey: String? = null) {
+        val counted = alreadyCounted(entryKey)
+        if (bytes <= counted) return
+        val next = usedBytes + bytes.toLong() - counted
         if (next > maxBytes) {
             throw BookTooLargeException("Book content exceeds the ${maxBytes}-byte read limit")
         }
         usedBytes = next
+        if (entryKey != null) countedByEntry[entryKey] = bytes.toLong()
     }
+
+    private fun alreadyCounted(entryKey: String?): Long =
+        entryKey?.let { countedByEntry[it] } ?: 0L
 }
 
 /**
@@ -85,14 +96,15 @@ fun InputStream.readBounded(maxBytes: Long): ByteArray {
 /**
  * Reads one book archive entry under both the per-entry limit and an optional
  * per-open cumulative [budget]. Throws [BookTooLargeException] before retaining
- * more than the remaining budget.
+ * more than the remaining budget. With an [entryKey] the entry counts only once.
  */
 fun InputStream.readBoundedEntry(
     budget: BookReadBudget? = null,
-    maxBytes: Long = BoundedRead.MAX_ENTRY_BYTES
+    maxBytes: Long = BoundedRead.MAX_ENTRY_BYTES,
+    entryKey: String? = null
 ): ByteArray {
-    val allowed = if (budget == null) maxBytes else minOf(maxBytes, budget.remainingBytes())
+    val allowed = if (budget == null) maxBytes else minOf(maxBytes, budget.remainingBytes(entryKey))
     val bytes = readBounded(allowed)
-    budget?.consume(bytes.size)
+    budget?.consume(bytes.size, entryKey)
     return bytes
 }

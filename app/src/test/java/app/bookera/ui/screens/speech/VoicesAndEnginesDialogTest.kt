@@ -5,7 +5,7 @@ import android.speech.tts.TextToSpeech
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -16,6 +16,8 @@ import app.bookera.R
 import app.bookera.data.speech.TtsEngineSummary
 import app.bookera.data.speech.TtsInspectionState
 import app.bookera.data.speech.TtsVoiceSummary
+import app.bookera.testsupport.ComposeUiDispatcherRule
+import app.bookera.testsupport.TestRuleOrder
 import app.bookera.ui.theme.BookEraTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -27,6 +29,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class VoicesAndEnginesDialogTest {
+
+    @get:Rule(order = TestRuleOrder.UI_DISPATCHER)
+    val uiDispatcherRule = ComposeUiDispatcherRule()
 
     @get:Rule
     val composeRule = createComposeRule()

@@ -24,7 +24,7 @@ import app.bookera.data.local.entity.WatchedFolderEntity
         BookCollectionCrossRef::class,
         WatchedFolderEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 @TypeConverters(BookEraTypeConverters::class)
@@ -100,6 +100,12 @@ abstract class BookEraDatabase : RoomDatabase() {
                 db.execSQL(
                     "UPDATE `books` SET `updatedAt` = COALESCE(`lastOpenedAt`, `addedAt`)"
                 )
+            }
+        }
+
+        val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `annotations` ADD COLUMN `rects` TEXT")
             }
         }
     }

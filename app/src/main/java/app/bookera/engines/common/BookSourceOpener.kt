@@ -16,7 +16,8 @@ object BookSourceOpener {
 
     fun resolveLocalFile(source: BookSource): File? {
         val raw = source.uri.trim()
-        if (raw.startsWith("file://", ignoreCase = true)) {
+        // File.toURI() writes file:/path, Uri.fromFile() writes file:///path.
+        if (raw.startsWith("file:/", ignoreCase = true)) {
             return runCatching {
                 val parsed = URI(raw)
                 File(parsed)

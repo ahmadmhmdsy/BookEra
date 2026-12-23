@@ -1,5 +1,6 @@
 package app.bookera.data.repository
 
+import androidx.annotation.VisibleForTesting
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -34,6 +35,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -200,6 +202,12 @@ class LibraryRepository(
             totalProgression = totalProgression,
             updatedAt = updatedAt
         ).join()
+    }
+
+    /** Waits until every progress save started so far is in the database, so it can be closed. */
+    @VisibleForTesting
+    suspend fun awaitPendingProgressSaves() {
+        progressSaveScope.coroutineContext.job.children.forEach { it.join() }
     }
 
     fun observeReadingProgress(fileHash: String): Flow<ReadingProgress?> =

@@ -9,12 +9,15 @@
   Task id; saves the output tail to docs/evidence/<Task>/verify-<time>.txt.
 .PARAMETER SkipTests
   Skip unit tests and test-result checks (use -NoLint for a build-only run).
+.PARAMETER ForceTests
+  Run the unit tests even if nothing changed, instead of accepting Gradle's cached results.
 #>
 param(
   [string]$Tests = "",
   [switch]$NoLint,
   [string]$Task = "",
-  [switch]$SkipTests
+  [switch]$SkipTests,
+  [switch]$ForceTests
 )
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -73,10 +76,12 @@ try {
   $testsRan = $false
   if (-not $failed -and -not $SkipTests) {
     $testsRan = $true
+    # --rerun applies only to the test task, so the build itself stays incremental.
+    $rerun = @(if ($ForceTests) { "--rerun" })
     if ($Tests) {
-      if (-not (Step "unit tests ($Tests)" { .\gradlew.bat testDebugUnitTest --tests $Tests --console=plain })) { $failed = $true }
+      if (-not (Step "unit tests ($Tests)" { .\gradlew.bat testDebugUnitTest @rerun --tests $Tests --console=plain })) { $failed = $true }
     } else {
-      if (-not (Step "unit tests" { .\gradlew.bat testDebugUnitTest --console=plain })) { $failed = $true }
+      if (-not (Step "unit tests" { .\gradlew.bat testDebugUnitTest @rerun --console=plain })) { $failed = $true }
     }
   }
 

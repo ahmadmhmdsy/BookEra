@@ -1,0 +1,21 @@
+t33-pictures.epub, 207 MB, 30 chapters of 12 pages, content URI, read with Next (2026-12-23, after the archive fix)
+opened after 7 s
+total 202464
+-rw------- 1 u0_a227 u0_a227_cache 207312536 2026-12-23 08:36 bookera-archive-7026888172880085701.zip
+start 9s:  c9 | 30% | Page 1 of 12 in chapter | 204947 KB
+after 40 taps 14s:  c11 | 37% | Page 2 of 12 in chapter | 283054 KB
+after 80 taps 18s:  c13 | 45% | Page 5 of 12 in chapter | 305198 KB
+after 120 taps 22s:  c15 | 52% | Page 6 of 12 in chapter | 304105 KB
+after 160 taps 27s:  c17 | 59% | Page 8 of 12 in chapter | 290710 KB
+after 200 taps 31s:  c19 | 67% | Page 12 of 12 in chapter | 364998 KB
+after 240 taps 35s:  c22 | 73% | Page 1 of 12 in chapter | 291816 KB
+after 280 taps 39s:  c24 | 81% | Page 2 of 12 in chapter | 290894 KB
+after 320 taps 44s:  c26 | 87% | Page 3 of 12 in chapter | 292162 KB
+after 360 taps 48s:  c28 | 96% | Page 10 of 12 in chapter | 290966 KB
+after 400 taps 52s:  c29 | 100% | Page 12 of 12 in chapter | 306091 KB
+crash lines: 0
+search for the last word of the last chapter (lastword30), 3 s:
+53 372  1 / 1 
+360 1164  Page 18 of 19 in chapter 
+memory: 339293 KB, crash lines: 0
+copies in cache after leaving the book: 0

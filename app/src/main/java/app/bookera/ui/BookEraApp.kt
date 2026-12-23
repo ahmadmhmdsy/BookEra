@@ -3,6 +3,7 @@ package app.bookera.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -119,6 +120,7 @@ import app.bookera.ui.screens.settings.SettingsViewModel
 import app.bookera.ui.screens.storage.AllFilesAccessScreen
 import app.bookera.ui.theme.BookEraTheme
 import app.bookera.ui.theme.LocalAppThemeTokens
+import app.bookera.BookEraApplication
 import app.bookera.BuildConfig
 import app.bookera.R
 import kotlinx.coroutines.CoroutineScope
@@ -369,6 +371,8 @@ fun BookEraApp(
         LaunchedEffect(isReaderRoute) {
             if (isReaderRoute) {
                 hasEnteredReader = true
+                // Another app can send a book while the drawer covers the library.
+                if (drawerState.targetValue == DrawerValue.Open) launch { drawerState.close() }
             } else if (hasEnteredReader) {
                 hasEnteredReader = false
                 withContext(NonCancellable) {
@@ -467,6 +471,10 @@ fun BookEraApp(
                                 )
                             }
                         )
+                        // Added only while open, so it comes before the handlers of the screen below.
+                        if (drawerState.isOpen) {
+                            BackHandler { coroutineScope.launch { drawerState.close() } }
+                        }
                     }
                 }
             }
@@ -719,6 +727,12 @@ private fun BookEraNavHost(
     onExitReader: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val application = LocalContext.current.applicationContext
+    val readCrashReport: suspend () -> String? = {
+        withContext(Dispatchers.IO) {
+            (application as? BookEraApplication)?.crashReports?.read()
+        }
+    }
     NavHost(
         navController = navController,
         startDestination = BookEraRoute.Library,
@@ -764,6 +778,9 @@ private fun BookEraNavHost(
                             launchSingleTop = true
                         }
                     }
+                },
+                onOpenAbout = {
+                    navController.navigate(BookEraRoute.About) { launchSingleTop = true }
                 }
             )
         }
@@ -780,7 +797,8 @@ private fun BookEraNavHost(
 
         composable<BookEraRoute.About> {
             AboutScreen(
-                onNavigateBack = { navController.navigateUp() }
+                onNavigateBack = { navController.navigateUp() },
+                readCrashReport = readCrashReport
             )
         }
 
@@ -826,6 +844,7 @@ private fun BookEraNavHost(
             ReaderScreen(
                 viewModel = readerViewModel,
                 onNavigateBack = onExitReader,
+                readCrashReport = readCrashReport,
                 onBackToLibrary = {
                     navController.navigate(BookEraRoute.Library) {
                         popUpTo(navController.graph.findStartDestination().id) {

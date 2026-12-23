@@ -7,11 +7,10 @@ import android.media.AudioManager
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
@@ -26,6 +25,11 @@ import app.bookera.data.repository.SettingsRepository
 import app.bookera.domain.model.LibraryBook
 import app.bookera.engines.text.TxtDocumentEngine
 import app.bookera.reader.reflow.ReflowPaginator
+import app.bookera.testsupport.CloseAppDataRule
+import app.bookera.testsupport.ComposeUiDispatcherRule
+import app.bookera.testsupport.InMemoryPreferencesDataStore
+import app.bookera.testsupport.TestRuleOrder
+import app.bookera.testsupport.closeWhenIdle
 import app.bookera.ui.screens.reader.ReaderContentState
 import app.bookera.ui.screens.reader.ReaderScreen
 import app.bookera.ui.screens.reader.ReaderSpeechMiniPlayer
@@ -40,10 +44,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -63,8 +65,16 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class SpeechControllerAndReaderTtsTest {
 
-    @get:Rule
+    @get:Rule(order = TestRuleOrder.UI_DISPATCHER)
+    val uiDispatcherRule = ComposeUiDispatcherRule()
+
+    @get:Rule(order = TestRuleOrder.TEMP_FILES)
     val tempFolder = TemporaryFolder()
+
+    @get:Rule(order = TestRuleOrder.CLOSE_APP_DATA)
+    val closeAppDataRule = CloseAppDataRule {
+        closeWhenIdle(viewModelStore, testDispatcher, libraryRepository, database)
+    }
 
     @get:Rule
     val composeRule = createComposeRule()
@@ -184,19 +194,7 @@ class SpeechControllerAndReaderTtsTest {
             watchedFolderDao = database.watchedFolderDao()
         )
         annotationRepository = AnnotationRepository(database.annotationDao())
-        val prefsFile = File(tempFolder.newFolder(), "tts_test.preferences_pb")
-        settingsRepository = SettingsRepository(
-            PreferenceDataStoreFactory.create(produceFile = { prefsFile })
-        )
-    }
-
-    @After
-    fun tearDown() {
-        viewModelStore.clear()
-        testDispatcher.scheduler.advanceUntilIdle()
-        Thread.sleep(60)
-        database.close()
-        Dispatchers.resetMain()
+        settingsRepository = SettingsRepository(InMemoryPreferencesDataStore())
     }
 
     @Test
@@ -240,6 +238,32 @@ class SpeechControllerAndReaderTtsTest {
         )
         assertEquals(2, sentences.size)
         assertTrue(sentences.all { it.locale.language == "fr" && it.unitIndex == 2 })
+    }
+
+    @Test
+    fun `an Arabic paragraph in a book marked English is read by an Arabic voice`() {
+        val spoken = SpeechSentenceSegmenter.segmentUnit(
+            unitText = "An English line.\nهذا القسم عربي.",
+            unitIndex = 0,
+            bookLanguage = "en"
+        )
+        assertEquals(listOf("en", "ar"), spoken.map { it.locale.language })
+
+        val persian = SpeechSentenceSegmenter.segmentUnit("این کتاب فارسی است.", 0, bookLanguage = "fa")
+        assertEquals("fa", persian.single().locale.language)
+    }
+
+    @Test
+    fun `a paragraph that only quotes an Arabic word keeps the voice of its book`() {
+        fun languageOf(text: String, book: String) =
+            SpeechSentenceSegmenter.segmentUnit(text, 0, bookLanguage = book).single().locale.language
+
+        assertEquals("ru", languageOf("Слово كتاب означает книга", "ru"))
+        assertEquals("el", languageOf("Η λέξη كتاب σημαίνει βιβλίο", "el"))
+        assertEquals("zh", languageOf("阿拉伯语单词 كتاب 的意思是书", "zh"))
+        // Malay is written in Latin letters unless the book says otherwise.
+        assertEquals("ar", languageOf("هذا القسم عربي", "ms"))
+        assertEquals("ms", languageOf("بهاس ملايو", "ms-Arab"))
     }
 
     @Test

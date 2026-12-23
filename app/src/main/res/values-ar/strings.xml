@@ -238,6 +238,12 @@
     <string name="reader_continuous_scroll">تمرير عمودي مستمر</string>
     <string name="reader_paged_rtl_hint">اختر من اليمين إلى اليسار لقراءة المانجا.</string>
     <string name="reader_thumbnail_strip_desc">مصغّرة الصفحة %1$d</string>
+    <string name="reader_page_grid">كل الصفحات</string>
+    <string name="reader_password_title">هذا الكتاب مقفل</string>
+    <string name="reader_password_body">أدخل كلمة مرور الكتاب لفتحه. لا يحفظ BookEra كلمة المرور.</string>
+    <string name="reader_password_label">كلمة المرور</string>
+    <string name="reader_password_wrong">كلمة المرور غير صحيحة. حاول مرة أخرى.</string>
+    <string name="reader_password_open">فتح</string>
     <string name="reader_back_chip">رجوع</string>
     <string name="reader_footnote_title">حاشية %1$s</string>
     <string name="reader_footnote_go_to_note">الانتقال إلى الحاشية</string>
@@ -301,6 +307,7 @@
     <string name="reader_bookmark_corner_toggle">تبديل علامة الصفحة</string>
     <string name="reader_search_prev_match">النتيجة السابقة</string>
     <string name="reader_search_next_match">النتيجة التالية</string>
+    <string name="reader_search_show_results">عرض كل النتائج</string>
     <string name="reader_search_match_counter">%1$d / %2$d</string>
     <string name="reader_read_aloud_playing">جارٍ القراءة الصوتية…</string>
     <string name="reader_read_aloud_paused">القراءة الصوتية متوقفة مؤقتاً</string>
@@ -506,4 +513,14 @@
     <string name="diagnostics_tts_voices_count">الأصوات (%1$d)</string>
     <string name="diagnostics_section_logs">سجل الأحداث (آخر %1$d سطراً)</string>
     <string name="diagnostics_none">لا يوجد</string>
+    <string name="crash_report_title">تقرير العطل</string>
+    <string name="crash_report_body">أُغلق BookEra بشكل غير متوقع. يحتوي التقرير على الخطأ وإصدار التطبيق وطراز الجهاز وإصدار Android. لا يحتوي على أسماء ملفات أو نصوص كتب، ويبقى على هذا الجهاز ما لم تشاركه.</string>
+    <string name="crash_report_none">لم يُسجَّل أي عطل.</string>
+    <string name="crash_report_copy">نسخ تقرير العطل</string>
+    <string name="crash_report_copied">تم نسخ تقرير العطل</string>
+    <string name="reader_external_link_title">فتح الرابط خارج BookEra؟</string>
+    <string name="reader_external_link_body">يُفتح هذا الرابط في تطبيق آخر:</string>
+    <string name="reader_external_link_open">فتح</string>
+    <string name="reader_external_link_cancel">إلغاء</string>
+    <string name="settings_about_sub">الإصدار وتقرير العطل والرخص</string>
 </resources>

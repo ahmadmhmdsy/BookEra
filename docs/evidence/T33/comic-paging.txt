@@ -1,0 +1,10 @@
+t33-comic.cbz, 144 MB, 60 pages, opened from a content URI on Small_Phone (2026-12-23, after the page-turn fix)
+start:  Page 40 of 60  | pid 10315 | 152122 KB
+forward 20:  Page 60 of 60  | pid 10315 | 170002 KB
+forward 40:  Page 60 of 60  | pid 10315 | 161751 KB
+forward 59:  Page 60 of 60  | pid 10315 | 165610 KB
+4 s later:  Page 60 of 60  | pid 10315 | 187427 KB
+back 20:  Page 40 of 60  | pid 10315 | 179395 KB
+back 59:  Page 1 of 60  | pid 10315 | 185839 KB
+4 s later:  Page 1 of 60  | pid 10315 | 198307 KB
+crash lines: 0

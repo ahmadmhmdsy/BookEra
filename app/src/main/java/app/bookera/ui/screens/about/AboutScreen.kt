@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Shield
@@ -45,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,6 +55,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.bookera.ui.components.CopyCrashReportButton
 import app.bookera.ui.theme.JetBrainsMonoFontFamily
 import app.bookera.ui.theme.LocalAppThemeTokens
 import app.bookera.BuildConfig
@@ -149,12 +152,14 @@ internal val aboutLibraries = listOf(
 @Composable
 fun AboutScreen(
     onNavigateBack: () -> Unit,
+    readCrashReport: suspend () -> String? = { null },
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalAppThemeTokens.current
     val context = LocalContext.current
     val licenseUnavailable = stringResource(R.string.about_license_unavailable)
     var showGplDialog by remember { mutableStateOf(false) }
+    val crashReport by produceState<String?>(null) { value = readCrashReport() }
     var gplText by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(showGplDialog) {
@@ -353,6 +358,46 @@ fun AboutScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = tokens.onSurfaceVariant
                         )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = tokens.surface,
+                    tonalElevation = 1.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("about_crash_report_card")
+                ) {
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Outlined.BugReport,
+                                contentDescription = null,
+                                tint = tokens.primary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = stringResource(R.string.crash_report_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = tokens.onSurface
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        val report = crashReport
+                        Text(
+                            text = stringResource(
+                                if (report == null) R.string.crash_report_none
+                                else R.string.crash_report_body
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = tokens.onSurfaceVariant
+                        )
+                        if (report != null) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            CopyCrashReportButton(report)
+                        }
                     }
                 }
 

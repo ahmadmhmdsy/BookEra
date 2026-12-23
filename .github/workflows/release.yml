@@ -1,0 +1,97 @@
+# Pushing a tag such as v1.0.0 builds, checks, signs and publishes that version on GitHub Releases.
+# Versions below 1.0, and tags with a suffix such as v1.0.0-rc1, are published as pre-releases.
+# Setup and steps: docs/releasing.md
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  # A pull request that changes this file tries the build without signing or publishing.
+  pull_request:
+    paths: [".github/workflows/release.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag, the app version and the changelog must agree
+        run: |
+          version=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag="${GITHUB_REF_NAME#v}"
+            if [ "${tag%%-*}" != "$version" ]; then
+              echo "::error::The tag is $GITHUB_REF_NAME but versionName is $version"; exit 1
+            fi
+          fi
+          awk -v v="$version" '/^## /{on = ($2 == v); next} on' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::CHANGELOG.md has no section for $version"; exit 1
+          fi
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      # No build cache, so the APK can be compared with one built elsewhere from the same source.
+      - run: bash ./gradlew testDebugUnitTest lintDebug assembleRelease --no-build-cache --console=plain
+      - name: The app must not be able to use the internet
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          "$tools/aapt2" dump permissions app/build/outputs/apk/release/app-release-unsigned.apk | tee permissions.txt
+          if grep -q 'android.permission.INTERNET' permissions.txt; then exit 1; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: unsigned
+          path: |
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            notes.md
+          if-no-files-found: error
+
+  # Kept apart from the build: only this job can see the signing key and write to the repository.
+  publish:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: unsigned
+      - name: Sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ]; then
+            echo "::error::The signing secrets are missing. See docs/releasing.md"; exit 1
+          fi
+          umask 077
+          keystore="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > "$keystore"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          apk="BookEra-${GITHUB_REF_NAME#v}.apk"
+          "$tools/apksigner" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD --out "$apk" \
+            "$(find . -name app-release-unsigned.apk)"
+          "$tools/apksigner" verify --print-certs "$apk"
+          sha256sum "$apk" > "$apk.sha256"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          case "$GITHUB_REF_NAME" in
+            v0.*|*-*) kind="--prerelease" ;;
+            *) kind="--latest" ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" BookEra-*.apk BookEra-*.apk.sha256 \
+            --verify-tag "$kind" --title "BookEra ${GITHUB_REF_NAME#v}" \
+            --notes-file "$(find . -name notes.md)"

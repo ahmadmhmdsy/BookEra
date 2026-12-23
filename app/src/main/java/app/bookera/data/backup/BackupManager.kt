@@ -154,7 +154,8 @@ class BackupManager(
                     bookTitleSnapshot = row.bookTitleSnapshot,
                     isOrphaned = row.isOrphaned,
                     createdAt = row.createdAt,
-                    updatedAt = row.updatedAt
+                    updatedAt = row.updatedAt,
+                    rects = row.rects
                 )
             }
 
@@ -407,7 +408,8 @@ class BackupManager(
                             bookTitleSnapshot = incoming.bookTitleSnapshot,
                             isOrphaned = incoming.isOrphaned,
                             createdAt = incoming.createdAt,
-                            updatedAt = incoming.updatedAt
+                            updatedAt = incoming.updatedAt,
+                            rects = incoming.rects
                         )
                         val newId = annotationDao.insert(insertedEntity)
                         existingAnnotationsByKey[key] = insertedEntity.copy(id = newId)
@@ -421,7 +423,8 @@ class BackupManager(
                             colorKey = incoming.colorKey,
                             bookTitleSnapshot = incoming.bookTitleSnapshot.ifBlank { matched.bookTitleSnapshot },
                             isOrphaned = incoming.isOrphaned,
-                            updatedAt = incoming.updatedAt
+                            updatedAt = incoming.updatedAt,
+                            rects = incoming.rects ?: matched.rects
                         )
                         annotationDao.update(updatedEntity)
                         existingAnnotationsByKey[key] = updatedEntity

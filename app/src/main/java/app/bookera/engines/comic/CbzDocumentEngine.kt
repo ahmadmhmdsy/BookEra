@@ -17,12 +17,14 @@ import app.bookera.domain.reader.PagedReadingDirectionHint
 import app.bookera.domain.reader.ReaderTextUtils
 import app.bookera.engines.common.BookCorruptedException
 import app.bookera.engines.common.EngineCloseScope
+import app.bookera.engines.common.OpenArchive
 import app.bookera.engines.common.BookFileUnavailableException
 import app.bookera.engines.common.BookOpenException
 import app.bookera.engines.common.BookReadBudget
 import app.bookera.engines.common.BookSourceOpener
 import app.bookera.engines.common.NaturalOrderComparator
 import app.bookera.engines.common.ZipSourceHelper
+import app.bookera.engines.common.openOnIo
 import app.bookera.engines.common.readBoundedEntry
 import java.io.ByteArrayInputStream
 import java.io.IOException
@@ -32,6 +34,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.zip.ZipFile
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -115,7 +118,7 @@ class CbzDocumentEngine(
         )
     }
 
-    override suspend fun open(source: BookSource): OpenedDocument = withContext(Dispatchers.IO) {
+    override suspend fun open(source: BookSource): OpenedDocument = openOnIo {
         if (!BookSourceOpener.isSourceAccessible(appContext, source)) {
             throw BookFileUnavailableException("CBZ source unavailable: ${source.displayName}")
         }
@@ -127,10 +130,15 @@ class CbzDocumentEngine(
             }
         }
 
+        // Null for a local file, which openZip reads.
+        val archive = if (openZip == null) {
+            OpenArchive.open(appContext, source) { ensureActive() }
+                ?: throw BookCorruptedException("Corrupted CBZ archive: ${source.displayName}")
+        } else {
+            null
+        }
+
         try {
-            if (openZip == null && !ZipSourceHelper.isValidZipArchive(appContext, source)) {
-                throw BookCorruptedException("Corrupted CBZ archive: ${source.displayName}")
-            }
             val allEntries = if (openZip != null) {
                 val names = mutableListOf<String>()
                 val entries = openZip.entries()
@@ -142,7 +150,7 @@ class CbzDocumentEngine(
                 }
                 names
             } else {
-                ZipSourceHelper.listEntryNames(appContext, source)
+                ZipSourceHelper.listEntryNames(appContext, archive?.source ?: source)
             }
 
             val sortedEntries = allEntries
@@ -150,7 +158,6 @@ class CbzDocumentEngine(
                 .sortedWith(NaturalOrderComparator)
 
             if (sortedEntries.isEmpty()) {
-                runCatching { openZip?.close() }
                 throw BookCorruptedException("No image pages found in CBZ archive: ${source.displayName}")
             }
 
@@ -165,7 +172,7 @@ class CbzDocumentEngine(
                 } else {
                     ZipSourceHelper.readEntryBytes(
                         appContext,
-                        source,
+                        archive?.source ?: source,
                         entryName,
                         ignoreCaseFallback = false,
                         readBudget = readBudget
@@ -176,17 +183,20 @@ class CbzDocumentEngine(
 
             CbzOpenedDocument(
                 appContext = appContext,
-                source = source,
+                originalSource = source,
                 zipFile = openZip,
+                archive = archive,
                 pageEntries = sortedEntries,
                 preferRtlPageOrder = comicInfo?.isRtlManga == true,
                 readBudget = readBudget
             )
         } catch (t: BookOpenException) {
             runCatching { openZip?.close() }
+            archive?.close()
             throw t
         } catch (t: Throwable) {
             runCatching { openZip?.close() }
+            archive?.close()
             throw BookCorruptedException("Unable to open CBZ archive ${source.displayName}: ${t.message}", t)
         }
     }
@@ -249,12 +259,15 @@ class CbzDocumentEngine(
 
     internal class CbzOpenedDocument(
         private val appContext: Context,
-        private val source: BookSource,
+        private val originalSource: BookSource,
         private val zipFile: ZipFile?,
+        private val archive: OpenArchive?,
         private val pageEntries: List<String>,
         override val preferRtlPageOrder: Boolean = false,
         private val readBudget: BookReadBudget = BookReadBudget()
     ) : OpenedDocument, PagedPageRenderer, PagedReadingDirectionHint {
+
+        private val source: BookSource get() = archive?.source ?: originalSource
 
         private data class CachedPageBitmap(
             val reqWidth: Int,
@@ -390,7 +403,8 @@ class CbzDocumentEngine(
                 source = source,
                 entryName = entryName,
                 ignoreCaseFallback = false,
-                readBudget = readBudget
+                readBudget = readBudget,
+                countOnceFor = "page"
             ) ?: return null
             val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
@@ -445,7 +459,8 @@ class CbzDocumentEngine(
                 source = source,
                 entryName = entryName,
                 ignoreCaseFallback = false,
-                readBudget = readBudget
+                readBudget = readBudget,
+                countOnceFor = "page"
             ) ?: return null
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
@@ -486,6 +501,7 @@ class CbzDocumentEngine(
                 EngineCloseScope.launch {
                     zipMutex.withLock {
                         runCatching { zipFile?.close() }
+                        archive?.close()
                     }
                 }
             }
