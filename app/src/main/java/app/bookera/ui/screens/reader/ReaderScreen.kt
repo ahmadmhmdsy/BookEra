@@ -2,6 +2,7 @@ package app.bookera.ui.screens.reader
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -53,6 +54,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -75,6 +78,9 @@ import app.bookera.ui.theme.LocalAppThemeTokens
 import app.bookera.ui.theme.toTokens
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+
+/** In landscape the page stays readable, even if the row then covers a little of it. */
+private const val MIN_SEARCH_PAGE_SCALE = 0.6f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,6 +106,15 @@ fun ReaderScreen(
     var showVoicesAndEngines by remember { mutableStateOf(false) }
     var readerMenuExpanded by remember { mutableStateOf(false) }
     var readerTopBarBottomPx by remember { mutableIntStateOf(0) }
+
+    // While only the small search row is shown, the page shrinks to fit below it, so that a match in
+    // its first line is not covered. Its layout stays the same.
+    val fitsBelowSearchRow = uiState.isSearchVisible && uiState.isSearchPanelCollapsed
+    var searchRowBottomPx by remember { mutableIntStateOf(0) }
+    val shrinkBelowSearchRow by animateFloatAsState(
+        targetValue = if (fitsBelowSearchRow) 1f else 0f,
+        label = "reader_fit_below_search_row"
+    )
     // Only pages with drawn text report this; reflowable books keep the toolbar at the top.
     var pageSelectionSpan by remember { mutableStateOf<IntRange?>(null) }
     var screenHeightPx by remember { mutableIntStateOf(0) }
@@ -329,6 +344,8 @@ fun ReaderScreen(
         val isStartEdgeRtl = (LocalLayoutDirection.current == LayoutDirection.Rtl) ||
             (readyState?.isRtlContent == true)
 
+        val safeDrawingInsets = WindowInsets.safeDrawing
+
         // Primary reader viewport keeps stable dimensions regardless of overlay bar visibility
         Box(
             modifier = Modifier
@@ -339,6 +356,16 @@ fun ReaderScreen(
                     onBrightnessDragActiveChange = viewModel::setBrightnessGestureActive
                 )
                 .windowInsetsPadding(WindowInsets.safeDrawing)
+                .graphicsLayer {
+                    if (size.height > 0f) {
+                        val covered = searchRowBottomPx - safeDrawingInsets.getTop(this)
+                        val fitted = 1f - covered.coerceAtLeast(0) / size.height
+                        val scale = 1f + (fitted.coerceAtLeast(MIN_SEARCH_PAGE_SCALE) - 1f) * shrinkBelowSearchRow
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin = TransformOrigin(0.5f, 1f)
+                    }
+                }
                 .onSizeChanged { size ->
                     if (size.width > 0 && size.height > 0) {
                         viewModel.updateViewport(
@@ -517,7 +544,11 @@ fun ReaderScreen(
             exit = slideOutVertically { -it } + fadeOut(),
             modifier = Modifier.align(Alignment.TopCenter)
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { if (fitsBelowSearchRow) searchRowBottomPx = it.height }
+            ) {
                 ReaderTopBar(
                     viewModel = viewModel,
                     uiState = uiState,
@@ -545,6 +576,8 @@ fun ReaderScreen(
                         matchTypedTashkeel = uiState.matchTypedTashkeel,
                         showTashkeelOption = showTashkeelOption,
                         showNoResults = showNoResults,
+                        collapsed = uiState.isSearchPanelCollapsed,
+                        onExpand = viewModel::expandSearchPanel,
                         onMatchTypedTashkeelChange = viewModel::setMatchTypedTashkeel,
                         onQueryChange = viewModel::updateSearchQuery,
                         onSearch = viewModel::executeSearch,
@@ -620,6 +653,9 @@ fun ReaderScreen(
             )
         }
 
+        // While searching, the page needs the room to show its matches.
+        val bottomBarVisible = uiState.areBarsVisible && readyState != null && !uiState.isSearchVisible
+
         // Bottom area: Read Aloud chip + 10s history Back chip + Bottom bar overlay
         Column(
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -627,7 +663,7 @@ fun ReaderScreen(
         ) {
             val isMiniPlayerVisible = uiState.speechSessionState.isActive || uiState.speechState.isSpeaking
             AnimatedVisibility(visible = isMiniPlayerVisible) {
-                val playerModifier = if (uiState.areBarsVisible && readyState != null) {
+                val playerModifier = if (bottomBarVisible) {
                     Modifier.padding(bottom = 8.dp)
                 } else {
                     Modifier
@@ -654,8 +690,8 @@ fun ReaderScreen(
                 enter = slideInVertically { it / 2 } + fadeIn(),
                 exit = slideOutVertically { it / 2 } + fadeOut()
             ) {
-                val chipBottomPadding = if (uiState.areBarsVisible) 8.dp else 16.dp
-                val chipBaseModifier = if (uiState.areBarsVisible) {
+                val chipBottomPadding = if (bottomBarVisible) 8.dp else 16.dp
+                val chipBaseModifier = if (bottomBarVisible) {
                     Modifier.padding(bottom = chipBottomPadding)
                 } else {
                     Modifier
@@ -689,7 +725,7 @@ fun ReaderScreen(
             }
 
             AnimatedVisibility(
-                visible = uiState.areBarsVisible && readyState != null,
+                visible = bottomBarVisible,
                 enter = slideInVertically { it } + fadeIn(),
                 exit = slideOutVertically { it } + fadeOut()
             ) {

@@ -281,6 +281,7 @@ class CbzPagedReaderTest {
         composeRule.onNodeWithTag("reader_overflow_button").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("reader_settings_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_search_button").assertDoesNotExist()
         composeRule.onNodeWithTag("reader_overflow_button").performClick()
         composeRule.waitForIdle()
 

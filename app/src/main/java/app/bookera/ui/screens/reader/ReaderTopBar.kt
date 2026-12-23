@@ -206,6 +206,8 @@ internal fun ReaderTopBar(
                                         },
                                         modifier = Modifier.testTag("reader_voices_engines_button")
                                     )
+                                }
+                                if (readyState.canSearch) {
                                     DropdownMenuItem(
                                         text = {
                                             Text(
@@ -322,6 +324,8 @@ internal fun ReaderTopBar(
                                 }
                             )
                         }
+                    }
+                    if (readyState != null && readyState.canSearch) {
                         IconButton(
                             onClick = { viewModel.toggleSearch(!uiState.isSearchVisible) },
                             modifier = Modifier

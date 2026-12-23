@@ -44,6 +44,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,6 +69,7 @@ import app.bookera.domain.reader.PageText
 import app.bookera.ui.theme.LocalAppThemeTokens
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -103,6 +105,7 @@ fun PagedImageReaderViewer(
     val latestIsRtl by rememberUpdatedState(state.isRtlPageTurn)
     val latestOnTapZone by rememberUpdatedState(onTapZone)
     val latestTextLayer by rememberUpdatedState(textLayer)
+    val latestCurrentPage by rememberUpdatedState(state.currentUnitIndex)
 
     // Read only while a touch is handled, so it is no Compose state.
     val fingersDown = remember { AtomicInteger() }
@@ -262,41 +265,35 @@ fun PagedImageReaderViewer(
             val lazyListState = rememberLazyListState(
                 initialFirstVisibleItemIndex = state.currentUnitIndex.coerceIn(0, totalPages - 1)
             )
-            var lastReportedPage by remember { mutableIntStateOf(state.currentUnitIndex) }
+            val pageTracker = remember(lazyListState) { ContinuousPageTracker(lazyListState) }
 
             LaunchedEffect(state.currentUnitIndex) {
                 val target = state.currentUnitIndex.coerceIn(0, totalPages - 1)
-                if (target != lastReportedPage) {
-                    lastReportedPage = target
-                    val visible = lazyListState.layoutInfo.visibleItemsInfo.any { it.index == target }
-                    if (!visible) {
-                        lazyListState.scrollToItem(target)
-                    }
-                }
+                if (!pageTracker.wasReported(target)) pageTracker.place { showPage(target) }
             }
 
-            LaunchedEffect(lazyListState, totalPages) {
-                snapshotFlow {
-                    val info = lazyListState.layoutInfo
-                    val items = info.visibleItemsInfo
-                    if (items.isEmpty()) {
-                        null
-                    } else {
-                        val viewportCenter = (info.viewportStartOffset + info.viewportEndOffset) / 2
-                        items.minByOrNull { item ->
-                            val itemCenter = item.offset + (item.size / 2)
-                            abs(itemCenter - viewportCenter)
-                        }?.index
-                    }
-                }
+            LaunchedEffect(pageTracker, totalPages) {
+                snapshotFlow { lazyListState.middlePage() }
                     .filterNotNull()
                     .distinctUntilChanged()
-                    .collect { centeredIdx ->
-                        if (centeredIdx != lastReportedPage) {
-                            lastReportedPage = centeredIdx
-                            onContinuousPageChanged(centeredIdx)
+                    .collect { page ->
+                        if (pageTracker.isScrolledTo(page) &&
+                            page != (pageTracker.lastReport ?: latestCurrentPage)
+                        ) {
+                            pageTracker.reported(page)
+                            onContinuousPageChanged(page)
                         }
                     }
+            }
+
+            // Once the list rests, every report has come back, and a page chosen later is a new choice.
+            LaunchedEffect(pageTracker) {
+                snapshotFlow { lazyListState.isScrollInProgress }.collectLatest { scrolling ->
+                    if (!scrolling) {
+                        repeat(2) { withFrameNanos {} }
+                        pageTracker.forgetReports()
+                    }
+                }
             }
 
             val activeMatch = textLayer?.activeMatch
@@ -311,7 +308,7 @@ fun PagedImageReaderViewer(
                     snapshotFlow { latestTexts[page] }.filterNotNull().first()
                 }
                 val rect = text?.rectsFor(activeMatch)?.firstOrNull() ?: return@LaunchedEffect
-                lazyListState.showOnScreen(page, rect)
+                pageTracker.place { showOnScreen(page, rect) }
             }
 
             LazyColumn(
@@ -448,6 +445,63 @@ fun PagedImageReaderViewer(
             }
         }
     }
+}
+
+/**
+ * Tells pages the user scrolled to from pages the reader placed. Near the ends of a book with short
+ * pages, a chosen page cannot reach the middle, and the page in the middle must not replace it.
+ */
+private class ContinuousPageTracker(private val list: LazyListState) {
+    private val reports = mutableListOf<Int>()
+    private var placing = 0
+    private var middleAfterPlacing: Int? = null
+
+    /** The page the reader is on, or is about to be on. */
+    val lastReport: Int? get() = reports.lastOrNull()
+
+    fun reported(page: Int) {
+        reports += page
+    }
+
+    /** During a fast scroll the reader answers late, with a page the list has already passed. */
+    fun wasReported(page: Int): Boolean = page in reports
+
+    fun forgetReports() = reports.clear()
+
+    suspend fun place(move: suspend LazyListState.() -> Unit) {
+        placing++
+        reports.clear()
+        try {
+            list.move()
+        } finally {
+            placing--
+            middleAfterPlacing = list.middlePage()
+        }
+    }
+
+    fun isScrolledTo(page: Int): Boolean {
+        if (placing > 0 || page == middleAfterPlacing) return false
+        middleAfterPlacing = null
+        return true
+    }
+}
+
+/** The page nearest to the middle of the screen. */
+private fun LazyListState.middlePage(): Int? {
+    val middle = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2
+    return layoutInfo.visibleItemsInfo.minByOrNull { abs(it.offset + it.size / 2 - middle) }?.index
+}
+
+/**
+ * Puts a page in the middle, or its top at the top when it is taller than the screen, so that it is
+ * also the page the reader counts as the current one.
+ */
+private suspend fun LazyListState.showPage(page: Int) {
+    if (layoutInfo.visibleItemsInfo.none { it.index == page }) scrollToItem(page)
+    val item = layoutInfo.visibleItemsInfo.firstOrNull { it.index == page } ?: return
+    val viewport = layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset
+    val top = ((viewport - item.size) / 2).coerceAtLeast(0) + layoutInfo.viewportStartOffset
+    scrollBy((item.offset - top).toFloat())
 }
 
 /** Scrolls only when the place is not already between the bars. */

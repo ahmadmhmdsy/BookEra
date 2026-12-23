@@ -17,6 +17,7 @@ import app.bookera.domain.model.ImportedFont
 import app.bookera.domain.model.LibraryBook
 import app.bookera.domain.model.PageTurnDirection
 import app.bookera.domain.model.ReaderFont
+import app.bookera.domain.reader.PageTextProvider
 import app.bookera.domain.reader.PagedPageRenderer
 import app.bookera.domain.reader.PagedReadingDirectionHint
 import app.bookera.domain.reader.PasswordAwareEngine
@@ -346,7 +347,8 @@ internal class ReaderDocumentLoader(
                     pagedAspectRatios = pages.pagedAspectRatios.toMap(),
                     pagedThumbnails = pages.pagedThumbnailLru.toMap(),
                     pagedTexts = pages.pagedTextLru.toMap(),
-                    isLoadingUnit = true
+                    isLoadingUnit = true,
+                    canSearch = canSearch(doc)
                 )
             )
         }
@@ -402,7 +404,8 @@ internal class ReaderDocumentLoader(
                 pagedAspectRatios = pages.pagedAspectRatios.toMap(),
                 pagedThumbnails = pages.pagedThumbnailLru.toMap(),
                 pagedTexts = pages.pagedTextLru.toMap(),
-                isLoadingUnit = false
+                isLoadingUnit = false,
+                canSearch = canSearch(doc)
             )
             session.uiState.update { state ->
                 state.copy(
@@ -569,6 +572,9 @@ internal class ReaderDocumentLoader(
             it.copy(contentState = ready.copy(isRtlPageTurn = isRtlTurn))
         }
     }
+
+    private fun canSearch(doc: OpenedDocument): Boolean =
+        doc.layoutKind == LayoutKind.REFLOWABLE || doc is PageTextProvider
 
     private fun resolvePagedPageTurnRtl(setting: PageTurnDirection, doc: OpenedDocument): Boolean =
         when (setting) {

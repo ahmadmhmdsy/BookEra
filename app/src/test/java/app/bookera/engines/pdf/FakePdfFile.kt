@@ -7,6 +7,7 @@ import android.util.Size
 import app.bookera.domain.model.PageRect
 import app.bookera.domain.reader.PageText
 import app.bookera.domain.reader.PageTextBuilder
+import app.bookera.domain.reader.ReaderTextUtils
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -27,11 +28,13 @@ internal class FakePdfFile(
 
     override fun drawPage(index: Int, target: Bitmap) = target.eraseColor(Color.BLUE)
 
-    /** Sets the letters in lines of ten characters, each a tenth of the page wide. */
+    /** Sets the letters in lines of ten characters, each a tenth of the page wide; Arabic from the right. */
     override fun pageText(index: Int): PageText {
         val builder = PageTextBuilder(aspectRatio = 1f)
-        texts[index].orEmpty().forEachIndexed { i, char ->
-            val left = (i % 10) / 10f
+        val pageText = texts[index].orEmpty()
+        val rtl = ReaderTextUtils.containsPredominantlyArabic(pageText)
+        pageText.forEachIndexed { i, char ->
+            val left = (if (rtl) 9 - i % 10 else i % 10) / 10f
             val top = FIRST_LINE + (i / 10) / 10f
             builder.add(char, PageRect(left, top, left + 0.1f, top + 0.05f))
         }

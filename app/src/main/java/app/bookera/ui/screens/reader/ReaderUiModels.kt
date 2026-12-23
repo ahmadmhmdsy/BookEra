@@ -69,7 +69,9 @@ sealed interface ReaderContentState {
         val pagedThumbnails: Map<Int, Bitmap> = emptyMap(),
         /** Text of the pages that needed it so far; a scanned page never gets an entry. */
         val pagedTexts: Map<Int, PageText> = emptyMap(),
-        val isLoadingUnit: Boolean
+        val isLoadingUnit: Boolean,
+        /** Comics have no text to search. */
+        val canSearch: Boolean = layoutKind == LayoutKind.REFLOWABLE
     ) : ReaderContentState
 }
 
@@ -94,6 +96,8 @@ data class ReaderUiState(
     val activeSearchResultIndex: Int = -1,
     /** Grows each time the reader is sent to a match. A finished search alone must not move the page. */
     val searchJumpCount: Int = 0,
+    /** After a jump the panel shrinks to one row, so that the match can be seen on the page. */
+    val isSearchPanelCollapsed: Boolean = false,
     val matchTypedTashkeel: Boolean = false,
     val searchSubmittedQuery: String? = null,
     val currentUnitSearchMatches: List<SearchRenderRange> = emptyList(),

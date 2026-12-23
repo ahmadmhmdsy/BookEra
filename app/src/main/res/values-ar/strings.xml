@@ -307,6 +307,7 @@
     <string name="reader_bookmark_corner_toggle">تبديل علامة الصفحة</string>
     <string name="reader_search_prev_match">النتيجة السابقة</string>
     <string name="reader_search_next_match">النتيجة التالية</string>
+    <string name="reader_search_show_results">عرض كل النتائج</string>
     <string name="reader_search_match_counter">%1$d / %2$d</string>
     <string name="reader_read_aloud_playing">جارٍ القراءة الصوتية…</string>
     <string name="reader_read_aloud_paused">القراءة الصوتية متوقفة مؤقتاً</string>

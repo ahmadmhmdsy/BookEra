@@ -213,6 +213,8 @@ class ReaderViewModel(
 
     fun toggleSearch(visible: Boolean) = search.toggleSearch(visible)
 
+    fun expandSearchPanel() = search.expandSearchPanel()
+
     fun updateSearchQuery(query: String) = search.updateSearchQuery(query)
 
     fun setMatchTypedTashkeel(enabled: Boolean) = search.setMatchTypedTashkeel(enabled)

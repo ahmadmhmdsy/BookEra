@@ -40,9 +40,13 @@ internal class ReaderSearchActions(
                     searchSubmittedQuery = null
                 )
             } else {
-                it.copy(isSearchVisible = true)
+                it.copy(isSearchVisible = true, isSearchPanelCollapsed = false)
             }
         }
+    }
+
+    fun expandSearchPanel() {
+        session.uiState.update { it.copy(isSearchPanelCollapsed = false) }
     }
 
     fun updateSearchQuery(query: String) {
@@ -82,7 +86,7 @@ internal class ReaderSearchActions(
         searchJob = session.scope.launch {
             // The search may have been closed or replaced before this coroutine started.
             if (requestId != searchRequestId) return@launch
-            session.uiState.update { it.copy(isSearching = true) }
+            session.uiState.update { it.copy(isSearching = true, isSearchPanelCollapsed = false) }
             val matches = runCatching {
                 withContext(Dispatchers.Default) {
                     val searchable = doc as? SearchOptionsAware
@@ -136,6 +140,7 @@ internal class ReaderSearchActions(
             state.copy(
                 activeSearchResultIndex = index,
                 searchJumpCount = state.searchJumpCount + 1,
+                isSearchPanelCollapsed = true,
                 currentUnitSearchMatches = anchors.computeSearchMatchesForUnit(
                     ready = ready,
                     results = results,

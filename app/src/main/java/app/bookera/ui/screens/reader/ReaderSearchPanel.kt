@@ -57,6 +57,9 @@ internal fun SearchBarPanel(
     matchTypedTashkeel: Boolean,
     showTashkeelOption: Boolean,
     showNoResults: Boolean,
+    /** Only the counter and the previous and next buttons, to leave the page in view. */
+    collapsed: Boolean,
+    onExpand: () -> Unit,
     onMatchTypedTashkeelChange: (Boolean) -> Unit,
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
@@ -73,78 +76,80 @@ internal fun SearchBarPanel(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = if (collapsed) 0.dp else 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    placeholder = { Text(stringResource(R.string.reader_search_hint)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("reader_search_input")
-                )
-                Button(
-                    onClick = onSearch,
-                    enabled = !isSearching,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("reader_search_submit_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Search,
-                        contentDescription = stringResource(R.string.reader_search)
-                    )
-                }
-            }
-
-            if (showTashkeelOption) {
+            if (!collapsed) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .toggleable(
-                            value = matchTypedTashkeel,
-                            role = Role.Switch,
-                            onValueChange = onMatchTypedTashkeelChange
-                        )
-                        .testTag("reader_search_tashkeel_toggle"),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Switch(
-                        checked = matchTypedTashkeel,
-                        onCheckedChange = null
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = onQueryChange,
+                        placeholder = { Text(stringResource(R.string.reader_search_hint)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("reader_search_input")
                     )
-                    Text(
-                        text = stringResource(R.string.reader_search_match_tashkeel),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = tokens.onSurface,
-                        modifier = Modifier.weight(1f)
-                    )
+                    Button(
+                        onClick = onSearch,
+                        enabled = !isSearching,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("reader_search_submit_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Search,
+                            contentDescription = stringResource(R.string.reader_search)
+                        )
+                    }
                 }
-                val trimmedQuery = query.trim()
-                if (trimmedQuery.isNotEmpty()) {
-                    val queryHasTashkeel = ReaderTextUtils.containsArabicTashkeel(trimmedQuery)
-                    when {
-                        matchTypedTashkeel && !queryHasTashkeel -> Text(
-                            text = stringResource(R.string.reader_search_tashkeel_hint_narrow),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = tokens.onSurfaceVariant,
-                            modifier = Modifier.testTag("reader_search_tashkeel_narrow_hint")
+
+                if (showTashkeelOption) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = matchTypedTashkeel,
+                                role = Role.Switch,
+                                onValueChange = onMatchTypedTashkeelChange
+                            )
+                            .testTag("reader_search_tashkeel_toggle"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Switch(
+                            checked = matchTypedTashkeel,
+                            onCheckedChange = null
                         )
-                        !matchTypedTashkeel && queryHasTashkeel -> Text(
-                            text = stringResource(R.string.reader_search_tashkeel_hint_ignored),
+                        Text(
+                            text = stringResource(R.string.reader_search_match_tashkeel),
                             style = MaterialTheme.typography.bodySmall,
-                            color = tokens.onSurfaceVariant,
-                            modifier = Modifier.testTag("reader_search_tashkeel_ignored_hint")
+                            color = tokens.onSurface,
+                            modifier = Modifier.weight(1f)
                         )
+                    }
+                    val trimmedQuery = query.trim()
+                    if (trimmedQuery.isNotEmpty()) {
+                        val queryHasTashkeel = ReaderTextUtils.containsArabicTashkeel(trimmedQuery)
+                        when {
+                            matchTypedTashkeel && !queryHasTashkeel -> Text(
+                                text = stringResource(R.string.reader_search_tashkeel_hint_narrow),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = tokens.onSurfaceVariant,
+                                modifier = Modifier.testTag("reader_search_tashkeel_narrow_hint")
+                            )
+                            !matchTypedTashkeel && queryHasTashkeel -> Text(
+                                text = stringResource(R.string.reader_search_tashkeel_hint_ignored),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = tokens.onSurfaceVariant,
+                                modifier = Modifier.testTag("reader_search_tashkeel_ignored_hint")
+                            )
+                        }
                     }
                 }
             }
@@ -165,6 +170,20 @@ internal fun SearchBarPanel(
                         modifier = Modifier.testTag("reader_search_counter")
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (collapsed) {
+                            IconButton(
+                                onClick = onExpand,
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("reader_search_expand_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Search,
+                                    contentDescription = stringResource(R.string.reader_search_show_results),
+                                    tint = tokens.onSurface
+                                )
+                            }
+                        }
                         IconButton(
                             onClick = onPreviousMatch,
                             modifier = Modifier
@@ -192,48 +211,50 @@ internal fun SearchBarPanel(
                     }
                 }
 
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(148.dp)
-                        .testTag("reader_search_results_list")
-                ) {
-                    itemsIndexed(results) { index, loc ->
-                        val isActive = index == activeIndex
-                        val annotated = buildAnnotatedString {
-                            if (!loc.textBefore.isNullOrBlank()) {
-                                append("…${loc.textBefore.onOneLine()}")
+                if (!collapsed) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(148.dp)
+                            .testTag("reader_search_results_list")
+                    ) {
+                        itemsIndexed(results) { index, loc ->
+                            val isActive = index == activeIndex
+                            val annotated = buildAnnotatedString {
+                                if (!loc.textBefore.isNullOrBlank()) {
+                                    append("…${loc.textBefore.onOneLine()}")
+                                }
+                                withStyle(
+                                    SpanStyle(
+                                        fontWeight = FontWeight.Bold,
+                                        color = tokens.primary,
+                                        background = tokens.primaryContainer.copy(alpha = if (isActive) 0.85f else 0.35f)
+                                    )
+                                ) {
+                                    append(loc.highlight.orEmpty().onOneLine())
+                                }
+                                if (!loc.textAfter.isNullOrBlank()) {
+                                    append("${loc.textAfter.onOneLine()}…")
+                                }
                             }
-                            withStyle(
-                                SpanStyle(
-                                    fontWeight = FontWeight.Bold,
-                                    color = tokens.primary,
-                                    background = tokens.primaryContainer.copy(alpha = if (isActive) 0.85f else 0.35f)
-                                )
+                            Surface(
+                                color = if (isActive) tokens.primaryContainer.copy(alpha = 0.28f) else Color.Transparent,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onResultClick(index) }
+                                    .testTag("reader_search_result_$index")
                             ) {
-                                append(loc.highlight.orEmpty().onOneLine())
+                                Text(
+                                    text = annotated,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = tokens.onSurface,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp)
+                                )
                             }
-                            if (!loc.textAfter.isNullOrBlank()) {
-                                append("${loc.textAfter.onOneLine()}…")
-                            }
+                            HorizontalDivider(color = tokens.outline.copy(alpha = 0.25f))
                         }
-                        Surface(
-                            color = if (isActive) tokens.primaryContainer.copy(alpha = 0.28f) else Color.Transparent,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onResultClick(index) }
-                                .testTag("reader_search_result_$index")
-                        ) {
-                            Text(
-                                text = annotated,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = tokens.onSurface,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp)
-                            )
-                        }
-                        HorizontalDivider(color = tokens.outline.copy(alpha = 0.25f))
                     }
                 }
             } else if (showNoResults) {

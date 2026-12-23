@@ -9,17 +9,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -55,6 +58,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -370,16 +374,32 @@ class PdfReaderTest {
         showReader(vm)
         awaitPage(vm, 0)
 
-        vm.updateSearchQuery("desert")
-        vm.executeSearch()
+        composeRule.onNodeWithTag("reader_overflow_button").performClick()
+        awaitTag("reader_search_button")
+        composeRule.onNodeWithTag("reader_search_button").performClick()
+        awaitTag("reader_search_input")
+        composeRule.onNodeWithTag("reader_search_input").performTextInput("desert")
+        composeRule.onNodeWithTag("reader_search_submit_button").performClick()
         waitFor { vm.uiState.value.searchResults.size == 2 && !vm.uiState.value.isSearching }
+        awaitTag("reader_search_counter")
         assertEquals(listOf(0, 2), vm.uiState.value.searchResults.map { it.page })
-        vm.nextSearchMatch()
+        composeRule.onNodeWithTag("reader_search_results_list").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_search_next_button").performClick()
         awaitPage(vm, 2)
         val text = checkNotNull(awaitReady(vm) { 2 in it.pagedTexts }.pagedTexts[2])
         val match = vm.uiState.value.searchResults[1]
         assertEquals("desert", text.text.substring(checkNotNull(match.charOffset)).take(6))
         assertEquals(1, text.rectsFor(match).size)
+
+        // The page is in view now; the field and the list come back on request.
+        awaitTag("reader_search_expand_button")
+        composeRule.onNodeWithTag("reader_search_results_list").assertDoesNotExist()
+        composeRule.onNodeWithTag("reader_search_input").assertDoesNotExist()
+        fun bounds(tag: String) = composeRule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+        waitFor { bounds("reader_paged_viewer").top >= bounds("reader_search_expand_button").bottom - 1f }
+        composeRule.onNodeWithTag("reader_search_expand_button").performClick()
+        awaitTag("reader_search_results_list")
+        composeRule.onNodeWithTag("reader_search_input").assertIsDisplayed()
         advanceTimeBy(1_100)
     }
 
@@ -408,6 +428,58 @@ class PdfReaderTest {
         vm.jumpToSearchMatchAt(0)
         waitFor { (vm.uiState.value.contentState as? ReaderContentState.Ready)?.currentUnitIndex == 0 }
         composeRule.onNodeWithTag("paged_continuous_page_0").assertIsDisplayed()
+        advanceTimeBy(1_100)
+    }
+
+    @Test
+    fun `in continuous scroll choosing a page that is partly visible moves to it`() = runTest(testDispatcher) {
+        settingsRepository.setContinuousScroll(true)
+        val book = seedPdf("choose.pdf")
+        val vm = createVm("choose", book.fileHash, desertRegistry())
+        showReader(vm)
+        awaitTag("reader_paged_continuous_list")
+        awaitReady(vm)
+        val list = composeRule.onNodeWithTag("reader_paged_continuous_list").fetchSemanticsNode().boundsInRoot
+        fun distanceFromMiddle(page: Int): Float {
+            val bounds = composeRule.onNodeWithTag("paged_continuous_page_$page").getUnclippedBoundsInRoot()
+            val middle = with(composeRule.density) { (bounds.top + bounds.bottom).toPx() / 2 }
+            return kotlin.math.abs(middle - list.center.y)
+        }
+        composeRule.onNodeWithTag("paged_continuous_page_1").assertIsDisplayed()
+        assertTrue(distanceFromMiddle(1) > 20f)
+
+        vm.onPagedPageSelected(1)
+        waitFor { distanceFromMiddle(1) < 5f }
+        assertEquals(1, awaitReady(vm).currentUnitIndex)
+        advanceTimeBy(1_100)
+    }
+
+    @Test
+    fun `in continuous scroll a chosen short page at the end stays the current page`() = runTest(testDispatcher) {
+        settingsRepository.setContinuousScroll(true)
+        val book = seedPdf("slides.pdf")
+        val slides = PdfDocumentEngine(context, FakePdfOpener(FakePdfFile(List(12) { Size(1600, 900) })))
+        val vm = createVm("slides", book.fileHash, DefaultEngineRegistry(listOf(slides)))
+        showReader(vm)
+        awaitTag("reader_paged_continuous_list")
+        awaitReady(vm)
+
+        vm.onPagedPageSelected(9)
+        waitFor { composeRule.onAllNodesWithTag("paged_continuous_page_9").fetchSemanticsNodes().isNotEmpty() }
+        vm.onPagedPageSelected(11)
+        waitFor {
+            composeRule.onNodeWithTag("paged_continuous_page_11").getUnclippedBoundsInRoot().bottom <
+                composeRule.onNodeWithTag("reader_paged_continuous_list").getUnclippedBoundsInRoot().bottom
+        }
+        composeRule.waitForIdle()
+        assertEquals(11, awaitReady(vm).currentUnitIndex)
+
+        // Scrolling by hand still changes the page.
+        composeRule.onNodeWithTag("reader_paged_continuous_list").performTouchInput {
+            // Starts below the top bar, which covers the top of the list.
+            swipeDown(startY = height * 0.3f, endY = height * 0.75f)
+        }
+        waitFor { (vm.uiState.value.contentState as ReaderContentState.Ready).currentUnitIndex < 10 }
         advanceTimeBy(1_100)
     }
 }

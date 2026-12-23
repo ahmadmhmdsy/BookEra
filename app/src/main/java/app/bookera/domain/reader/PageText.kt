@@ -27,8 +27,7 @@ class PageText internal constructor(
 
     /** A usual character height on this page, so that small marks still belong to their line. */
     private val lineHeight: Float by lazy {
-        val heights = text.indices.filter(::hasBox).map { bottom(it) - top(it) }.sorted()
-        if (heights.isEmpty()) 0f else heights[heights.size * 3 / 4]
+        usualHeight(text.indices.filter(::hasBox).map { bottom(it) - top(it) })
     }
 
     /** One rectangle per line, or more where the range is not continuous (mixed directions). */
@@ -140,18 +139,30 @@ class PageText internal constructor(
     private fun bottom(i: Int) = boxes[i * 4 + 3]
 }
 
+private fun usualHeight(heights: List<Float>): Float =
+    if (heights.isEmpty()) 0f else heights.sorted()[heights.size * 3 / 4]
+
 /** Collects the characters of a page in reading order and cleans them for search and copying. */
 class PageTextBuilder(private val aspectRatio: Float) {
     private val text = StringBuilder()
     private val boxes = ArrayList<PageRect?>()
     private var joinNextLine = false
 
+    /** Spaces that are not in the file: PDFium adds them, without a width, where it sees a wide gap. */
+    private val guessedSpaces = mutableSetOf<Int>()
+
     fun add(char: Char, box: PageRect?) {
         when {
             // PDFium marks a hyphen that only splits a word at the end of a line.
             char == '\u0002' || char == '\uFFFE' -> joinNextLine = true
             char.isWhitespace() || char == '\u00A0' -> {
-                if (!joinNextLine && text.isNotEmpty() && text.last() != ' ') append(' ', null)
+                if (!joinNextLine && text.isNotEmpty() && text.last() != ' ') {
+                    if (char == ' ' && box != null && box.right - box.left < SAME_PLACE) guessedSpaces += text.length
+                    append(' ', null)
+                } else if (!joinNextLine && (box == null || box.right - box.left >= SAME_PLACE)) {
+                    // A real space beside a guessed one.
+                    guessedSpaces -= text.lastIndex
+                }
             }
             char.isISOControl() || char == '\uFFFF' -> Unit
             else -> {
@@ -168,6 +179,7 @@ class PageTextBuilder(private val aspectRatio: Float) {
     }
 
     fun build(): PageText {
+        joinSplitShapes()
         val flat = FloatArray(boxes.size * 4) { Float.NaN }
         boxes.forEachIndexed { i, box ->
             if (box != null) {
@@ -185,7 +197,116 @@ class PageTextBuilder(private val aspectRatio: Float) {
         boxes += box
     }
 
+    /**
+     * One Arabic shape can stand for several characters: a letter with its marks, or the whole word
+     * الله. PDFium cuts the place of such a shape into equal slices and can return the characters in
+     * the wrong order. Letters are put back from right to left, and marks behind their letter.
+     */
+    private fun joinSplitShapes() {
+        val wrongSpaces = mutableListOf<Int>()
+        var start = 0
+        while (start < text.length) {
+            var end = start + 1
+            while (end < text.length && isSliceBeside(start, end)) end++
+            val found = (start until end).mapNotNull { i -> boxes[i]?.let { text[i] to it } }
+            val slices = inReadingOrder(found)
+            if (slices != found) {
+                val shape = PageRect(
+                    left = slices.minOf { it.second.left },
+                    top = slices.first().second.top,
+                    right = slices.maxOf { it.second.right },
+                    bottom = slices.first().second.bottom
+                )
+                slices.forEachIndexed { i, (char, _) ->
+                    text.setCharAt(start + i, char)
+                    boxes[start + i] = shape
+                }
+                val lineHeight = lineHeightAround(start, shape)
+                if (slices.any { isMark(it.first) } && shape.bottom - shape.top < lineHeight * MARK_HEIGHT) {
+                    if (isWrongSpace(start - 1, lineHeight)) wrongSpaces += start - 1
+                    if (isWrongSpace(end, lineHeight)) wrongSpaces += end
+                }
+            }
+            start = end
+        }
+        wrongSpaces.distinct().sortedDescending().forEach {
+            text.deleteCharAt(it)
+            boxes.removeAt(it)
+        }
+    }
+
+    /** Letters on the same line only: a footnote is smaller than the rest of its page. */
+    private fun lineHeightAround(index: Int, shape: PageRect): Float {
+        val reach = shape.bottom - shape.top
+        val nearby = (index - NEARBY_CHARS).coerceAtLeast(0)..(index + NEARBY_CHARS).coerceAtMost(boxes.lastIndex)
+        return usualHeight(
+            nearby.mapNotNull { boxes[it] }
+                .filter { it.bottom > shape.top - reach && it.top < shape.bottom + reach }
+                .map { it.bottom - it.top }
+        )
+    }
+
+    private fun inReadingOrder(slices: List<Pair<Char, PageRect>>): List<Pair<Char, PageRect>> {
+        val sorted = slices.sortedByDescending { it.second.left }
+        if (sorted.isEmpty() || !isMark(sorted.first().first)) return sorted
+        val ordered = mutableListOf<Pair<Char, PageRect>>()
+        val marks = mutableListOf<Pair<Char, PageRect>>()
+        sorted.forEach { slice ->
+            if (isMark(slice.first)) {
+                marks += slice
+            } else {
+                ordered += slice
+                ordered += marks
+                marks.clear()
+            }
+        }
+        return ordered + marks
+    }
+
+    /** Whether the character at [end] is a slice of the same shape as those from [start] on. */
+    private fun isSliceBeside(start: Int, end: Int): Boolean {
+        if (!isArabic(text[start]) || !isArabic(text[end])) return false
+        val box = boxes[end] ?: return false
+        return (start until end).any { other ->
+            val slice = boxes[other] ?: return false
+            same(slice.top, box.top) && same(slice.bottom, box.bottom) &&
+                same(slice.right - slice.left, box.right - box.left) &&
+                (same(slice.right, box.left) || same(slice.left, box.right))
+        }
+    }
+
+    /**
+     * Some files give a letter only the small place of its mark. The gap beside it then looks wide
+     * enough for a space, although it is narrower than the letter and a space together.
+     */
+    private fun isWrongSpace(space: Int, lineHeight: Float): Boolean {
+        if (space !in guessedSpaces) return false
+        val before = boxes.getOrNull(space - 1) ?: return false
+        val after = boxes.getOrNull(space + 1) ?: return false
+        val sameLine = maxOf(before.top - after.bottom, after.top - before.bottom) < lineHeight * LINE_GAP
+        val gap = maxOf(before.left - after.right, after.left - before.right) * aspectRatio
+        return sameLine && gap < lineHeight * NARROW_GAP
+    }
+
+    private fun same(a: Float, b: Float) = abs(a - b) < SAME_PLACE
+
+    private fun isArabic(char: Char) = char in '\u0600'..'\u06FF' && (char.isLetter() || isMark(char))
+
+    private fun isMark(char: Char) = Character.getType(char) == Character.NON_SPACING_MARK.toInt()
+
     /** Letter shapes some PDFs store instead of letters: Latin ligatures and joined Arabic forms. */
     private fun isPresentationForm(char: Char): Boolean =
         char in '\uFB00'..'\uFDFF' || char in '\uFE70'..'\uFEFC'
+
+    private companion object {
+        /** Fractions of the page: less than half a point on a usual page. */
+        const val SAME_PLACE = 0.0003f
+
+        const val NEARBY_CHARS = 40
+
+        /** These are in usual letter heights. A shape this low is only the place of a mark. */
+        const val MARK_HEIGHT = 0.4f
+        const val NARROW_GAP = 0.4f
+        const val LINE_GAP = 0.5f
+    }
 }
