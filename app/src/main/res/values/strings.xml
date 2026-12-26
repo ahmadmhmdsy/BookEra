@@ -463,7 +463,7 @@
     <string name="settings_developer_section">Developer</string>
     <string name="settings_developer_description">Debug-only tools for generating local sample fixtures and inspecting storage, TTS, and logs.</string>
     <string name="developer_seed_library">Seed test library</string>
-    <string name="developer_seed_library_sub">Write 9 generated test files to Download/BookEra-test/</string>
+    <string name="developer_seed_library_sub">Write 10 generated test files to Download/BookEra-test/</string>
     <string name="developer_seed_success">Seeded %1$d test files to %2$s</string>
     <string name="developer_seed_error">Failed to seed test library: %1$s</string>
     <string name="developer_move_file">Move a test file</string>

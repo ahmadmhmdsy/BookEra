@@ -31,9 +31,9 @@ class DebugToolsTest {
     }
 
     @Test
-    fun `sample generator creates all 9 valid test fixtures`() {
+    fun `sample generator creates all 10 valid test fixtures`() {
         val generated = SampleDocumentGenerator.generateAll().associateBy { it.fileName }
-        assertEquals(9, generated.size)
+        assertEquals(10, generated.size)
 
         val english = generated.getValue("english.txt").bytes
         assertTrue("english.txt should be ~300 KB", english.size >= 300_000)
@@ -81,6 +81,14 @@ class DebugToolsTest {
         assertTrue(epubEntries.containsKey("OEBPS/chapter1.xhtml"))
         assertTrue(epubEntries.containsKey("OEBPS/chapter2.xhtml"))
         assertTrue(epubEntries.containsKey("OEBPS/chapter3.xhtml"))
+        assertTrue(String(epubEntries.getValue("OEBPS/chapter3.xhtml").second, Charsets.UTF_8).contains("<table>"))
+
+        val arabicEpubEntries = readZipEntries(generated.getValue("arabic.epub").bytes)
+        assertTrue(arabicEpubEntries.containsKey("OEBPS/chapter1.xhtml"))
+        assertTrue(arabicEpubEntries.containsKey("OEBPS/chapter2.xhtml"))
+        assertTrue(String(arabicEpubEntries.getValue("OEBPS/content.opf").second, Charsets.UTF_8).contains("<dc:language>ar</dc:language>"))
+        assertTrue(String(arabicEpubEntries.getValue("OEBPS/content.opf").second, Charsets.UTF_8).contains("page-progression-direction=\"rtl\""))
+        assertTrue(String(arabicEpubEntries.getValue("OEBPS/chapter2.xhtml").second, Charsets.UTF_8).contains("<table>"))
 
         val cbzEntries = readZipEntries(generated.getValue("sample.cbz").bytes)
         assertEquals((1..12).map { "$it.png" }, cbzEntries.keys.toList())

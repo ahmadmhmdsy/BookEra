@@ -501,7 +501,7 @@ Full PDF reading through DocumentEngine with PdfiumAndroid (io.legere:pdfiumandr
 - [human] Crop and split look right on a scanned two-page PDF
 
 ## T14 — EPUB reader (Readium)
-- status: todo
+- status: doing
 - milestone: v1.0
 - depends: T06, T10, T22a, T22b
 - fit: ai-studio=spike (View/Fragment library, probe B); dsh=yes
@@ -509,6 +509,7 @@ Full PDF reading through DocumentEngine with PdfiumAndroid (io.legere:pdfiumandr
 - split: T14a navigator + RTL + progress; T14b decorations (highlights) + search
 - loop-safe: no
 - done-in:
+- progress: 2026-12-26 (dsh): T14a done — route rule/probe, Readium 3.4.0 loader, locator/font/preferences mapping, navigator in Compose, settings/theme, RTL, persisted progress and route, backup/migration; verify PASS (256 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 95 warnings); device PASS 2026-12-26 on emulator-5554 with sample.epub and the new Arabic EPUB (TOC navigation, reopen, RTL page turn, night theme, nested TOC jump). Open: T14b (highlights, notes, bookmarks, search) and the T14 [human] highlight/font check. See docs/tasks/T14a-readium-navigator.md.
 
 ### Goal
 EPUB 2/3 reflowable and fixed layout through the Readium Kotlin toolkit behind DocumentEngine.

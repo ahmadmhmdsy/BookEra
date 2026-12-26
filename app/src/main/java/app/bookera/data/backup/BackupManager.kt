@@ -11,6 +11,7 @@ import app.bookera.data.local.entity.BookCollectionCrossRef
 import app.bookera.data.local.entity.BookEntity
 import app.bookera.data.local.entity.CollectionEntity
 import app.bookera.data.local.entity.PageViewEntity
+import app.bookera.data.local.entity.ReaderRouteEntity
 import app.bookera.data.local.entity.ReadingProgressEntity
 import app.bookera.data.repository.SettingsRepository
 import app.bookera.domain.model.ImportedFont
@@ -191,6 +192,13 @@ class BackupManager(
                         marginRight = row.marginRight,
                         marginBottom = row.marginBottom,
                         splitSpreads = row.splitSpreads,
+                        updatedAt = row.updatedAt
+                    )
+                },
+                readerRoutes = database.readerRouteDao().getAll().map { row ->
+                    BackupReaderRouteRecord(
+                        fileHash = row.fileHash,
+                        engine = row.engine,
                         updatedAt = row.updatedAt
                     )
                 }
@@ -401,6 +409,24 @@ class BackupManager(
                                 marginRight = incoming.marginRight,
                                 marginBottom = incoming.marginBottom,
                                 splitSpreads = incoming.splitSpreads,
+                                updatedAt = incoming.updatedAt
+                            )
+                        )
+                    }
+                }
+
+                // Reader routes: the newest route per book wins, like progress and page views.
+                val readerRouteDao = database.readerRouteDao()
+                for (incoming in archive.readerRoutes) {
+                    val hash = incoming.fileHash.trim()
+                    if (hash.isEmpty()) continue
+                    val route = app.bookera.domain.reader.ReaderRoute.fromKey(incoming.engine) ?: continue
+                    val existing = readerRouteDao.getByFileHash(hash)
+                    if (existing == null || incoming.updatedAt > existing.updatedAt) {
+                        readerRouteDao.upsert(
+                            ReaderRouteEntity(
+                                fileHash = hash,
+                                engine = route.storageKey,
                                 updatedAt = incoming.updatedAt
                             )
                         )

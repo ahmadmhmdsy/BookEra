@@ -7,6 +7,7 @@ import app.bookera.data.local.dao.AnnotationDao
 import app.bookera.data.local.dao.BookDao
 import app.bookera.data.local.dao.CollectionDao
 import app.bookera.data.local.dao.PageViewDao
+import app.bookera.data.local.dao.ReaderRouteDao
 import app.bookera.data.local.dao.ReadingProgressDao
 import app.bookera.data.local.dao.WatchedFolderDao
 import app.bookera.data.local.entity.AnnotationEntity
@@ -14,6 +15,7 @@ import app.bookera.data.local.entity.BookCollectionCrossRef
 import app.bookera.data.local.entity.BookEntity
 import app.bookera.data.local.entity.CollectionEntity
 import app.bookera.data.local.entity.PageViewEntity
+import app.bookera.data.local.entity.ReaderRouteEntity
 import app.bookera.data.local.entity.ReadingProgressEntity
 import app.bookera.data.local.entity.WatchedFolderEntity
 
@@ -25,9 +27,10 @@ import app.bookera.data.local.entity.WatchedFolderEntity
         CollectionEntity::class,
         BookCollectionCrossRef::class,
         WatchedFolderEntity::class,
-        PageViewEntity::class
+        PageViewEntity::class,
+        ReaderRouteEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = true
 )
 @TypeConverters(BookEraTypeConverters::class)
@@ -38,6 +41,7 @@ abstract class BookEraDatabase : RoomDatabase() {
     abstract fun collectionDao(): CollectionDao
     abstract fun watchedFolderDao(): WatchedFolderDao
     abstract fun pageViewDao(): PageViewDao
+    abstract fun readerRouteDao(): ReaderRouteDao
 
     companion object {
         val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
@@ -117,6 +121,14 @@ abstract class BookEraDatabase : RoomDatabase() {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 db.execSQL(
                     "CREATE TABLE IF NOT EXISTS `page_views` (`fileHash` TEXT NOT NULL, `marginLeft` REAL NOT NULL, `marginTop` REAL NOT NULL, `marginRight` REAL NOT NULL, `marginBottom` REAL NOT NULL, `splitSpreads` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`fileHash`))"
+                )
+            }
+        }
+
+        val MIGRATION_6_7 = object : androidx.room.migration.Migration(6, 7) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `reader_routes` (`fileHash` TEXT NOT NULL, `engine` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`fileHash`))"
                 )
             }
         }

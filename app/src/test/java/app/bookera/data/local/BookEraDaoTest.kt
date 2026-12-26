@@ -427,7 +427,8 @@ class BookEraDaoTest {
                 BookEraDatabase.MIGRATION_2_3,
                 BookEraDatabase.MIGRATION_3_4,
                 BookEraDatabase.MIGRATION_4_5,
-                BookEraDatabase.MIGRATION_5_6
+                BookEraDatabase.MIGRATION_5_6,
+                BookEraDatabase.MIGRATION_6_7
             )
             .allowMainThreadQueries()
             .build()

@@ -53,6 +53,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Style
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -113,8 +114,14 @@ import app.bookera.ui.navigation.TransientReaderBook
 import app.bookera.ui.screens.about.AboutScreen
 import app.bookera.ui.screens.diagnostics.DiagnosticsScreen
 import app.bookera.ui.screens.diagnostics.DiagnosticsViewModel
+import app.bookera.ui.screens.reader.ReaderErrorCard
+import app.bookera.ui.screens.reader.ReaderErrorKind
+import app.bookera.ui.screens.reader.ReaderRouteUiState
+import app.bookera.ui.screens.reader.ReaderRouteViewModel
 import app.bookera.ui.screens.reader.ReaderScreen
 import app.bookera.ui.screens.reader.ReaderViewModel
+import app.bookera.ui.screens.reader.ReadiumReaderScreen
+import app.bookera.ui.screens.reader.ReadiumReaderViewModel
 import app.bookera.ui.screens.settings.SettingsScreen
 import app.bookera.ui.screens.settings.SettingsViewModel
 import app.bookera.ui.screens.storage.AllFilesAccessScreen
@@ -179,7 +186,7 @@ private fun ResolvedExternalBook.toTransientReaderBook(): TransientReaderBook = 
     folderPath = folderPath
 )
 
-private fun TransientReaderBook.toLibraryBook(): LibraryBook = LibraryBook(
+internal fun TransientReaderBook.toLibraryBook(): LibraryBook = LibraryBook(
     id = 0L,
     uri = uri,
     fileHash = fileHash,
@@ -826,34 +833,97 @@ private fun BookEraNavHost(
             val transientBook = route.transientBookJson?.let { encoded ->
                 runCatching { Json.decodeFromString<TransientReaderBook>(encoded) }.getOrNull()
             }
-            val readerViewModel: ReaderViewModel = viewModel(
-                key = "reader_${route.fileHash}",
-                factory = ReaderViewModel.Factory(
+            val backToLibrary: () -> Unit = {
+                navController.navigate(BookEraRoute.Library) {
+                    popUpTo(navController.graph.findStartDestination().id) {
+                        inclusive = false
+                    }
+                    launchSingleTop = true
+                }
+            }
+            val routeViewModel: ReaderRouteViewModel = viewModel(
+                key = "reader_route_${route.fileHash}",
+                factory = ReaderRouteViewModel.Factory(
                     fileHash = route.fileHash,
-                    initialLocatorJson = route.locatorJson,
-                    libraryRepository = appContainer.libraryRepository,
-                    engineRegistry = appContainer.engineRegistry,
-                    settingsRepository = appContainer.settingsRepository,
-                    annotationRepository = appContainer.annotationRepository,
+                    transientBook = transientBook,
                     appContext = appContext,
-                    customFontImporter = appContainer.customFontImporter,
-                    speechController = appContainer.speechController,
-                    transientBook = transientBook?.toLibraryBook()
+                    libraryRepository = appContainer.libraryRepository,
+                    annotationRepository = appContainer.annotationRepository,
+                    readerRouteRepository = appContainer.readerRouteRepository
                 )
             )
-            ReaderScreen(
-                viewModel = readerViewModel,
-                onNavigateBack = onExitReader,
-                readCrashReport = readCrashReport,
-                onBackToLibrary = {
-                    navController.navigate(BookEraRoute.Library) {
-                        popUpTo(navController.graph.findStartDestination().id) {
-                            inclusive = false
-                        }
-                        launchSingleTop = true
+            val routeState by routeViewModel.uiState.collectAsStateWithLifecycle()
+            when (val state = routeState) {
+                ReaderRouteUiState.Loading -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(LocalAppThemeTokens.current.background)
+                        .testTag("reader_loading"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = LocalAppThemeTokens.current.primary)
+                }
+
+                is ReaderRouteUiState.Error -> Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(LocalAppThemeTokens.current.background)
+                ) {
+                    ReaderErrorCard(
+                        kind = ReaderErrorKind.BOOK_NOT_FOUND,
+                        detail = state.message,
+                        readCrashReport = readCrashReport,
+                        onRetry = routeViewModel::retry,
+                        onBackToLibrary = backToLibrary
+                    )
+                }
+
+                is ReaderRouteUiState.Ready -> {
+                    if (state.route == app.bookera.domain.reader.ReaderRoute.READIUM) {
+                        val readiumViewModel: ReadiumReaderViewModel = viewModel(
+                            key = "readium_reader_${route.fileHash}",
+                            factory = ReadiumReaderViewModel.Factory(
+                                uri = state.book.uri,
+                                fileHash = route.fileHash,
+                                initialLocatorJson = route.locatorJson,
+                                libraryRepository = appContainer.libraryRepository,
+                                settingsRepository = appContainer.settingsRepository,
+                                annotationRepository = appContainer.annotationRepository,
+                                customFontImporter = appContainer.customFontImporter,
+                                appContext = appContext
+                            )
+                        )
+                        ReadiumReaderScreen(
+                            viewModel = readiumViewModel,
+                            onNavigateBack = onExitReader,
+                            readCrashReport = readCrashReport,
+                            onBackToLibrary = backToLibrary
+                        )
+                    } else {
+                        val readerViewModel: ReaderViewModel = viewModel(
+                            key = "reader_${route.fileHash}",
+                            factory = ReaderViewModel.Factory(
+                                fileHash = route.fileHash,
+                                initialLocatorJson = route.locatorJson,
+                                libraryRepository = appContainer.libraryRepository,
+                                engineRegistry = appContainer.engineRegistry,
+                                settingsRepository = appContainer.settingsRepository,
+                                annotationRepository = appContainer.annotationRepository,
+                                appContext = appContext,
+                                customFontImporter = appContainer.customFontImporter,
+                                speechController = appContainer.speechController,
+                                transientBook = if (state.transientBook != null) state.book else null
+                            )
+                        )
+                        ReaderScreen(
+                            viewModel = readerViewModel,
+                            onNavigateBack = onExitReader,
+                            readCrashReport = readCrashReport,
+                            onBackToLibrary = backToLibrary
+                        )
                     }
                 }
-            )
+            }
         }
     }
 }

@@ -354,7 +354,7 @@ class EngineMetadataTest {
 
         // Verify every generated sample file is non-empty
         val samples = SampleDocumentGenerator.generateAll()
-        assertEquals(9, samples.size)
+        assertEquals(10, samples.size)
         for (sample in samples) {
             assertTrue("${sample.fileName} should be non-empty", sample.bytes.isNotEmpty())
         }
