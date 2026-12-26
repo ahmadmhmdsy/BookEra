@@ -129,13 +129,18 @@ internal fun ReaderBottomNavBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
+                val pagedSlot = if (readyState.layoutKind == LayoutKind.PAGED) {
+                    readyState.pageSlots.indexOf(readyState.currentUnitIndex, readyState.currentHalf)
+                } else {
+                    0
+                }
                 val canGoPrev = if (readyState.layoutKind == LayoutKind.PAGED) {
-                    readyState.currentUnitIndex > 0
+                    pagedSlot > 0
                 } else {
                     readyState.currentPageInUnit > 0 || readyState.currentUnitIndex > 0
                 }
                 val canGoNext = if (readyState.layoutKind == LayoutKind.PAGED) {
-                    readyState.currentUnitIndex < readyState.totalUnits - 1
+                    pagedSlot < readyState.pageSlots.count - 1
                 } else {
                     readyState.currentPageInUnit < readyState.totalPagesInUnit - 1 ||
                         readyState.currentUnitIndex < readyState.totalUnits - 1

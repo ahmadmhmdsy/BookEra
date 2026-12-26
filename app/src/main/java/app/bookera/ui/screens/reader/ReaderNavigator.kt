@@ -35,8 +35,11 @@ internal class ReaderNavigator(
         val doc = session.openedDocument ?: return
         val ready = session.uiState.value.contentState as? ReaderContentState.Ready ?: return
         if (ready.layoutKind == LayoutKind.PAGED) {
-            if (ready.currentUnitIndex < ready.totalUnits - 1) {
-                selectUnit(ready.currentUnitIndex + 1)
+            val slots = session.pageSlotsFor(doc.units)
+            val slot = slots.indexOf(ready.currentUnitIndex, ready.currentHalf)
+            if (slot + 1 < slots.count) {
+                val next = slots.slotAt(slot + 1)
+                openPagedPlace(doc, ready, next.unit, next.half, scheduleSave = true)
             }
             return
         }
@@ -61,8 +64,11 @@ internal class ReaderNavigator(
         val doc = session.openedDocument ?: return
         val ready = session.uiState.value.contentState as? ReaderContentState.Ready ?: return
         if (ready.layoutKind == LayoutKind.PAGED) {
-            if (ready.currentUnitIndex > 0) {
-                selectUnit(ready.currentUnitIndex - 1)
+            val slots = session.pageSlotsFor(doc.units)
+            val slot = slots.indexOf(ready.currentUnitIndex, ready.currentHalf)
+            if (slot > 0) {
+                val previous = slots.slotAt(slot - 1)
+                openPagedPlace(doc, ready, previous.unit, previous.half, scheduleSave = true)
             }
             return
         }
@@ -180,11 +186,18 @@ internal class ReaderNavigator(
         }
     }
 
-    fun selectUnit(index: Int, targetCharOffset: Int = 0) {
+    fun selectUnit(index: Int, targetCharOffset: Int = 0, targetHalf: Int = 0) {
         val doc = session.openedDocument ?: return
         val clamped = index.coerceIn(0, doc.units - 1)
         val ready = session.uiState.value.contentState as? ReaderContentState.Ready
-        if (doc.layoutKind == LayoutKind.PAGED && ready != null && ready.currentUnitIndex == clamped && ready.pageBitmap != null) {
+        if (doc.layoutKind == LayoutKind.PAGED && ready != null && ready.currentUnitIndex == clamped) {
+            val slots = session.pageSlotsFor(doc.units)
+            val target = if (slots.isSplit(clamped)) targetHalf.coerceIn(0, 1) else 0
+            if (target != ready.currentHalf) {
+                showPagedPlace(doc, ready, clamped, target, scheduleSave = true)
+            } else {
+                loader.pages.requestPagedPageIfNeeded(clamped, prefetchNeighbors = true)
+            }
             return
         }
         session.scope.launch {
@@ -193,54 +206,101 @@ internal class ReaderNavigator(
                 unitIndex = clamped,
                 targetCharOffset = targetCharOffset,
                 landOnLastPage = false,
-                scheduleSave = true
+                scheduleSave = true,
+                targetHalf = targetHalf
             )
         }
     }
 
-    fun onPagedPageSelected(pageIndex: Int) {
+    fun onPagedPageSelected(pageIndex: Int, half: Int = 0) {
         val doc = session.openedDocument ?: return
         if (doc.layoutKind != LayoutKind.PAGED) return
-        val clamped = pageIndex.coerceIn(0, doc.units - 1)
-        val ready = session.uiState.value.contentState as? ReaderContentState.Ready
-        if (ready != null && ready.currentUnitIndex == clamped) {
-            loader.pages.requestPagedPageIfNeeded(clamped, prefetchNeighbors = true)
-            return
-        }
-        selectUnit(clamped)
+        selectUnit(pageIndex.coerceIn(0, doc.units - 1), targetHalf = half)
     }
 
-    fun onPagedContinuousPageChanged(pageIndex: Int) {
+    fun onPagedContinuousPageChanged(pageIndex: Int, half: Int = 0) {
         val doc = session.openedDocument ?: return
         if (doc.layoutKind != LayoutKind.PAGED) return
         val ready = session.uiState.value.contentState as? ReaderContentState.Ready ?: return
+        val slots = session.pageSlotsFor(doc.units)
         val clamped = pageIndex.coerceIn(0, doc.units - 1)
-        if (clamped == ready.currentUnitIndex) return
+        val targetHalf = if (slots.isSplit(clamped)) half.coerceIn(0, 1) else 0
+        if (clamped == ready.currentUnitIndex && targetHalf == ready.currentHalf) return
+        showPagedPlace(doc, ready, clamped, targetHalf, scheduleSave = true)
+    }
 
+    /** Opens a place of a paged book: another half of the shown page, or a page (with its half). */
+    private fun openPagedPlace(
+        doc: OpenedDocument,
+        ready: ReaderContentState.Ready,
+        unitIndex: Int,
+        half: Int,
+        scheduleSave: Boolean
+    ) {
+        if (unitIndex == ready.currentUnitIndex) {
+            showPagedPlace(doc, ready, unitIndex, half, scheduleSave)
+        } else {
+            session.scope.launch {
+                loader.loadUnit(
+                    doc = doc,
+                    unitIndex = unitIndex.coerceIn(0, doc.units - 1),
+                    targetCharOffset = 0,
+                    landOnLastPage = false,
+                    scheduleSave = scheduleSave,
+                    targetHalf = half
+                )
+            }
+        }
+    }
+
+    /**
+     * Shows a page or another half of the page on screen without reading the file again, and lets
+     * the page be drawn at the new target size when needed. A half turn is a new position.
+     */
+    private fun showPagedPlace(
+        doc: OpenedDocument,
+        ready: ReaderContentState.Ready,
+        unitIndex: Int,
+        half: Int,
+        scheduleSave: Boolean
+    ) {
+        val slots = session.pageSlotsFor(doc.units)
+        val normalizedHalf = if (slots.isSplit(unitIndex)) half.coerceIn(0, 1) else 0
+        val sameUnit = ready.currentUnitIndex == unitIndex
+        val activeBitmap = loader.pages.pagedBitmapLru[unitIndex]
+            ?: if (sameUnit) ready.pageBitmap else null
         val totalProg = if (doc.units > 1) {
-            (clamped.toDouble() / (doc.units - 1).toDouble()).coerceIn(0.0, 1.0)
+            (unitIndex.toDouble() / (doc.units - 1).toDouble()).coerceIn(0.0, 1.0)
         } else {
             1.0
         }
-        val activeBitmap = loader.pages.pagedBitmapLru[clamped]
         val updatedReady = ready.copy(
-            currentUnitIndex = clamped,
-            unitTitle = session.tocTitleForUnit(doc, clamped),
+            currentUnitIndex = unitIndex,
+            currentPageInUnit = 0,
+            totalPagesInUnit = 1,
+            currentCharOffset = 0,
             totalProgression = totalProg,
+            unitTitle = session.tocTitleForUnit(doc, unitIndex),
             pageBitmap = activeBitmap,
             pagedBitmaps = loader.pages.pagedBitmapLru.toMap(),
             pagedAspectRatios = loader.pages.pagedAspectRatios.toMap(),
             pagedThumbnails = loader.pages.pagedThumbnailLru.toMap(),
-            isLoadingUnit = false
+            pagedTexts = loader.pages.pagedTextLru.toMap(),
+            pageView = session.pageView,
+            pageSlots = slots,
+            currentHalf = normalizedHalf,
+            isLoadingUnit = if (sameUnit) ready.isLoadingUnit && activeBitmap == null else false
         )
         session.uiState.update { state ->
-            state.copy(
+            val current = state.contentState as? ReaderContentState.Ready
+            if (current == null || current.currentUnitIndex != ready.currentUnitIndex) state
+            else state.copy(
                 contentState = updatedReady,
                 isCurrentPositionBookmarked = anchors.isBookmarkedOnCurrentPage(updatedReady, state.bookmarks)
             )
         }
-        loader.pages.requestPagedPageIfNeeded(clamped, prefetchNeighbors = true)
-        progress.scheduleProgressSave()
+        loader.pages.requestPagedPageIfNeeded(unitIndex, prefetchNeighbors = true)
+        if (scheduleSave) progress.scheduleProgressSave()
     }
 
     fun previousUnit() {
@@ -354,7 +414,8 @@ internal class ReaderNavigator(
             doc = doc,
             unitIndex = unitIdx,
             targetCharOffset = charOffset,
-            scheduleSave = true
+            scheduleSave = true,
+            targetHalf = session.halfIn(previous)
         )
         return true
     }
@@ -455,16 +516,26 @@ internal class ReaderNavigator(
         }
     }
 
-    fun navigateWithHistory(destination: Locator) {
+    fun navigateWithHistory(destination: Locator, targetHalf: Int? = null) {
         val doc = session.openedDocument ?: return
         val ready = session.uiState.value.contentState as? ReaderContentState.Ready
         val prevLocator = ready?.let { session.buildCurrentLocator(it) }
         val targetUnitIdx = session.resolveUnitIndex(doc, destination)
         val targetOffset = destination.charOffset ?: 0
+        val isPaged = doc.layoutKind == LayoutKind.PAGED
+        val desiredHalf = if (isPaged) {
+            (targetHalf ?: session.halfIn(destination)).coerceIn(0, 1)
+        } else {
+            0
+        }
 
-        // A page of a paged book is shown whole, so a place on the same page is no journey.
-        val movesInUnit = ready != null && ready.layoutKind != LayoutKind.PAGED &&
+        // In a paged book both halves of a split page count as places; in a reflowable one a page
+        // shown whole makes a place on the same page no journey.
+        val movesInUnit = ready != null && if (isPaged) {
+            desiredHalf != ready.currentHalf
+        } else {
             targetOffset != ready.currentCharOffset
+        }
         if (prevLocator != null && (targetUnitIdx != ready.currentUnitIndex || movesInUnit)) {
             pushHistoryAndShowBackChip(prevLocator)
         }
@@ -473,7 +544,8 @@ internal class ReaderNavigator(
             doc = doc,
             unitIndex = targetUnitIdx,
             targetCharOffset = targetOffset,
-            scheduleSave = true
+            scheduleSave = true,
+            targetHalf = desiredHalf
         )
     }
 
@@ -498,10 +570,15 @@ internal class ReaderNavigator(
         doc: OpenedDocument,
         unitIndex: Int,
         targetCharOffset: Int,
-        scheduleSave: Boolean
+        scheduleSave: Boolean,
+        targetHalf: Int = 0
     ) {
         val ready = session.uiState.value.contentState as? ReaderContentState.Ready
         val clampedUnit = unitIndex.coerceIn(0, (doc.units - 1).coerceAtLeast(0))
+        if (ready != null && clampedUnit == ready.currentUnitIndex && doc.layoutKind == LayoutKind.PAGED) {
+            showPagedPlace(doc, ready, clampedUnit, targetHalf, scheduleSave)
+            return
+        }
         if (ready != null &&
             clampedUnit == ready.currentUnitIndex &&
             doc.layoutKind == LayoutKind.REFLOWABLE &&
@@ -534,7 +611,8 @@ internal class ReaderNavigator(
                     unitIndex = clampedUnit,
                     targetCharOffset = targetCharOffset,
                     landOnLastPage = false,
-                    scheduleSave = scheduleSave
+                    scheduleSave = scheduleSave,
+                    targetHalf = targetHalf
                 )
             }
         }

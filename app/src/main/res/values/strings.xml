@@ -519,4 +519,14 @@
     <string name="reader_external_link_open">Open</string>
     <string name="reader_external_link_cancel">Cancel</string>
     <string name="settings_about_sub">Version, crash report and licenses</string>
+    <string name="reader_page_view">Page view</string>
+    <string name="reader_page_view_desc">Cut the empty edges of scanned pages.</string>
+    <string name="reader_page_view_auto_crop">Auto crop</string>
+    <string name="reader_page_view_reset_crop">Reset crop</string>
+    <string name="reader_page_view_crop_start">Start margin (%1$d%%)</string>
+    <string name="reader_page_view_crop_end">End margin (%1$d%%)</string>
+    <string name="reader_page_view_crop_top">Top margin (%1$d%%)</string>
+    <string name="reader_page_view_crop_bottom">Bottom margin (%1$d%%)</string>
+    <string name="reader_page_view_split">Split two-page scans</string>
+    <string name="reader_page_view_split_desc">Show pages wider than tall one half at a time.</string>
 </resources>

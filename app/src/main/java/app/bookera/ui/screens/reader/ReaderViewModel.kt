@@ -28,6 +28,7 @@ import app.bookera.domain.model.ReaderColorMode
 import app.bookera.domain.model.ReaderFont
 import app.bookera.domain.model.ReaderFontWeight
 import app.bookera.domain.model.ReaderOrientation
+import app.bookera.domain.reader.PageMargins
 import app.bookera.engines.common.BookSourceOpener
 import app.bookera.reader.reflow.BookSpanTarget
 import app.bookera.reader.reflow.ReaderFontResolver
@@ -92,9 +93,10 @@ class ReaderViewModel(
         progress = progress
     )
     private val navigator = ReaderNavigator(session, loader, anchors, progress, backChipDurationMs)
-    private val annotations = ReaderAnnotationActions(session, annotationRepository, anchors, navigator)
+    private val annotations = ReaderAnnotationActions(session, annotationRepository, anchors, navigator, loader)
     private val pagedText = ReaderPagedTextActions(session, annotationRepository, loader.pages, annotations)
-    private val search = ReaderSearchActions(session, anchors, navigator)
+    private val search = ReaderSearchActions(session, anchors, navigator, loader.pages)
+    private val pageView = ReaderPageViewActions(session, loader, libraryRepository)
     private val speech = ReaderSpeechBridge(
         session = session,
         speechController = speechController,
@@ -156,6 +158,7 @@ class ReaderViewModel(
     override fun onCleared() {
         onPause()
         speech.close()
+        pageView.close()
         progress.cancel()
         loader.cancelRepagination()
         navigator.cancelBackChip()
@@ -181,9 +184,20 @@ class ReaderViewModel(
 
     fun selectUnit(index: Int, targetCharOffset: Int = 0) = navigator.selectUnit(index, targetCharOffset)
 
-    fun onPagedPageSelected(pageIndex: Int) = navigator.onPagedPageSelected(pageIndex)
+    fun onPagedPageSelected(pageIndex: Int, half: Int = 0) = navigator.onPagedPageSelected(pageIndex, half)
 
-    fun onPagedContinuousPageChanged(pageIndex: Int) = navigator.onPagedContinuousPageChanged(pageIndex)
+    fun onPagedContinuousPageChanged(pageIndex: Int, half: Int = 0) =
+        navigator.onPagedContinuousPageChanged(pageIndex, half)
+
+    fun onPagedMarginsChanged(margins: PageMargins) = pageView.setMargins(margins)
+
+    fun onPagedMarginsChangeFinished() = pageView.finishMargins()
+
+    fun onSplitSpreadsChanged(enabled: Boolean) = pageView.setSplitSpreads(enabled)
+
+    fun onResetPageView() = pageView.resetMargins()
+
+    fun onDetectPagedMargins() = pageView.detectMargins()
 
     fun requestPagedPageIfNeeded(pageIndex: Int, prefetchNeighbors: Boolean = false) =
         loader.pages.requestPagedPageIfNeeded(pageIndex, prefetchNeighbors)

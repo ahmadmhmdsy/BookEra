@@ -37,7 +37,8 @@ data class BookEraBackupArchive(
     val books: List<BackupBookRecord> = emptyList(),
     val readingProgress: List<BackupProgressRecord> = emptyList(),
     val annotations: List<BackupAnnotationRecord> = emptyList(),
-    val collections: List<BackupCollectionRecord> = emptyList()
+    val collections: List<BackupCollectionRecord> = emptyList(),
+    val pageViews: List<BackupPageViewRecord> = emptyList()
 )
 
 @Serializable
@@ -60,6 +61,17 @@ data class BackupProgressRecord(
     val locator: Locator,
     val totalProgression: Double,
     val updatedAt: Long
+)
+
+@Serializable
+data class BackupPageViewRecord(
+    val fileHash: String,
+    val marginLeft: Float = 0f,
+    val marginTop: Float = 0f,
+    val marginRight: Float = 0f,
+    val marginBottom: Float = 0f,
+    val splitSpreads: Boolean = false,
+    val updatedAt: Long = 0L
 )
 
 @Serializable

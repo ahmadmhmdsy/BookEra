@@ -73,7 +73,8 @@ class AppContainer(
                 BookEraDatabase.MIGRATION_1_2,
                 BookEraDatabase.MIGRATION_2_3,
                 BookEraDatabase.MIGRATION_3_4,
-                BookEraDatabase.MIGRATION_4_5
+                BookEraDatabase.MIGRATION_4_5,
+                BookEraDatabase.MIGRATION_5_6
             )
             .build()
     }
@@ -83,7 +84,8 @@ class AppContainer(
             bookDao = database.bookDao(),
             readingProgressDao = database.readingProgressDao(),
             collectionDao = database.collectionDao(),
-            watchedFolderDao = database.watchedFolderDao()
+            watchedFolderDao = database.watchedFolderDao(),
+            pageViewDao = database.pageViewDao()
         )
     }
 

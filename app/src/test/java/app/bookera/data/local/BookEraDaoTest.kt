@@ -15,6 +15,7 @@ import app.bookera.data.local.entity.AnnotationEntity
 import app.bookera.data.local.entity.BookCollectionCrossRef
 import app.bookera.data.local.entity.BookEntity
 import app.bookera.data.local.entity.CollectionEntity
+import app.bookera.data.local.entity.PageViewEntity
 import app.bookera.data.local.entity.ReadingProgressEntity
 import app.bookera.data.local.entity.WatchedFolderEntity
 import app.bookera.domain.model.AnnotationColorKey
@@ -117,6 +118,17 @@ class BookEraDaoTest {
             )
         )
 
+        val pageView = PageViewEntity(
+            fileHash = hash,
+            marginLeft = 0.1f,
+            marginTop = 0.05f,
+            marginRight = 0.12f,
+            marginBottom = 0f,
+            splitSpreads = true,
+            updatedAt = 1_700_000_200L
+        )
+        database.pageViewDao().upsert(pageView)
+
         val collectionId = collectionDao.insert(
             CollectionEntity(name = "History", createdAt = 1_700_000_000L)
         )
@@ -139,6 +151,9 @@ class BookEraDaoTest {
 
         val savedCollectionIds = collectionDao.getCollectionIdsForBook(hash)
         assertEquals(listOf(collectionId), savedCollectionIds)
+
+        // Crop and split belong to the file, so they also survive the book leaving the library.
+        assertEquals(pageView, database.pageViewDao().getByFileHash(hash))
 
         // Re-adding the book later automatically reattaches to its surviving progress
         bookDao.insert(
@@ -411,7 +426,8 @@ class BookEraDaoTest {
                 BookEraDatabase.MIGRATION_1_2,
                 BookEraDatabase.MIGRATION_2_3,
                 BookEraDatabase.MIGRATION_3_4,
-                BookEraDatabase.MIGRATION_4_5
+                BookEraDatabase.MIGRATION_4_5,
+                BookEraDatabase.MIGRATION_5_6
             )
             .allowMainThreadQueries()
             .build()
@@ -434,6 +450,10 @@ class BookEraDaoTest {
             )
         )
         assertEquals(false, migratedDb.annotationDao().getById(annId)?.isOrphaned)
+
+        val pageView = PageViewEntity("v1-hash", 0.1f, 0.05f, 0.1f, 0f, splitSpreads = true, updatedAt = 200L)
+        migratedDb.pageViewDao().upsert(pageView)
+        assertEquals(pageView, migratedDb.pageViewDao().getByFileHash("v1-hash"))
 
         migratedDb.close()
         dbFile.delete()

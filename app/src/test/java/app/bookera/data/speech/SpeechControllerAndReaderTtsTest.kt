@@ -191,7 +191,8 @@ class SpeechControllerAndReaderTtsTest {
             bookDao = database.bookDao(),
             readingProgressDao = database.readingProgressDao(),
             collectionDao = database.collectionDao(),
-            watchedFolderDao = database.watchedFolderDao()
+            watchedFolderDao = database.watchedFolderDao(),
+            pageViewDao = database.pageViewDao()
         )
         annotationRepository = AnnotationRepository(database.annotationDao())
         settingsRepository = SettingsRepository(InMemoryPreferencesDataStore())

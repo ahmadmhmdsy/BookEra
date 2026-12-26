@@ -1,6 +1,9 @@
 package app.bookera.ui.screens.reader
 
+import app.bookera.core.contracts.LayoutKind
 import app.bookera.core.contracts.Locator
+import app.bookera.core.contracts.OpenedDocument
+import app.bookera.domain.reader.PagedPageRenderer
 import app.bookera.domain.reader.SearchOptionsAware
 import app.bookera.domain.reader.TextSearchOptions
 import kotlinx.coroutines.Dispatchers
@@ -13,7 +16,8 @@ import kotlinx.coroutines.withContext
 internal class ReaderSearchActions(
     private val session: ReaderSession,
     private val anchors: ReaderAnchors,
-    private val navigator: ReaderNavigator
+    private val navigator: ReaderNavigator,
+    private val pages: ReaderPagedCache
 ) {
 
     private var searchRequestId = 0
@@ -119,12 +123,16 @@ internal class ReaderSearchActions(
         } else {
             val doc = session.openedDocument ?: return
             val unitIdx = session.resolveUnitIndex(doc, locator)
-            navigator.jumpToUnitAndOffset(
-                doc = doc,
-                unitIndex = unitIdx,
-                targetCharOffset = locator.charOffset ?: 0,
-                scheduleSave = true
-            )
+            if (doc.layoutKind == LayoutKind.PAGED) {
+                jumpToPagedMatch(doc, unitIdx, locator)
+            } else {
+                navigator.jumpToUnitAndOffset(
+                    doc = doc,
+                    unitIndex = unitIdx,
+                    targetCharOffset = locator.charOffset ?: 0,
+                    scheduleSave = true
+                )
+            }
         }
     }
 
@@ -148,12 +156,50 @@ internal class ReaderSearchActions(
                 )
             )
         }
-        navigator.jumpToUnitAndOffset(
-            doc = doc,
-            unitIndex = unitIdx,
-            targetCharOffset = targetOffset,
-            scheduleSave = true
-        )
+        if (doc.layoutKind == LayoutKind.PAGED) {
+            jumpToPagedMatch(doc, unitIdx, locator)
+        } else {
+            navigator.jumpToUnitAndOffset(
+                doc = doc,
+                unitIndex = unitIdx,
+                targetCharOffset = targetOffset,
+                scheduleSave = true
+            )
+        }
+    }
+
+    /**
+     * A match on a split page belongs to the half that shows it. The page text tells which half that
+     * is; a page with no text (or a match with no place on it) opens on the first half.
+     */
+    private fun jumpToPagedMatch(doc: OpenedDocument, unitIdx: Int, locator: Locator) {
+        session.scope.launch {
+            val renderer = doc as? PagedPageRenderer
+            if (session.pageView.splitSpreads && renderer != null) {
+                // A match on a spread needs the page's shape before its half can be told.
+                pages.ensureAspectRatio(renderer, unitIdx)
+                if (session.openedDocument !== doc) return@launch
+            }
+            val ready = session.uiState.value.contentState as? ReaderContentState.Ready
+            val slots = session.pageSlotsFor(doc.units)
+            var half = 0
+            if (slots.isSplit(unitIdx)) {
+                val text = pages.pagedTextLru[unitIdx]
+                    ?: runCatching { pages.loadPageText(unitIdx) }.getOrNull()
+                val rect = text?.rectsFor(locator)?.firstOrNull()
+                if (rect != null) {
+                    half = slots.halfShowing(unitIdx, rect, ready?.isRtlPageTurn ?: false)
+                }
+            }
+            if (session.openedDocument !== doc) return@launch
+            navigator.jumpToUnitAndOffset(
+                doc = doc,
+                unitIndex = unitIdx,
+                targetCharOffset = locator.charOffset ?: 0,
+                scheduleSave = true,
+                targetHalf = half
+            )
+        }
     }
 
     fun nextSearchMatch() {

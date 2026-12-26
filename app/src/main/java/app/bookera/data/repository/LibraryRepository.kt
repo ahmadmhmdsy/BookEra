@@ -9,11 +9,13 @@ import app.bookera.core.contracts.Locator
 import app.bookera.data.local.dao.BookDao
 import app.bookera.data.local.dao.BookWithProgress
 import app.bookera.data.local.dao.CollectionDao
+import app.bookera.data.local.dao.PageViewDao
 import app.bookera.data.local.dao.ReadingProgressDao
 import app.bookera.data.local.dao.WatchedFolderDao
 import app.bookera.data.local.entity.BookCollectionCrossRef
 import app.bookera.data.local.entity.BookEntity
 import app.bookera.data.local.entity.CollectionEntity
+import app.bookera.data.local.entity.PageViewEntity
 import app.bookera.data.local.entity.ReadingProgressEntity
 import app.bookera.data.local.entity.WatchedFolderEntity
 import app.bookera.domain.model.BookCollection
@@ -25,6 +27,8 @@ import app.bookera.domain.model.LibraryFilter
 import app.bookera.domain.model.LibrarySortConfig
 import app.bookera.domain.model.NameCount
 import app.bookera.domain.model.ReadingProgress
+import app.bookera.domain.reader.PageMargins
+import app.bookera.domain.reader.PageView
 import app.bookera.domain.model.ReadingStatus
 import app.bookera.domain.model.WatchedFolder
 import java.util.concurrent.ConcurrentHashMap
@@ -43,12 +47,16 @@ class LibraryRepository(
     private val bookDao: BookDao,
     private val readingProgressDao: ReadingProgressDao,
     private val collectionDao: CollectionDao,
-    private val watchedFolderDao: WatchedFolderDao
+    private val watchedFolderDao: WatchedFolderDao,
+    private val pageViewDao: PageViewDao
 ) {
     private val progressSaveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val progressSaveLock = Any()
     private val latestProgressCache = ConcurrentHashMap<String, ReadingProgress>()
     private val inFlightProgressSaves = ConcurrentHashMap<String, Job>()
+    private val pageViewSaveLock = Any()
+    private var lastPageViewSave: Job? = null
+
     fun observePagedBooks(
         filter: LibraryFilter = LibraryFilter(),
         sort: LibrarySortConfig = LibrarySortConfig()
@@ -227,6 +235,39 @@ class LibraryRepository(
             cached != null && cached.updatedAt >= fromDb.updatedAt -> cached
             else -> fromDb
         }
+    }
+
+    /** Saves in the order of the calls and goes on when the reader is closed. */
+    fun savePageViewAsync(
+        fileHash: String,
+        view: PageView,
+        updatedAt: Long = System.currentTimeMillis()
+    ): Job = synchronized(pageViewSaveLock) {
+        val previous = lastPageViewSave
+        progressSaveScope.launch {
+            previous?.join()
+            pageViewDao.upsert(
+                PageViewEntity(
+                    fileHash = fileHash,
+                    marginLeft = view.margins.left,
+                    marginTop = view.margins.top,
+                    marginRight = view.margins.right,
+                    marginBottom = view.margins.bottom,
+                    splitSpreads = view.splitSpreads,
+                    updatedAt = updatedAt
+                )
+            )
+        }.also { lastPageViewSave = it }
+    }
+
+    suspend fun getPageView(fileHash: String): PageView = withContext(Dispatchers.IO) {
+        synchronized(pageViewSaveLock) { lastPageViewSave }?.join()
+        pageViewDao.getByFileHash(fileHash)?.let { row ->
+            PageView(
+                margins = PageMargins(row.marginLeft, row.marginTop, row.marginRight, row.marginBottom).coerced(),
+                splitSpreads = row.splitSpreads
+            )
+        } ?: PageView()
     }
 
     fun observeCollections(): Flow<List<BookCollection>> =
