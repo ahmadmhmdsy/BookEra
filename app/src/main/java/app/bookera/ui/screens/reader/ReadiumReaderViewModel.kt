@@ -11,6 +11,8 @@ import app.bookera.data.fonts.CustomFontImporter
 import app.bookera.data.repository.AnnotationRepository
 import app.bookera.data.repository.LibraryRepository
 import app.bookera.data.repository.SettingsRepository
+import app.bookera.domain.model.AnnotationColorKey
+import app.bookera.domain.model.AnnotationKind
 import app.bookera.domain.model.AppSettings
 import app.bookera.domain.model.BookAnnotation
 import app.bookera.domain.model.ImportedFont
@@ -20,9 +22,12 @@ import app.bookera.domain.model.ReaderColorMode
 import app.bookera.domain.model.ReaderFont
 import app.bookera.domain.model.ReaderFontWeight
 import app.bookera.domain.model.ReaderOrientation
+import app.bookera.engines.readium.ReadiumAnnotationMapper
 import app.bookera.engines.readium.ReadiumBook
 import app.bookera.engines.readium.ReadiumLocatorMapper
 import app.bookera.engines.readium.ReadiumPublicationLoader
+import app.bookera.engines.readium.ReadiumSelectionDraft
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +41,8 @@ import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.publication.Locator as ReadiumLocator
 import org.readium.r2.shared.publication.ReadingProgression as R2ReadingProgression
 import org.readium.r2.shared.publication.services.positions
+
+private const val SELECTION_FETCH_RETRY_MS = 80L
 
 internal data class ReadiumReaderUiState(
     val isLoading: Boolean = true,
@@ -56,7 +63,20 @@ internal data class ReadiumReaderUiState(
     val fontImportError: String? = null,
     val bookmarks: List<BookAnnotation> = emptyList(),
     val quotesAndNotes: List<BookAnnotation> = emptyList(),
-    val isCurrentPositionBookmarked: Boolean = false
+    val isCurrentPositionBookmarked: Boolean = false,
+    val isSelectionActive: Boolean = false,
+    val selectedText: String = "",
+    val showNoteDialogForSelection: Boolean = false,
+    val editingAnnotation: BookAnnotation? = null,
+    val isSearchVisible: Boolean = false,
+    val isSearching: Boolean = false,
+    val searchQuery: String = "",
+    val searchResults: List<Locator> = emptyList(),
+    val activeSearchResultIndex: Int = -1,
+    val searchJumpCount: Int = 0,
+    val isSearchPanelCollapsed: Boolean = false,
+    val matchTypedTashkeel: Boolean = false,
+    val searchSubmittedQuery: String? = null
 ) {
     val bookTitle: String
         get() = book?.title.orEmpty()
@@ -77,7 +97,8 @@ internal class ReadiumReaderViewModel(
     private val annotationRepository: AnnotationRepository,
     private val customFontImporter: CustomFontImporter?,
     private val loader: ReadiumPublicationLoader,
-    private val debounceSaveDelayMs: Long = 800L
+    private val debounceSaveDelayMs: Long = 800L,
+    private val orphanDebounceMs: Long = 350L
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ReadiumReaderUiState())
@@ -87,16 +108,32 @@ internal class ReadiumReaderViewModel(
     private var openJob: Job? = null
     private var progressJob: Job? = null
     private var settingsJob: Job? = null
+    private var annotationsJob: Job? = null
+    private var orphanCheckJob: Job? = null
+    private var selectionJob: Job? = null
     private var generation = 0
     private var pendingLocator: Locator? = null
     private var lastSavedLocator: Locator? = null
     private var hasPendingProgressSave = false
     private var initialBookEraLocator: Locator? = null
+    private var pendingSelectionDraft: ReadiumSelectionDraft? = null
+    private val orphanVerifiedKeys = mutableSetOf<String>()
     private val retiredBooks = mutableListOf<ReadiumBook>()
+
+    private val searchActions: ReadiumSearchActions by lazy(LazyThreadSafetyMode.NONE) {
+        ReadiumSearchActions(
+            scope = viewModelScope,
+            uiState = _uiState,
+            publicationProvider = { _uiState.value.book?.publication },
+            fileHash = fileHash,
+            navigate = { locator -> goTo(locator) }
+        )
+    }
 
     init {
         initialBookEraLocator = decodeInitialLocator()
         observeSettings()
+        observeAnnotations()
         openBook(preserveBookEraLocator = null, preserveReadiumLocator = null)
     }
 
@@ -175,8 +212,14 @@ internal class ReadiumReaderViewModel(
                 pendingLocator = mappedLocator
                 initialBookEraLocator = initialBookEraLocator ?: mappedLocator
                 val newSettings = _uiState.value.settings
-                _uiState.update {
-                    it.copy(
+                selectionJob?.cancel()
+                pendingSelectionDraft = null
+                orphanCheckJob?.cancel()
+                orphanVerifiedKeys.clear()
+                searchActions.reset()
+                navigator?.clearSelection()
+                _uiState.update { state ->
+                    state.copy(
                         isLoading = false,
                         error = null,
                         book = book,
@@ -187,15 +230,29 @@ internal class ReadiumReaderViewModel(
                         totalProgression = mappedLocator?.totalProgression ?: 0.0,
                         settings = newSettings,
                         isRtl = computeIsRtl(newSettings, book),
-                        isArabicBook = isArabicBook(book)
+                        isArabicBook = isArabicBook(book),
+                        isSelectionActive = false,
+                        selectedText = "",
+                        showNoteDialogForSelection = false,
+                        editingAnnotation = null,
+                        isCurrentPositionBookmarked = isBookmarked(mappedLocator, state.bookmarks)
                     )
                 }
+                scheduleOrphanCheck(_uiState.value.quotesAndNotes)
             }.onFailure { err ->
+                selectionJob?.cancel()
+                pendingSelectionDraft = null
+                orphanCheckJob?.cancel()
+                searchActions.reset()
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         error = err.message ?: "Could not open this book",
-                        book = null
+                        book = null,
+                        isSelectionActive = false,
+                        selectedText = "",
+                        showNoteDialogForSelection = false,
+                        editingAnnotation = null
                     )
                 }
             }
@@ -257,7 +314,8 @@ internal class ReadiumReaderViewModel(
             state.copy(
                 currentLocator = mapped,
                 chapterTitle = chapterTitleFor(mapped, state.toc, book),
-                totalProgression = mapped.totalProgression
+                totalProgression = mapped.totalProgression,
+                isCurrentPositionBookmarked = isBookmarked(mapped, state.bookmarks)
             )
         }
         progressJob?.cancel()
@@ -296,6 +354,11 @@ internal class ReadiumReaderViewModel(
     override fun onCleared() {
         onPause()
         progressJob?.cancel()
+        annotationsJob?.cancel()
+        orphanCheckJob?.cancel()
+        selectionJob?.cancel()
+        settingsJob?.cancel()
+        openJob?.cancel()
         navigator = null
         retiredBooks.forEach { it.close() }
         retiredBooks.clear()
@@ -351,22 +414,349 @@ internal class ReadiumReaderViewModel(
         }
     }
 
-    fun openContents() = _uiState.update { it.copy(isContentsOpen = true, isBarsVisible = true) }
+    fun openContents() {
+        if (_uiState.value.isSelectionActive || _uiState.value.selectedText.isNotBlank()) clearSelection()
+        _uiState.update { it.copy(isContentsOpen = true, isBarsVisible = true) }
+    }
 
     fun dismissContents() = _uiState.update { it.copy(isContentsOpen = false) }
 
-    fun openSettings() = _uiState.update { it.copy(isSettingsOpen = true, isBarsVisible = true) }
+    fun openSettings() {
+        if (_uiState.value.isSelectionActive || _uiState.value.selectedText.isNotBlank()) clearSelection()
+        _uiState.update { it.copy(isSettingsOpen = true, isBarsVisible = true) }
+    }
 
     fun dismissSettings() = _uiState.update { it.copy(isSettingsOpen = false) }
 
-    // Bookmarks and notes arrive with T14b; the sheet still needs empty lists and no-op handlers.
-    fun toggleBookmarkAtCurrentPosition() = Unit
+    // Annotations, bookmarks and selection
 
-    fun jumpToAnnotation(annotation: BookAnnotation) = Unit
+    private fun observeAnnotations() {
+        annotationsJob = viewModelScope.launch {
+            annotationRepository.observeAnnotationsForBook(fileHash).collect { all ->
+                val bookmarks = ReadiumAnnotationMapper.bookmarksOf(all)
+                val quotes = ReadiumAnnotationMapper.quotesAndNotesOf(all)
+                _uiState.update { state ->
+                    state.copy(
+                        bookmarks = bookmarks,
+                        quotesAndNotes = quotes,
+                        editingAnnotation = state.editingAnnotation?.let { editing ->
+                            all.firstOrNull { it.id == editing.id }
+                        },
+                        isCurrentPositionBookmarked = isBookmarked(state.currentLocator, bookmarks)
+                    )
+                }
+                scheduleOrphanCheck(quotes)
+            }
+        }
+    }
 
-    fun editAnnotation(annotation: BookAnnotation) = Unit
+    private fun isBookmarked(locator: Locator?, bookmarks: List<BookAnnotation>): Boolean =
+        locator != null && ReadiumAnnotationMapper.findBookmarkAt(locator, bookmarks) != null
 
-    fun deleteAnnotation(annotationId: Long) = Unit
+    private fun orphanKey(annotation: BookAnnotation): String? {
+        val quote = annotation.quotedText?.takeIf { it.isNotBlank() } ?: return null
+        return "${annotation.id}:${annotation.locator.href?.substringBefore('#')}:$quote"
+    }
+
+    private fun scheduleOrphanCheck(quotes: List<BookAnnotation>) {
+        val pending = quotes.filter { annotation ->
+            val key = orphanKey(annotation)
+            key != null && key !in orphanVerifiedKeys
+        }
+        if (pending.isEmpty() || _uiState.value.book == null) return
+        orphanCheckJob?.cancel()
+        orphanCheckJob = viewModelScope.launch {
+            if (orphanDebounceMs > 0) delay(orphanDebounceMs)
+            val publication = _uiState.value.book?.publication ?: return@launch
+            for (annotation in pending) {
+                val key = orphanKey(annotation) ?: continue
+                if (key in orphanVerifiedKeys) continue
+                val present = searchActions.isQuotePresent(publication, annotation) ?: continue
+                orphanVerifiedKeys.add(key)
+                val current = _uiState.value.quotesAndNotes
+                    .firstOrNull { it.id == annotation.id } ?: continue
+                val expectedOrphaned = !present
+                if (current.isOrphaned != expectedOrphaned) {
+                    annotationRepository.updateAnnotation(
+                        current.copy(
+                            isOrphaned = expectedOrphaned,
+                            updatedAt = System.currentTimeMillis()
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun toggleBookmarkAtCurrentPosition() {
+        val state = _uiState.value
+        val book = state.book ?: return
+        val locator = state.currentLocator ?: return
+        val existing = ReadiumAnnotationMapper.findBookmarkAt(locator, state.bookmarks)
+        viewModelScope.launch {
+            if (existing != null) {
+                annotationRepository.deleteAnnotation(existing.id)
+            } else {
+                annotationRepository.saveAnnotation(
+                    ReadiumAnnotationMapper.bookmarkFromLocator(
+                        fileHash = fileHash,
+                        bookTitle = book.title,
+                        locator = locator,
+                        chapterTitle = state.chapterTitle
+                    )
+                )
+            }
+        }
+    }
+
+    fun jumpToAnnotation(annotation: BookAnnotation) {
+        _uiState.update { it.copy(isContentsOpen = false) }
+        goTo(annotation.locator)
+    }
+
+    fun editAnnotation(annotation: BookAnnotation) {
+        selectionJob?.cancel()
+        pendingSelectionDraft = null
+        _uiState.update {
+            it.copy(
+                editingAnnotation = annotation,
+                isContentsOpen = false,
+                isSelectionActive = false,
+                selectedText = "",
+                showNoteDialogForSelection = false
+            )
+        }
+        navigator?.clearSelection()
+    }
+
+    fun dismissEditAnnotation() = _uiState.update { it.copy(editingAnnotation = null) }
+
+    fun updateAnnotationColor(annotationId: Long, colorKey: AnnotationColorKey) {
+        val state = _uiState.value
+        val target = state.editingAnnotation?.takeIf { it.id == annotationId }
+            ?: state.quotesAndNotes.firstOrNull { it.id == annotationId }
+            ?: return
+        val updated = target.copy(colorKey = colorKey, updatedAt = System.currentTimeMillis())
+        _uiState.update { current ->
+            if (current.editingAnnotation?.id == annotationId) {
+                current.copy(editingAnnotation = updated)
+            } else {
+                current
+            }
+        }
+        viewModelScope.launch {
+            annotationRepository.updateAnnotation(updated)
+        }
+    }
+
+    fun updateAnnotationNote(annotationId: Long, noteText: String?) {
+        val state = _uiState.value
+        val target = state.editingAnnotation?.takeIf { it.id == annotationId }
+            ?: state.quotesAndNotes.firstOrNull { it.id == annotationId }
+            ?: return
+        val cleaned = noteText?.trim()?.takeIf { it.isNotEmpty() }
+        val nextKind = when {
+            cleaned != null -> AnnotationKind.NOTE
+            target.kind == AnnotationKind.NOTE -> AnnotationKind.HIGHLIGHT
+            else -> target.kind
+        }
+        val updated = target.copy(
+            kind = nextKind,
+            noteText = cleaned,
+            updatedAt = System.currentTimeMillis()
+        )
+        _uiState.update { current ->
+            if (current.editingAnnotation?.id == annotationId) {
+                current.copy(editingAnnotation = updated)
+            } else {
+                current
+            }
+        }
+        viewModelScope.launch {
+            annotationRepository.updateAnnotation(updated)
+        }
+    }
+
+    fun deleteAnnotation(annotationId: Long) {
+        if (_uiState.value.editingAnnotation?.id == annotationId) {
+            _uiState.update { it.copy(editingAnnotation = null) }
+        }
+        viewModelScope.launch {
+            annotationRepository.deleteAnnotation(annotationId)
+        }
+    }
+
+    // Selection
+
+    /** Called from the navigator's ActionMode callback when a text selection starts. */
+    fun onSelectionStarted() {
+        selectionJob?.cancel()
+        _uiState.update { it.copy(isSelectionActive = true, showNoteDialogForSelection = false) }
+        selectionJob = viewModelScope.launch {
+            var draft = fetchSelectionDraft()
+            if (draft == null) {
+                delay(SELECTION_FETCH_RETRY_MS)
+                draft = fetchSelectionDraft()
+            }
+            if (draft != null && _uiState.value.isSelectionActive) {
+                pendingSelectionDraft = draft
+                _uiState.update { it.copy(selectedText = draft.selectedText) }
+            }
+        }
+    }
+
+    /** Called from the navigator's ActionMode callback when a selection ends. */
+    fun onSelectionEnded() {
+        selectionJob?.cancel()
+        if (_uiState.value.showNoteDialogForSelection) {
+            // The note dialog keeps the captured selection after the WebView releases it.
+            _uiState.update { it.copy(isSelectionActive = false) }
+        } else {
+            pendingSelectionDraft = null
+            _uiState.update {
+                it.copy(
+                    isSelectionActive = false,
+                    selectedText = "",
+                    showNoteDialogForSelection = false
+                )
+            }
+        }
+    }
+
+    private suspend fun fetchSelectionDraft(): ReadiumSelectionDraft? {
+        val nav = navigator ?: return null
+        val selection = try {
+            nav.currentSelection()
+        } catch (err: CancellationException) {
+            throw err
+        } catch (err: Throwable) {
+            null
+        } ?: return null
+        return ReadiumAnnotationMapper.selectionDraft(selection.locator, fileHash)
+    }
+
+    private suspend fun currentSelectionDraft(): ReadiumSelectionDraft? {
+        val fresh = fetchSelectionDraft()
+        if (fresh != null) {
+            pendingSelectionDraft = fresh
+            if (_uiState.value.selectedText != fresh.selectedText) {
+                _uiState.update { it.copy(selectedText = fresh.selectedText) }
+            }
+            return fresh
+        }
+        return pendingSelectionDraft
+    }
+
+    /** Reads the live selection for copy/share, falling back to the opened dialog's capture. */
+    suspend fun freshSelectionText(): String? {
+        val draft = currentSelectionDraft()
+        return draft?.selectedText ?: _uiState.value.selectedText.takeIf { it.isNotBlank() }
+    }
+
+    fun showSelectionNoteDialog() {
+        viewModelScope.launch {
+            val draft = currentSelectionDraft() ?: return@launch
+            if (draft.selectedText.isBlank()) return@launch
+            pendingSelectionDraft = draft
+            _uiState.update {
+                it.copy(
+                    isSelectionActive = false,
+                    selectedText = draft.selectedText,
+                    showNoteDialogForSelection = true
+                )
+            }
+            // The dialog now owns the captured passage; release the WebView selection and its
+            // hidden native ActionMode so they cannot outlive the dialog.
+            navigator?.clearSelection()
+        }
+    }
+
+    fun dismissSelectionNoteDialog() {
+        selectionJob?.cancel()
+        pendingSelectionDraft = null
+        _uiState.update {
+            it.copy(
+                isSelectionActive = false,
+                selectedText = "",
+                showNoteDialogForSelection = false
+            )
+        }
+        navigator?.clearSelection()
+    }
+
+    fun saveHighlightFromSelection(colorKey: AnnotationColorKey, noteText: String? = null) {
+        viewModelScope.launch {
+            val book = _uiState.value.book ?: return@launch
+            val draft = currentSelectionDraft() ?: return@launch
+            if (draft.selectedText.isBlank()) return@launch
+            annotationRepository.saveAnnotation(
+                ReadiumAnnotationMapper.annotationFromSelection(
+                    draft = draft,
+                    fileHash = fileHash,
+                    bookTitle = book.title,
+                    colorKey = colorKey,
+                    noteText = noteText
+                )
+            )
+            clearSelection()
+        }
+    }
+
+    fun clearSelection() {
+        selectionJob?.cancel()
+        selectionJob = null
+        pendingSelectionDraft = null
+        _uiState.update {
+            it.copy(
+                isSelectionActive = false,
+                selectedText = "",
+                showNoteDialogForSelection = false
+            )
+        }
+        navigator?.clearSelection()
+    }
+
+    fun searchSelectionInBook() {
+        viewModelScope.launch {
+            val draft = currentSelectionDraft()
+            val text = draft?.selectedText?.trim() ?: _uiState.value.selectedText.trim()
+            if (text.isEmpty()) return@launch
+            selectionJob?.cancel()
+            pendingSelectionDraft = null
+            _uiState.update {
+                it.copy(
+                    isSelectionActive = false,
+                    selectedText = "",
+                    showNoteDialogForSelection = false
+                )
+            }
+            navigator?.clearSelection()
+            searchActions.searchSelectionInBook(text)
+        }
+    }
+
+    // Search
+
+    fun toggleSearch(visible: Boolean) {
+        if (visible && (_uiState.value.isSelectionActive || _uiState.value.selectedText.isNotBlank())) {
+            clearSelection()
+        }
+        searchActions.toggleSearch(visible)
+    }
+
+    fun expandSearchPanel() = searchActions.expandSearchPanel()
+
+    fun updateSearchQuery(query: String) = searchActions.updateSearchQuery(query)
+
+    fun setMatchTypedTashkeel(enabled: Boolean) = searchActions.setMatchTypedTashkeel(enabled)
+
+    fun executeSearch() = searchActions.executeSearch()
+
+    fun jumpToSearchMatchAt(index: Int) = searchActions.jumpToSearchMatchAt(index)
+
+    fun nextSearchMatch() = searchActions.nextSearchMatch()
+
+    fun previousSearchMatch() = searchActions.previousSearchMatch()
 
     // Settings
     fun setReaderColorMode(mode: ReaderColorMode) = launchSettings { setReaderColorMode(mode) }

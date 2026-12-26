@@ -6,8 +6,11 @@ import app.bookera.domain.model.ImportedFont
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.publication.Layout
 import org.readium.r2.shared.publication.Publication
+import org.readium.r2.shared.publication.services.search.StringSearchService
+import org.readium.r2.shared.publication.services.search.searchServiceFactory
 import org.readium.r2.shared.util.Try
 import org.readium.r2.shared.util.asset.Asset
 import org.readium.r2.shared.util.asset.AssetRetriever
@@ -39,6 +42,7 @@ internal class ReadiumBook(
 /**
  * Opens an EPUB with Readium. Runs on IO; the caller owns closing the returned book.
  */
+@OptIn(ExperimentalReadiumApi::class)
 internal class ReadiumPublicationLoader(private val context: Context) {
 
     suspend fun open(
@@ -64,20 +68,31 @@ internal class ReadiumPublicationLoader(private val context: Context) {
                 assetRetriever = assetRetriever,
                 pdfFactory = null
             )
-            val opener = PublicationOpener(
-                publicationParser = parser,
-                onCreatePublication = {
-                    manifest = manifest.copy(resources = manifest.resources + fontLinks)
-                    container = CompositeContainer(container, fontContainer)
-                }
-            )
+            // Readium 3.4.0's PublicationOpener ignores the constructor-level
+            // `onCreatePublication` (the field is never read), so pass it to `open()` where it is
+            // actually applied. Without this the custom search algorithm and embedded fonts are
+            // silently replaced by Readium defaults.
+            val opener = PublicationOpener(publicationParser = parser)
 
             val asset = retrieveAsset(assetRetriever, uri).getOrElse { err ->
                 return@withContext Result.failure(
                     IllegalStateException("Could not read EPUB: ${err.message}", err)
                 )
             }
-            val publication = when (val result = opener.open(asset, allowUserInteraction = false)) {
+            val publication = when (
+                val result = opener.open(
+                    asset = asset,
+                    allowUserInteraction = false,
+                    onCreatePublication = {
+                        manifest = manifest.copy(resources = manifest.resources + fontLinks)
+                        container = CompositeContainer(container, fontContainer)
+                        servicesBuilder.searchServiceFactory =
+                            StringSearchService.createDefaultFactory(
+                                searchAlgorithm = BookEraSearchAlgorithm()
+                            )
+                    }
+                )
+            ) {
                 is Try.Success -> result.value
                 is Try.Failure -> {
                     runCatching { asset.close() }

@@ -264,6 +264,67 @@ object ReaderTextUtils {
         return results
     }
 
+    /**
+     * Finds every non-overlapping match of [query] in [text], returning raw offsets as
+     * half-open ranges (`until`) in the same convention as Readium's search algorithms.
+     *
+     * The broad mode reuses the reader's Arabic normalization (tashkeel, tatweel and the
+     * alef/ya/ta-marbuta folds) and is case-insensitive by default. When [matchTypedTashkeel]
+     * is true and the query carries tashkeel, marks typed in the query become required while
+     * untyped marks stay optional, exactly like the built-in reader's search.
+     */
+    fun findSearchRanges(
+        query: String,
+        text: String,
+        matchTypedTashkeel: Boolean = false,
+        caseSensitive: Boolean = false,
+        limit: Int = Int.MAX_VALUE
+    ): List<IntRange> {
+        val trimmedQuery = query.trim()
+        if (trimmedQuery.isEmpty() || text.isEmpty() || limit <= 0) return emptyList()
+
+        if (matchTypedTashkeel && containsArabicTashkeel(trimmedQuery)) {
+            val queryClusters = buildSearchClusters(trimmedQuery, caseSensitive)
+            if (queryClusters.isEmpty()) return emptyList()
+            val textClusters = buildSearchClusters(text, caseSensitive)
+            val ranges = mutableListOf<IntRange>()
+            var startCluster = 0
+            while (
+                startCluster + queryClusters.size <= textClusters.size &&
+                ranges.size < limit
+            ) {
+                if (clustersMatchAt(queryClusters, textClusters, startCluster)) {
+                    val rawStart = textClusters[startCluster].rawStart
+                    val rawEnd = textClusters[startCluster + queryClusters.lastIndex].rawEnd
+                    ranges.add(rawStart until rawEnd)
+                    startCluster += queryClusters.size
+                } else {
+                    startCluster++
+                }
+            }
+            return ranges
+        }
+
+        val normalizedQuery = normalizeArabicForSearch(trimmedQuery).let {
+            if (caseSensitive) it else it.lowercase()
+        }
+        if (normalizedQuery.isEmpty()) return emptyList()
+        val (normalizedText, rawIndexMap) = normalizeWithIndexMap(text)
+        val haystack = if (caseSensitive) normalizedText else normalizedText.lowercase()
+        val ranges = mutableListOf<IntRange>()
+        var searchFrom = 0
+        while (searchFrom < haystack.length && ranges.size < limit) {
+            val matchIdx = haystack.indexOf(normalizedQuery, searchFrom)
+            if (matchIdx < 0) break
+            val rawStart = rawIndexMap.getOrElse(matchIdx) { 0 }
+            val normEnd = (matchIdx + normalizedQuery.length).coerceAtMost(rawIndexMap.size)
+            val rawEnd = if (normEnd < rawIndexMap.size) rawIndexMap[normEnd] else text.length
+            if (rawEnd > rawStart) ranges.add(rawStart until rawEnd)
+            searchFrom = matchIdx + normalizedQuery.length.coerceAtLeast(1)
+        }
+        return ranges
+    }
+
     private fun buildSearchLocator(
         fileHash: String,
         unitIndex: Int,
@@ -304,7 +365,7 @@ object ReaderTextUtils {
         var rawEnd: Int
     )
 
-    private fun buildSearchClusters(text: String): List<SearchCluster> {
+    private fun buildSearchClusters(text: String, caseSensitive: Boolean = false): List<SearchCluster> {
         val clusters = mutableListOf<SearchCluster>()
         for (index in text.indices) {
             val ch = text[index]
@@ -323,7 +384,9 @@ object ReaderTextUtils {
             }
             clusters.add(
                 SearchCluster(
-                    base = normalizeArabicSearchChar(ch).lowercaseChar(),
+                    base = normalizeArabicSearchChar(ch).let {
+                        if (caseSensitive) it else it.lowercaseChar()
+                    },
                     marks = mutableListOf(),
                     rawStart = index,
                     rawEnd = index + 1

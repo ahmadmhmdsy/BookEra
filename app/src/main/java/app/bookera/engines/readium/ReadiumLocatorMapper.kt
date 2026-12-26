@@ -18,27 +18,7 @@ internal class ReadiumLocatorMapper(
     private val fileHash: String
 ) {
 
-    fun toBookEra(locator: ReadiumLocator): Locator {
-        val fragment = locator.locations.fragments.firstOrNull()
-        val href = buildString {
-            append(locator.href.toString())
-            if (!fragment.isNullOrEmpty()) {
-                append('#')
-                append(fragment)
-            }
-        }
-        return Locator(
-            fileHash = fileHash,
-            href = href,
-            page = null,
-            charOffset = null,
-            progression = (locator.locations.progression ?: 0.0).coerceIn(0.0, 1.0),
-            totalProgression = (locator.locations.totalProgression ?: 0.0).coerceIn(0.0, 1.0),
-            textBefore = locator.text.before,
-            highlight = locator.text.highlight,
-            textAfter = locator.text.after
-        )
-    }
+    fun toBookEra(locator: ReadiumLocator): Locator = toBookEraLocator(locator, fileHash)
 
     fun toReadium(locator: Locator, fallbackHref: Url? = null): ReadiumLocator? {
         val raw = locator.href?.takeIf { it.isNotBlank() }
@@ -91,5 +71,34 @@ internal class ReadiumLocatorMapper(
             }
         }
         return result
+    }
+
+    companion object {
+        /**
+         * Maps a Readium locator without needing the publication. The first fragment joins the
+         * href (`chapter.xhtml#section`); position and text context are kept as Readium reports
+         * them. Useful for selection drafts before the navigator is involved.
+         */
+        fun toBookEraLocator(locator: ReadiumLocator, fileHash: String): Locator {
+            val fragment = locator.locations.fragments.firstOrNull()
+            val href = buildString {
+                append(locator.href.toString())
+                if (!fragment.isNullOrEmpty()) {
+                    append('#')
+                    append(fragment)
+                }
+            }
+            return Locator(
+                fileHash = fileHash,
+                href = href,
+                page = null,
+                charOffset = null,
+                progression = (locator.locations.progression ?: 0.0).coerceIn(0.0, 1.0),
+                totalProgression = (locator.locations.totalProgression ?: 0.0).coerceIn(0.0, 1.0),
+                textBefore = locator.text.before,
+                highlight = locator.text.highlight,
+                textAfter = locator.text.after
+            )
+        }
     }
 }

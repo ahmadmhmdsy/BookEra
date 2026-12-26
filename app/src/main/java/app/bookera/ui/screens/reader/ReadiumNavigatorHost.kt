@@ -2,6 +2,8 @@ package app.bookera.ui.screens.reader
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.view.ActionMode
+import android.view.Menu
 import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -13,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.fragment.app.FragmentActivity
@@ -21,14 +24,18 @@ import androidx.fragment.app.FragmentManager
 import app.bookera.R
 import app.bookera.core.contracts.Locator
 import app.bookera.domain.model.AppSettings
+import app.bookera.domain.model.BookAnnotation
 import app.bookera.engines.readium.ReadiumBook
 import app.bookera.engines.readium.ReadiumFonts
 import app.bookera.engines.readium.ReadiumLocatorMapper
+import app.bookera.ui.theme.LocalAppThemeTokens
+import org.readium.r2.navigator.DecorableNavigator
 import org.readium.r2.navigator.epub.EpubDefaults
 import org.readium.r2.navigator.epub.EpubNavigatorFactory
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.input.InputListener
 import org.readium.r2.navigator.input.TapEvent
+import org.readium.r2.navigator.util.BaseActionModeCallback
 import org.readium.r2.shared.ExperimentalReadiumApi
 
 private const val READIUM_FRAGMENT_TAG_PREFIX = "bookera_readium_"
@@ -45,10 +52,15 @@ internal fun ReadiumNavigatorHost(
     settings: AppSettings,
     isArabicBook: Boolean,
     initialLocator: Locator?,
+    annotations: List<BookAnnotation>,
+    searchResults: List<Locator>,
+    activeSearchResultIndex: Int,
+    isSearchVisible: Boolean,
     viewModel: ReadiumReaderViewModel,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val tokens = LocalAppThemeTokens.current
     val fragmentActivity = remember(context) { context.findFragmentActivity() }
     val fragmentManager = fragmentActivity?.supportFragmentManager ?: return
     val currentViewModel by rememberUpdatedState(viewModel)
@@ -72,6 +84,57 @@ internal fun ReadiumNavigatorHost(
             EpubNavigatorFragment.Configuration {
                 shouldApplyInsetsPadding = false
                 ReadiumFonts.declare(this, book.fonts)
+                selectionActionModeCallback = object : BaseActionModeCallback() {
+                    override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
+                        // The native floating toolbar is emptied and hidden; BookEra's Compose
+                        // selection toolbar provides the highlight, note and share actions.
+                        menu.clear()
+                        mode.hide(0)
+                        currentViewModel.onSelectionStarted()
+                        return true
+                    }
+
+                    override fun onDestroyActionMode(mode: ActionMode) {
+                        currentViewModel.onSelectionEnded()
+                    }
+                }
+            }
+        }
+        val decorationMapper = remember(book) {
+            ReadiumDecorationMapper(ReadiumLocatorMapper(book.publication, book.fileHash)::toReadium)
+        }
+        val annotationDecorations = remember(annotations, decorationMapper) {
+            decorationMapper.annotationDecorations(annotations)
+        }
+        val searchDecorations = remember(
+            searchResults,
+            activeSearchResultIndex,
+            decorationMapper,
+            tokens.primary,
+            isSearchVisible
+        ) {
+            if (isSearchVisible) {
+                decorationMapper.searchDecorations(
+                    results = searchResults,
+                    activeIndex = activeSearchResultIndex,
+                    searchTint = tokens.primary.toArgb()
+                )
+            } else {
+                emptyList()
+            }
+        }
+        val decorationListener = remember {
+            object : DecorableNavigator.Listener {
+                override fun onDecorationActivated(event: DecorableNavigator.OnActivatedEvent): Boolean {
+                    if (event.group != ReadiumDecorationMapper.ANNOTATION_GROUP) return false
+                    val annotationId = ReadiumDecorationMapper.annotationIdFromDecorationId(event.decoration.id)
+                        ?: return false
+                    val annotation = currentViewModel.uiState.value.quotesAndNotes
+                        .firstOrNull { it.id == annotationId }
+                        ?: return false
+                    currentViewModel.editAnnotation(annotation)
+                    return true
+                }
             }
         }
         val factory = remember {
@@ -150,6 +213,25 @@ internal fun ReadiumNavigatorHost(
             fragment?.currentLocator?.collect { locator ->
                 currentViewModel.onReadiumLocatorChanged(locator)
             }
+        }
+        LaunchedEffect(fragment) {
+            val attached = fragment ?: return@LaunchedEffect
+            attached.addDecorationListener(ReadiumDecorationMapper.ANNOTATION_GROUP, decorationListener)
+        }
+        DisposableEffect(fragment) {
+            val attached = fragment
+            onDispose { attached?.removeDecorationListener(decorationListener) }
+        }
+        LaunchedEffect(fragment, annotationDecorations) {
+            val attached = fragment ?: return@LaunchedEffect
+            attached.applyDecorations(
+                annotationDecorations,
+                ReadiumDecorationMapper.ANNOTATION_GROUP
+            )
+        }
+        LaunchedEffect(fragment, searchDecorations) {
+            val attached = fragment ?: return@LaunchedEffect
+            attached.applyDecorations(searchDecorations, ReadiumDecorationMapper.SEARCH_GROUP)
         }
         LaunchedEffect(fragment, currentSettings, currentIsArabic) {
             val attached = fragment ?: return@LaunchedEffect
