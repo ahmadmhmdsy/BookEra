@@ -14,10 +14,12 @@ import app.bookera.data.local.BookEraDatabase
 import app.bookera.data.repository.AnnotationRepository
 import app.bookera.data.repository.DefaultEngineRegistry
 import app.bookera.data.repository.LibraryRepository
+import app.bookera.data.repository.ReaderRouteRepository
 import app.bookera.data.repository.SettingsRepository
 import app.bookera.data.scan.LibraryScanCoordinator
 import app.bookera.data.scan.MetadataExtractionCoordinator
 import app.bookera.data.speech.DefaultSpeechController
+import app.bookera.data.speech.SpeechMediaSessionHost
 import app.bookera.domain.usecase.ObserveLibraryUseCase
 import app.bookera.engines.comic.CbzDocumentEngine
 import app.bookera.engines.docx.DocxDocumentEngine
@@ -74,7 +76,8 @@ class AppContainer(
                 BookEraDatabase.MIGRATION_2_3,
                 BookEraDatabase.MIGRATION_3_4,
                 BookEraDatabase.MIGRATION_4_5,
-                BookEraDatabase.MIGRATION_5_6
+                BookEraDatabase.MIGRATION_5_6,
+                BookEraDatabase.MIGRATION_6_7
             )
             .build()
     }
@@ -92,6 +95,12 @@ class AppContainer(
     val annotationRepository: AnnotationRepository by lazy {
         AnnotationRepository(
             annotationDao = database.annotationDao()
+        )
+    }
+
+    val readerRouteRepository: ReaderRouteRepository by lazy {
+        ReaderRouteRepository(
+            readerRouteDao = database.readerRouteDao()
         )
     }
 
@@ -141,6 +150,9 @@ class AppContainer(
     }
 
     val speechController: SpeechController by lazy {
-        DefaultSpeechController(appContext)
+        DefaultSpeechController(
+            context = appContext,
+            sessionHost = SpeechMediaSessionHost(appContext)
+        )
     }
 }

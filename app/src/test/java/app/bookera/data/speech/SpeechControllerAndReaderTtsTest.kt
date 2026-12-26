@@ -665,7 +665,18 @@ class SpeechControllerAndReaderTtsTest {
 
         assertNull(vm.uiState.value.activeSelection)
         assertNotNull(vm.uiState.value.spokenSentenceRange)
+        assertEquals("TTS Reader Test", vm.uiState.value.speechSessionState.bookTitle)
         composeRule.onNodeWithTag("reader_tts_mini_player").assertIsDisplayed()
+
+        // Screen off / Home (Activity ON_STOP) must not pause read-aloud: the Media3 service owns
+        // background playback (T17).
+        val spokenBeforeBackground = fakeTts.spokenCalls.size
+        vm.onBackgroundStop()
+        advanceUntilIdle()
+        composeRule.waitForIdle()
+        assertTrue(vm.uiState.value.speechSessionState.isPlaying)
+        assertEquals(spokenBeforeBackground, fakeTts.spokenCalls.size)
+        assertEquals(0, fakeTts.stopCount)
 
         // Advance to target sentence in p2 (on later page) -> page turns automatically
         val targetOffset = fullText.indexOf("Target marker sentence starts here.")

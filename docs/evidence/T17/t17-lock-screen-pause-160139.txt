@@ -1,0 +1,22 @@
+T17 [device] lock-screen media controls (keyguard enabled temporarily)
+started: 2026-12-26T16:01:39.2889739+03:00
+device: emulator-5554 Small_Phone Android 16
+Note: while the keyguard is up, SystemUI requests a 10 s user-activity timeout on this AVD
+(mUserActivityTimeoutOverrideFromWindowManager=10000); each control was tapped right after waking the screen.
+
+--- lock screen, playing (16:01:39) ---
+  mWakefulness=Awake
+    isKeyguardShowing=true
+      state=PlaybackState {state=PLAYING(3), position=3473, buffered position=3473, speed=1.0, updated=1277399, actions=691, custom actions=[], active item id=0, error=null}
+      metadata: size=4, description=english, Chapter 16: On Quiet Reading and Margins, null
+See t17-lock-screen-playing-155801.png for the lock-screen player while playing (pause button; earlier at 15:58:01, Chapter 13).
+
+--- after tapping lock-screen PAUSE (16:01:53) ---
+    isKeyguardShowing=true
+      state=PlaybackState {state=PAUSED(2), position=0, buffered position=0, speed=0.0, updated=1282423, actions=693, custom actions=[], active item id=0, error=null}
+      metadata: size=4, description=english, Chapter 16: On Quiet Reading and Margins, null
+No current BookEra:readAloud wake lock (only stale history entries from 15:48 in the power dump); audio focus stack empty.
+Screenshot: t17-lock-screen-paused-160139.png (media card showing the Play button on the keyguard).
+
+--- resume note ---
+A Play tap at 16:01:59 landed after the 10 s keyguard timeout had put the screen back to sleep and was ignored (black screenshot; removed). The retry at 16:03:13 is recorded in t17-lock-screen-resume-160313.txt with t17-lock-screen-resumed-160313.png: tapping Play on the keyguard moved PAUSED -> PLAYING (Chapter 16, wake lock ACQ, focus app.bookera, keyguard still showing).

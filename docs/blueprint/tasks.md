@@ -501,7 +501,7 @@ Full PDF reading through DocumentEngine with PdfiumAndroid (io.legere:pdfiumandr
 - [human] Crop and split look right on a scanned two-page PDF
 
 ## T14 — EPUB reader (Readium)
-- status: todo
+- status: doing
 - milestone: v1.0
 - depends: T06, T10, T22a, T22b
 - fit: ai-studio=spike (View/Fragment library, probe B); dsh=yes
@@ -509,6 +509,8 @@ Full PDF reading through DocumentEngine with PdfiumAndroid (io.legere:pdfiumandr
 - split: T14a navigator + RTL + progress; T14b decorations (highlights) + search
 - loop-safe: no
 - done-in:
+- progress: 2026-12-26 (dsh): T14a done — route rule/probe, Readium 3.4.0 loader, locator/font/preferences mapping, navigator in Compose, settings/theme, RTL, persisted progress and route, backup/migration; verify PASS (256 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 95 warnings); device PASS 2026-12-26 on emulator-5554 with sample.epub and the new Arabic EPUB (TOC navigation, reopen, RTL page turn, night theme, nested TOC jump). T14b followed. See docs/tasks/T14a-readium-navigator.md.
+- progress: 2026-12-26 (dsh): T14b done — Readium selection highlight/note toolbar, Decoration API highlights/underlines, paired start/end locators, quote jump and non-destructive orphan marking, bookmark toggle/list, Readium search with Arabic normalization and the shared search UI/panel; verify PASS (283 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 95 warnings); device PASS on emulator-5554 with sample.epub and the new Arabic EPUB (selection/highlight/note, reopen, quote and bookmark jump, English search jump, Arabic normalized search, RTL highlight, font switch preserving highlights, then restored Literata/Night). Open: only the T14 [human] highlights/fonts check. See docs/tasks/T14b-readium-decorations.md.
 
 ### Goal
 EPUB 2/3 reflowable and fixed layout through the Readium Kotlin toolkit behind DocumentEngine.
@@ -577,13 +579,16 @@ Each open book gets its own task in Recents and works in split-screen.
 - [device] Split-screen with two books works
 
 ## T17 — Background TTS service (Media3)
-- status: todo
+- status: doing
 - milestone: v1.0
 - depends: T11
 - fit: ai-studio=spike (foreground service); dsh=yes
 - size: M
 - loop-safe: no
 - done-in:
+- progress: 2026-12-26 (dsh): Media3 implementation done — SimpleBasePlayer over DefaultSpeechController, MediaSessionService with notification/lock-screen controls, wake lock only while speaking, existing audio focus reused, service-host start guard, reader no longer pauses on ON_STOP; 11 new tests. Focused *Speech* 24 tests PASS; full verify PASS (294 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 107 warnings) — docs/evidence/T17/verify-20261226-145315.txt, verify-20261226-150055.txt.
+- progress: 2026-12-26 (dsh): device checks on Small_Phone (Android 16) PASS — screen-off playback continued across chapters for 28 s with wake lock/focus/service; notification and lock-screen pause/resume; Stop tears down session, service, notification, wake lock and focus. Android 16 media-card swipe only hides the card (notification record/FGS/session remain, no Dismiss affordance), so dismissal teardown is the Media3 deleteIntent → stop path, the same path verified via Stop, and is recorded as a platform limitation. Guest framework Watchdog crash loop recovered with a temporary tmpAdbCmds ACL block + adb reboot; ACL restored at 16:10, no code change. See docs/evidence/T17/device-notes.txt and t17-*.png/txt.
+- progress: 2026-12-26 (dsh): [human] open — Arabic voice reads with correct language switching. T17 stays doing until the user's listen check; all code, automatic and device items are done.
 
 ### Goal
 Read-aloud continues with the screen off, with notification and lock-screen controls.

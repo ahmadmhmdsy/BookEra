@@ -1,0 +1,14 @@
+T17 [device] resume from lock-screen control (after pause; woke and tapped play immediately)
+captured: 2026-12-26T16:03:22.1393721+03:00
+device: emulator-5554 Small_Phone Android 16
+
+--- lock screen after tapping PLAY (16:03:22) ---
+  mWakefulness=Awake
+    isKeyguardShowing=true
+      state=PlaybackState {state=PLAYING(3), position=3004, buffered position=3004, speed=1.0, updated=1373947, actions=691, custom actions=[], active item id=0, error=null}
+      metadata: size=4, description=english, Chapter 16: On Quiet Reading and Margins, null
+  PARTIAL_WAKE_LOCK                 'BookEra:readAloud' ACQ=-7s94ms (uid=10227 isFrozen=false pid=3143)
+  12-26 15:48:42.120 - 10227 (app.bookera) - ACQ BookEra:readAloud (partial)
+Audio Focus stack entries (last is top of stack):
+  source:android.os.BinderProxy@21890a9 -- pack: app.bookera -- client: android.media.AudioManager@f80ab90app.bookera.data.speech.AndroidAudioFocusController$$ExternalSyntheticLambda0@d89d6e -- gain: GAIN -- flags:  -- loss: none -- notified: true -- limbofalse -- uid: 10227 -- attr: AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH flags=0x800(FLAG_MUTE_HAPTIC)  tags= bundle=null -- sdk:36
+

@@ -162,6 +162,8 @@ internal class ReaderSpeechBridge(
                 startCharOffset = clampedStart,
                 bookLanguage = session.uiState.value.bookLanguage,
                 unitLanguage = session.currentUnitModel?.language,
+                bookTitle = session.uiState.value.bookTitle,
+                unitTitle = ready.unitTitle,
                 totalProgressionFn = { unitIdx, unitProg -> session.computeTotalProgression(unitIdx, unitProg) }
             )
         } else {
@@ -215,12 +217,6 @@ internal class ReaderSpeechBridge(
             } else {
                 speechController.stop()
             }
-        }
-    }
-
-    fun pauseIfSpeaking() {
-        if (session.uiState.value.speechSessionState.isPlaying || session.uiState.value.speechState.isSpeaking) {
-            speechController.pause()
         }
     }
 

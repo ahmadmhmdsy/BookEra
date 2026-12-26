@@ -18,6 +18,7 @@ import app.bookera.data.scan.ExternalBookIntentOpener
 import app.bookera.ui.BookEraApp
 import app.bookera.ui.screens.reader.LocalVolumeKeyBridge
 import app.bookera.ui.screens.reader.VolumeKeyPageTurnBridge
+import org.readium.r2.navigator.epub.EpubNavigatorFragment
 
 class MainActivity : AppCompatActivity() {
 
@@ -25,6 +26,9 @@ class MainActivity : AppCompatActivity() {
     private var pendingBookIntent by mutableStateOf<Intent?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Restored navigator fragments must be constructible after rotation/process death;
+        // ReadiumReaderHost always replaces them with a fresh instance tied to the current book.
+        supportFragmentManager.fragmentFactory = EpubNavigatorFragment.createDummyFactory()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val appContainer = (application as BookEraApplication).container

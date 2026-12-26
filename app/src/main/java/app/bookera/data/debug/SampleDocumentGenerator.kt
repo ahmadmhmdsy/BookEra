@@ -39,6 +39,7 @@ object SampleDocumentGenerator {
                 generateDocxBytes()
             ),
             GeneratedSampleFile("sample.epub", "application/epub+zip", generateEpubBytes()),
+            GeneratedSampleFile("arabic.epub", "application/epub+zip", generateArabicEpubBytes()),
             GeneratedSampleFile("sample.pdf", "application/pdf", generatePdfBytes()),
             GeneratedSampleFile("sample.cbz", "application/vnd.comicbook+zip", generateCbzBytes()),
             GeneratedSampleFile("duplicate-of-english.txt", "text/plain", englishBytes.copyOf())
@@ -385,8 +386,15 @@ object SampleDocumentGenerator {
             .cover img { max-width: 100%; height: auto; }
         """.trimIndent()
 
-        fun chapterXhtml(title: String, lang: String, dir: String, bodyParagraphs: List<String>): String {
+        fun chapterXhtml(
+            title: String,
+            lang: String,
+            dir: String,
+            bodyParagraphs: List<String>,
+            extraHtml: String = ""
+        ): String {
             val paras = bodyParagraphs.joinToString("\n") { "    <p>$it</p>" }
+            val extra = if (extraHtml.isBlank()) "" else "\n$extraHtml"
             return """
                 <?xml version="1.0" encoding="UTF-8"?>
                 <!DOCTYPE html>
@@ -394,7 +402,7 @@ object SampleDocumentGenerator {
                   <head><title>$title</title><link rel="stylesheet" type="text/css" href="styles.css"/></head>
                   <body>
                     <h1>$title</h1>
-                $paras
+                $paras$extra
                   </body>
                 </html>
             """.trimIndent()
@@ -425,7 +433,16 @@ object SampleDocumentGenerator {
             bodyParagraphs = listOf(
                 "Reading progress and highlights are stored by fileHash so books keep their state when moved.",
                 "End of sample EPUB 3 fixture."
-            )
+            ),
+            extraHtml = """
+                <table>
+                  <thead><tr><th>Engine</th><th>Use</th></tr></thead>
+                  <tbody>
+                    <tr><td>BookEra</td><td>Simple flowing EPUB</td></tr>
+                    <tr><td>Readium</td><td>Tables, fixed layout, media and scripts</td></tr>
+                  </tbody>
+                </table>
+            """.trimIndent()
         )
 
         val out = ByteArrayOutputStream()
@@ -451,6 +468,141 @@ object SampleDocumentGenerator {
             zip.writeTextEntry("OEBPS/chapter1.xhtml", ch1)
             zip.writeTextEntry("OEBPS/chapter2.xhtml", ch2)
             zip.writeTextEntry("OEBPS/chapter3.xhtml", ch3)
+        }
+        return out.toByteArray()
+    }
+
+    fun generateArabicEpubBytes(): ByteArray {
+        val containerXml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+              <rootfiles>
+                <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
+              </rootfiles>
+            </container>
+        """.trimIndent()
+
+        val contentOpf = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid">
+              <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+                <dc:identifier id="bookid">urn:uuid:bookera-arabic-epub-001</dc:identifier>
+                <dc:title>عينة EPUB عربية</dc:title>
+                <dc:creator>BookEra Fixtures</dc:creator>
+                <dc:language>ar</dc:language>
+                <meta property="dcterms:modified">2026-01-01T00:00:00Z</meta>
+              </metadata>
+              <manifest>
+                <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+                <item id="css" href="styles.css" media-type="text/css"/>
+                <item id="ch1" href="chapter1.xhtml" media-type="application/xhtml+xml"/>
+                <item id="ch2" href="chapter2.xhtml" media-type="application/xhtml+xml"/>
+              </manifest>
+              <spine page-progression-direction="rtl">
+                <itemref idref="ch1"/>
+                <itemref idref="ch2"/>
+              </spine>
+            </package>
+        """.trimIndent()
+
+        val navXhtml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <!DOCTYPE html>
+            <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="ar" dir="rtl">
+              <head><title>جدول المحتويات</title></head>
+              <body>
+                <nav epub:type="toc" id="toc">
+                  <h1>المحتويات</h1>
+                  <ol>
+                    <li><a href="chapter1.xhtml">الفصل الأول: في آداب القراءة</a></li>
+                    <li>
+                      <a href="chapter2.xhtml">الفصل الثاني: الجداول والملاحظات</a>
+                      <ol>
+                        <li><a href="chapter2.xhtml#notes">ملاحظات ختامية</a></li>
+                      </ol>
+                    </li>
+                  </ol>
+                </nav>
+              </body>
+            </html>
+        """.trimIndent()
+
+        val paragraphs = listOf(
+            "تبدأ رحلة القراءة الهادئة حين يجد القارئ نصاً واضحاً متناسق الأسطر، يحترم جمال الحرف العربي وامتداده، ويوفر له مساحة مريحة للتأمل والتركيز دون أي تشتيت.",
+            "إِنَّ تَدْوِينَ الْفَوَائِدِ وَحِفْظَ الشَّوَاهِدِ فِي هَوَامِشِ الْكُتُبِ عَادَةٌ أَصِيلَةٌ تُعِينُ الطَّالِبَ وَالْبَاحِثَ عَلَى اسْتِرْجَاعِ الْمَعَانِي الدَّقِيقَةِ بِكُلِّ يُسْرٍ وَسُهُولَةٍ.",
+            "في المكتبات الرقمية المنظمة، تبقى الكتب في مجلداتها الأصلية على الجهاز، بينما تُحفظ الفواصل والملاحظات والتظليلات مرتبطة ببصمة الملف لتبقى آمنة مهما تغير مسار التخزين.",
+            "الْقِرَاءَةُ الْمُتَأَنِّيَةُ تَصْقُلُ الْفِكْرَ وَتُوسِّعُ الْمَدَارِكَ، وَالْكِتَابُ الْجَيِّدُ رَفِيقٌ دَائِمٌ يُرَافِقُ الْإِنْسَانَ فِي حِلِّهِ وَتَرْحَالِهِ.",
+            "عندما تتوفر مساحة بيضاء متوازنة وحجم خط مريح، يصبح الانتقال بين الصفحات سهلاً، ويستطيع القارئ متابعة المعنى دون إجهاد العين.",
+            "إِنَّ الْعِلْمَ نُورٌ يُضِيءُ دُرُوبَ الْبَاحِثِينَ عَنِ الْحَقِيقَةِ، وَالْقِرَاءَةُ الْمُتَأَنِّيَةُ تَصْقُلُ الْفِكْرَ وَتُوسِّعُ الْمَدَارِكَ فِي كُلِّ زَمَانٍ وَمَكَانٍ.",
+            "تُعرض هذه الصفحة وفق اتجاه القراءة من اليمين إلى اليسار، فتكون الصفحة التالية إلى اليسار، ويجب أن تستجيب مناطق اللمس لهذا الاتجاه.",
+            "حِفْظُ مَوْضِعِ الْقِرَاءَةِ يَتِمُّ بِبَصْمَةِ الْمِلَفِّ، فَإِذَا نُقِلَ الْكِتَابُ إِلَى مَجْلَدٍ آخَرَ بَقِيَ الْمَوْضِعُ وَالْمُلَاحَظَاتُ كَمَا هِيَ.",
+            "الخطوط المدمجة في التطبيق مصممة لتقديم الحروف العربية والتشكيل بوضوح، مع بدائل مناسبة للخطوط اللاتينية عند الحاجة.",
+            "القراءة في الوضع الليلي تخفف إجهاد العين في الإضاءة المنخفضة، مع الحفاظ على تباين كافٍ بين النص والخلفية.",
+            "يُستحسن أن يختار القارئ حجم الخط المناسب له، وأن يضبط تباعد الأسطر والهوامش بما يلائم طبيعة الكتاب الذي يقرؤه.",
+            "وفي نهاية هذا الفصل، نصل إلى خلاصة مفادها أن القراءة الهادئة عادة تُبنى بالتكرار، وأن الأدوات الجيدة تختفي خلف النص ولا تلفت الانتباه عن الكتاب."
+        )
+        val chapter1Paras = paragraphs.joinToString("\n") { "    <p>$it</p>" }
+        val chapter1Xhtml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <!DOCTYPE html>
+            <html xmlns="http://www.w3.org/1999/xhtml" lang="ar" dir="rtl">
+              <head><title>الفصل الأول: في آداب القراءة</title><link rel="stylesheet" type="text/css" href="styles.css"/></head>
+              <body>
+                <h1>الفصل الأول: في آداب القراءة</h1>
+$chapter1Paras
+              </body>
+            </html>
+        """.trimIndent()
+
+        val chapter2Xhtml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <!DOCTYPE html>
+            <html xmlns="http://www.w3.org/1999/xhtml" lang="ar" dir="rtl">
+              <head><title>الفصل الثاني: الجداول والملاحظات</title><link rel="stylesheet" type="text/css" href="styles.css"/></head>
+              <body>
+                <h1>الفصل الثاني: الجداول والملاحظات</h1>
+                <p>يحتوي هذا الفصل على جدول بسيط، لذلك يفتحه التطبيق بمحرك Readium بدلاً من القارئ المدمج.</p>
+                <p>تبقى الجداول منسقة وتُقرأ بسهولة دون فقدان اتجاه الأعمدة.</p>
+                <table>
+                  <thead><tr><th>الميزة</th><th>الاستخدام</th></tr></thead>
+                  <tbody>
+                    <tr><td>القارئ المدمج</td><td>كتب EPUB البسيطة</td></tr>
+                    <tr><td>محرك Readium</td><td>الجداول والتخطيط الثابت والوسائط</td></tr>
+                  </tbody>
+                </table>
+                <h2 id="notes">ملاحظات ختامية</h2>
+                <p>تُحفظ الملاحظات والتظليلات مرتبطة ببصمة الملف، ويمكن الرجوع إليها من قائمة الملاحظات في شريط القارئ.</p>
+              </body>
+            </html>
+        """.trimIndent()
+
+        val stylesCss = """
+            body { line-height: 1.8; margin: 1.2em; }
+            h1 { line-height: 1.4; }
+            table { border-collapse: collapse; width: 100%; margin-top: 1em; }
+            th, td { border: 1px solid #888; padding: 0.4em 0.6em; text-align: start; }
+        """.trimIndent()
+
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { zip ->
+            val mimetypeBytes = "application/epub+zip".toByteArray(Charsets.US_ASCII)
+            val crc = CRC32().apply { update(mimetypeBytes) }
+            val mimetypeEntry = ZipEntry("mimetype").apply {
+                method = ZipEntry.STORED
+                size = mimetypeBytes.size.toLong()
+                compressedSize = mimetypeBytes.size.toLong()
+                this.crc = crc.value
+            }
+            zip.putNextEntry(mimetypeEntry)
+            zip.write(mimetypeBytes)
+            zip.closeEntry()
+
+            zip.writeTextEntry("META-INF/container.xml", containerXml)
+            zip.writeTextEntry("OEBPS/content.opf", contentOpf)
+            zip.writeTextEntry("OEBPS/nav.xhtml", navXhtml)
+            zip.writeTextEntry("OEBPS/styles.css", stylesCss)
+            zip.writeTextEntry("OEBPS/chapter1.xhtml", chapter1Xhtml)
+            zip.writeTextEntry("OEBPS/chapter2.xhtml", chapter2Xhtml)
         }
         return out.toByteArray()
     }

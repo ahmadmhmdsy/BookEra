@@ -1,0 +1,25 @@
+T17 [device] Stop from the reader mini player
+stopped at: 2026-12-26T15:51:47.2466693+03:00
+device: emulator-5554 Small_Phone Android 16
+
+--- media_session ---
+
+--- service ---
+
+--- notification ---
+
+--- current wake locks ---
+Wake Locks: size=1
+  SCREEN_BRIGHT_WAKE_LOCK           'WindowManager/displayId:0' ON_AFTER_RELEASE ACQ=-4m20s702ms (uid=1000 isFrozen=false pid=766 ws=WorkSource{10227 app.bookera})
+
+Suspend Blockers: size=5
+
+--- audio focus ---
+Audio Focus stack entries (last is top of stack):
+
+
+
+--- app process / tts ---
+3143
+2648
+    topResumedActivity=ActivityRecord{89642153 u0 app.bookera/.MainActivity t52}
