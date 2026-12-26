@@ -523,4 +523,14 @@
     <string name="reader_external_link_open">فتح</string>
     <string name="reader_external_link_cancel">إلغاء</string>
     <string name="settings_about_sub">الإصدار وتقرير العطل والرخص</string>
+    <string name="reader_page_view">عرض الصفحة</string>
+    <string name="reader_page_view_desc">اقتطع الحواف الفارغة من الصفحات الممسوحة ضوئيًا.</string>
+    <string name="reader_page_view_auto_crop">قص تلقائي</string>
+    <string name="reader_page_view_reset_crop">إعادة ضبط القص</string>
+    <string name="reader_page_view_crop_start">هامش البداية (%1$d%%)</string>
+    <string name="reader_page_view_crop_end">هامش النهاية (%1$d%%)</string>
+    <string name="reader_page_view_crop_top">الهامش العلوي (%1$d%%)</string>
+    <string name="reader_page_view_crop_bottom">الهامش السفلي (%1$d%%)</string>
+    <string name="reader_page_view_split">تقسيم الصفحات المزدوجة</string>
+    <string name="reader_page_view_split_desc">عرض الصفحات الأعرض من ارتفاعها نصفًا تلو الآخر.</string>
 </resources>

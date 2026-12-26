@@ -38,7 +38,7 @@ import kotlinx.coroutines.withContext
 
 private const val TARGET_RENDER_HEIGHT_PX = 600
 private const val MAX_RENDER_WIDTH_PX = 900
-private const val MAX_PAGE_WIDTH_PX = 1440
+private const val MAX_PAGE_WIDTH_PX = 2880
 private const val MAX_PAGE_PIXELS = 1440 * 2400
 private const val MAX_PAGE_SIDE_PX = 4096
 

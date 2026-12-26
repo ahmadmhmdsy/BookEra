@@ -2,10 +2,12 @@ package app.bookera.ui.screens.reader
 
 import app.bookera.core.contracts.LayoutKind
 import app.bookera.core.contracts.Locator
+import app.bookera.core.contracts.OpenedDocument
 import app.bookera.data.repository.AnnotationRepository
 import app.bookera.domain.model.AnnotationColorKey
 import app.bookera.domain.model.AnnotationKind
 import app.bookera.domain.model.BookAnnotation
+import app.bookera.domain.reader.PagedPageRenderer
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -14,7 +16,8 @@ internal class ReaderAnnotationActions(
     private val session: ReaderSession,
     private val annotationRepository: AnnotationRepository,
     private val anchors: ReaderAnchors,
-    private val navigator: ReaderNavigator
+    private val navigator: ReaderNavigator,
+    private val loader: ReaderDocumentLoader
 ) {
 
     fun observeAnnotations() {
@@ -264,11 +267,41 @@ internal class ReaderAnnotationActions(
         val doc = session.openedDocument ?: return
         val idx = session.resolveUnitIndex(doc, annotation.locator)
         val resolvedOffset = annotation.locator.charOffset ?: 0
+        val renderer = doc as? PagedPageRenderer
+        if (doc.layoutKind == LayoutKind.PAGED && session.pageView.splitSpreads && renderer != null) {
+            // A highlight on a spread needs the page's shape before its half can be told.
+            session.scope.launch {
+                loader.pages.ensureAspectRatio(renderer, idx)
+                if (session.openedDocument !== doc) return@launch
+                navigateToAnnotation(doc, idx, annotation, resolvedOffset)
+            }
+        } else {
+            navigateToAnnotation(doc, idx, annotation, resolvedOffset)
+        }
+    }
+
+    private fun navigateToAnnotation(
+        doc: OpenedDocument,
+        idx: Int,
+        annotation: BookAnnotation,
+        resolvedOffset: Int
+    ) {
+        val ready = session.uiState.value.contentState as? ReaderContentState.Ready
+        val slots = session.pageSlotsFor(doc.units)
+        val targetHalf = if (doc.layoutKind == LayoutKind.PAGED && slots.isSplit(idx)) {
+            // A highlight has rects; a bookmark saved on a half carries it in its progression.
+            annotation.rects.firstOrNull()?.let { rect ->
+                slots.halfShowing(idx, rect, ready?.isRtlPageTurn ?: false)
+            } ?: session.halfIn(annotation.locator)
+        } else {
+            0
+        }
         navigator.navigateWithHistory(
             annotation.locator.copy(
                 href = annotation.locator.href ?: session.tocHrefForUnit(doc, idx),
                 charOffset = resolvedOffset
-            )
+            ),
+            targetHalf
         )
     }
 

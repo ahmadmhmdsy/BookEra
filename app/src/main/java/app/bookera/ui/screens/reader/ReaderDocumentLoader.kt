@@ -18,6 +18,7 @@ import app.bookera.domain.model.LibraryBook
 import app.bookera.domain.model.PageTurnDirection
 import app.bookera.domain.model.ReaderFont
 import app.bookera.domain.reader.PageTextProvider
+import app.bookera.domain.reader.PageView
 import app.bookera.domain.reader.PagedPageRenderer
 import app.bookera.domain.reader.PagedReadingDirectionHint
 import app.bookera.domain.reader.PasswordAwareEngine
@@ -66,6 +67,7 @@ internal class ReaderDocumentLoader(
     private var hasExplicitViewport = false
     private var repaginateJob: Job? = null
     private var paginationGeneration: Long = 0L
+    private var spreadScanJob: Job? = null
 
     /** [password] is used for this attempt only and is not kept. */
     fun observeAndOpenBook(password: String? = null) {
@@ -158,6 +160,9 @@ internal class ReaderDocumentLoader(
 
             session.openedDocument?.let { previous -> runCatching { previous.close() } }
             session.openedDocument = doc
+            spreadScanJob?.cancel()
+            spreadScanJob = null
+            session.widePages.clear()
             paginator.clearCache()
             pages.clearPagedCaches()
 
@@ -167,6 +172,10 @@ internal class ReaderDocumentLoader(
                 }
                 return@launch
             }
+
+            // Crop and split are remembered per book, also after it left the library and came back.
+            session.pageView = runCatching { libraryRepository.getPageView(book.fileHash) }
+                .getOrDefault(PageView())
 
             // Compute unit character lengths for accurate book-wide totalProgression on IO/Default
             if (doc.layoutKind == LayoutKind.REFLOWABLE) {
@@ -226,8 +235,12 @@ internal class ReaderDocumentLoader(
                 unitIndex = startIndex,
                 targetCharOffset = resolvedLocator?.charOffset ?: 0,
                 landOnLastPage = false,
-                scheduleSave = false
+                scheduleSave = false,
+                targetHalf = session.halfIn(resolvedLocator)
             )
+            if (session.pageView.splitSpreads) {
+                refreshSpreadScan()
+            }
         }
     }
 
@@ -256,6 +269,8 @@ internal class ReaderDocumentLoader(
 
     private suspend fun handleDocumentReadFailure(err: Throwable, wasAlreadyOpen: Boolean) {
         speechController.stop()
+        spreadScanJob?.cancel()
+        spreadScanJob = null
         session.openedDocument?.let { doc -> runCatching { doc.close() } }
         session.openedDocument = null
         session.currentUnitModel = null
@@ -299,11 +314,8 @@ internal class ReaderDocumentLoader(
             repaginatePreservingCharOffset()
         } else if (doc.layoutKind == LayoutKind.PAGED) {
             val ready = session.uiState.value.contentState as? ReaderContentState.Ready ?: return
-            if (widthPx != pages.pagedDecodeViewportWidthPx || heightPx != pages.pagedDecodeViewportHeightPx) {
-                pages.pagedBitmapLru.clear()
-                pages.inFlightPageDecodes.clear()
-                pages.requestPagedPageIfNeeded(ready.currentUnitIndex, prefetchNeighbors = true)
-            }
+            pages.ensureViewportCurrent()
+            pages.requestPagedPageIfNeeded(ready.currentUnitIndex, prefetchNeighbors = true)
         }
     }
 
@@ -316,7 +328,9 @@ internal class ReaderDocumentLoader(
         targetCharOffset: Int,
         landOnLastPage: Boolean,
         scheduleSave: Boolean,
-        autoAdvanceSpeech: Boolean = false
+        autoAdvanceSpeech: Boolean = false,
+        /** 1 to land on the second half of a split page. */
+        targetHalf: Int = 0
     ) {
         if (!autoAdvanceSpeech &&
             session.uiState.value.speechSessionState.isActive &&
@@ -326,6 +340,10 @@ internal class ReaderDocumentLoader(
         }
         val existingReady = session.uiState.value.contentState as? ReaderContentState.Ready
         val settings = session.uiState.value.settings
+        if (doc.layoutKind == LayoutKind.PAGED) {
+            loadPagedUnit(doc, unitIndex, targetHalf, existingReady, settings, scheduleSave)
+            return
+        }
         session.uiState.update {
             it.copy(
                 contentState = ReaderContentState.Ready(
@@ -351,75 +369,6 @@ internal class ReaderDocumentLoader(
                     canSearch = canSearch(doc)
                 )
             )
-        }
-
-        if (doc.layoutKind == LayoutKind.PAGED) {
-            val renderer = doc as? PagedPageRenderer
-            val targetW = session.viewportMetrics.widthPx.coerceAtLeast(320)
-            val targetH = session.viewportMetrics.heightPx.coerceAtLeast(320)
-            val viewportChanged = pages.pagedDecodeViewportWidthPx != targetW || pages.pagedDecodeViewportHeightPx != targetH
-            if (viewportChanged) {
-                pages.pagedBitmapLru.clear()
-                pages.pagedDecodeViewportWidthPx = targetW
-                pages.pagedDecodeViewportHeightPx = targetH
-            }
-
-            val cachedBitmap = pages.pagedBitmapLru[unitIndex]
-            val bitmap = cachedBitmap ?: try {
-                renderer?.let { pages.decodePage(it, unitIndex, targetW, targetH) }?.also { decoded ->
-                    pages.pagedBitmapLru[unitIndex] = decoded
-                    pages.pagedAspectRatios.putIfAbsent(
-                        unitIndex,
-                        decoded.width.toFloat() / decoded.height.coerceAtLeast(1).toFloat()
-                    )
-                }
-            } catch (err: Throwable) {
-                if (session.openedDocument === doc) handleDocumentReadFailure(err, wasAlreadyOpen = true)
-                return
-            }
-            // The reader may have turned further while this picture was decoded; don't pull it back.
-            val current = session.uiState.value.contentState as? ReaderContentState.Ready
-            if (session.openedDocument !== doc || current?.currentUnitIndex != unitIndex) return
-
-            val totalProg = if (doc.units > 1) {
-                (unitIndex.toDouble() / (doc.units - 1).toDouble()).coerceIn(0.0, 1.0)
-            } else {
-                1.0
-            }
-            val ready = ReaderContentState.Ready(
-                layoutKind = LayoutKind.PAGED,
-                currentUnitIndex = unitIndex,
-                totalUnits = doc.units,
-                toc = doc.toc,
-                unitTitle = session.tocTitleForUnit(doc, unitIndex),
-                currentPageInUnit = 0,
-                totalPagesInUnit = 1,
-                currentCharOffset = 0,
-                totalProgression = totalProg,
-                isRtlContent = false,
-                isRtlPageTurn = resolvePagedPageTurnRtl(settings.pageTurnDirection, doc),
-                paginatedUnit = null,
-                pageBitmap = bitmap,
-                pagedBitmaps = pages.pagedBitmapLru.toMap(),
-                pagedAspectRatios = pages.pagedAspectRatios.toMap(),
-                pagedThumbnails = pages.pagedThumbnailLru.toMap(),
-                pagedTexts = pages.pagedTextLru.toMap(),
-                isLoadingUnit = false,
-                canSearch = canSearch(doc)
-            )
-            session.uiState.update { state ->
-                state.copy(
-                    contentState = ready,
-                    isCurrentPositionBookmarked = anchors.isBookmarkedOnCurrentPage(ready, state.bookmarks)
-                )
-            }
-            if (renderer != null) {
-                pages.prefetchPagedNeighbors(doc, renderer, unitIndex, targetW, targetH)
-            }
-            if (scheduleSave) {
-                progress.scheduleProgressSave()
-            }
-            return
         }
 
         val provider = doc as? ReflowableBookProvider
@@ -519,6 +468,184 @@ internal class ReaderDocumentLoader(
 
         if (scheduleSave) {
             progress.scheduleProgressSave()
+        }
+    }
+
+    private suspend fun loadPagedUnit(
+        doc: OpenedDocument,
+        unitIndex: Int,
+        targetHalf: Int,
+        existingReady: ReaderContentState.Ready?,
+        settings: AppSettings,
+        scheduleSave: Boolean
+    ) {
+        val renderer = doc as? PagedPageRenderer
+        pages.ensureViewportCurrent()
+        val isRtlTurn = resolvePagedPageTurnRtl(settings.pageTurnDirection, doc)
+        // The shape decides whether this page is two halves and therefore how large to draw it.
+        if (renderer != null && session.pageView.splitSpreads) {
+            pages.ensureAspectRatio(renderer, unitIndex)
+        }
+        var slots = session.pageSlotsFor(doc.units)
+        var half = if (slots.isSplit(unitIndex)) targetHalf.coerceIn(0, 1) else 0
+        val target = pages.targetFor(unitIndex)
+        val cachedBitmap = pages.cachedPageFor(unitIndex, target)
+
+        session.uiState.update { state ->
+            state.copy(
+                contentState = ReaderContentState.Ready(
+                    layoutKind = LayoutKind.PAGED,
+                    currentUnitIndex = unitIndex,
+                    totalUnits = doc.units,
+                    toc = doc.toc,
+                    unitTitle = session.tocTitleForUnit(doc, unitIndex),
+                    currentPageInUnit = 0,
+                    totalPagesInUnit = 1,
+                    currentCharOffset = 0,
+                    totalProgression = existingReady?.totalProgression ?: 0.0,
+                    isRtlContent = false,
+                    isRtlPageTurn = isRtlTurn,
+                    paginatedUnit = null,
+                    // Never the previous page's picture: it would show under the new page's number.
+                    pageBitmap = cachedBitmap,
+                    pagedBitmaps = pages.pagedBitmapLru.toMap(),
+                    pagedAspectRatios = pages.pagedAspectRatios.toMap(),
+                    pagedThumbnails = pages.pagedThumbnailLru.toMap(),
+                    pagedTexts = pages.pagedTextLru.toMap(),
+                    isLoadingUnit = true,
+                    canSearch = canSearch(doc),
+                    pageView = session.pageView,
+                    pageSlots = slots,
+                    currentHalf = half
+                )
+            )
+        }
+
+        val bitmap = cachedBitmap ?: try {
+            renderer?.let { pages.decodePage(it, unitIndex, target) }?.also { decoded ->
+                pages.storeDecodedPage(unitIndex, target, decoded)
+            }
+        } catch (err: Throwable) {
+            if (session.openedDocument === doc) handleDocumentReadFailure(err, wasAlreadyOpen = true)
+            return
+        }
+        // The reader may have turned further while this picture was decoded; don't pull it back.
+        val current = session.uiState.value.contentState as? ReaderContentState.Ready
+        if (session.openedDocument !== doc || current?.currentUnitIndex != unitIndex) return
+
+        slots = session.pageSlotsFor(doc.units)
+        half = if (slots.isSplit(unitIndex)) current.currentHalf else 0
+        val totalProg = if (doc.units > 1) {
+            (unitIndex.toDouble() / (doc.units - 1).toDouble()).coerceIn(0.0, 1.0)
+        } else {
+            1.0
+        }
+        val ready = current.copy(
+            currentPageInUnit = 0,
+            totalPagesInUnit = 1,
+            currentCharOffset = 0,
+            totalProgression = totalProg,
+            isRtlContent = false,
+            isRtlPageTurn = isRtlTurn,
+            paginatedUnit = null,
+            pageBitmap = bitmap,
+            pagedBitmaps = pages.pagedBitmapLru.toMap(),
+            pagedAspectRatios = pages.pagedAspectRatios.toMap(),
+            pagedThumbnails = pages.pagedThumbnailLru.toMap(),
+            pagedTexts = pages.pagedTextLru.toMap(),
+            isLoadingUnit = false,
+            canSearch = canSearch(doc),
+            pageView = session.pageView,
+            pageSlots = slots,
+            currentHalf = half,
+            unitTitle = session.tocTitleForUnit(doc, unitIndex),
+            totalUnits = doc.units,
+            toc = doc.toc
+        )
+        session.uiState.update { state ->
+            if ((state.contentState as? ReaderContentState.Ready)?.currentUnitIndex != unitIndex) state
+            else state.copy(
+                contentState = ready,
+                isCurrentPositionBookmarked = anchors.isBookmarkedOnCurrentPage(ready, state.bookmarks)
+            )
+        }
+        if (renderer != null) {
+            pages.prefetchPagedNeighbors(doc, renderer, unitIndex)
+        }
+        if (scheduleSave) {
+            progress.scheduleProgressSave()
+        }
+    }
+
+    /** Rebuilds the page places of the open book and puts them in the reader state. */
+    fun refreshPageViewState() {
+        val doc = session.openedDocument ?: return
+        if (doc.layoutKind != LayoutKind.PAGED) return
+        val ready = session.uiState.value.contentState as? ReaderContentState.Ready ?: return
+        val slots = session.pageSlotsFor(doc.units)
+        val half = if (slots.isSplit(ready.currentUnitIndex)) ready.currentHalf else 0
+        val updated = ready.copy(
+            pageView = session.pageView,
+            pageSlots = slots,
+            currentHalf = half
+        )
+        if (updated == ready) return
+        session.uiState.update { state ->
+            if ((state.contentState as? ReaderContentState.Ready)?.currentUnitIndex != ready.currentUnitIndex) state
+            else state.copy(
+                contentState = updated,
+                isCurrentPositionBookmarked = anchors.isBookmarkedOnCurrentPage(updated, state.bookmarks)
+            )
+        }
+    }
+
+    /**
+     * Looks at the shape of every inner page when split is on. Pages stay whole until their shape is
+     * known; a spread that is found later still lets the reader turn to its second half.
+     */
+    fun refreshSpreadScan() {
+        spreadScanJob?.cancel()
+        spreadScanJob = null
+        val doc = session.openedDocument ?: return
+        if (doc.layoutKind != LayoutKind.PAGED || !session.pageView.splitSpreads) return
+        val renderer = doc as? PagedPageRenderer ?: return
+        spreadScanJob = session.scope.launch {
+            val total = doc.units
+            val first = if (total > 2) 1 else 0
+            val last = if (total > 2) total - 2 else total - 1
+            var found = 0
+            for (index in first..last) {
+                if (session.openedDocument !== doc || !session.pageView.splitSpreads) break
+                val wasWide = session.widePages.contains(index)
+                pages.ensureAspectRatio(renderer, index)
+                val nowWide = session.widePages.contains(index)
+                if (nowWide && !wasWide) found++
+                if (found >= 12) {
+                    found = 0
+                    refreshPageViewState()
+                }
+            }
+            if (found > 0) refreshPageViewState()
+        }
+    }
+
+    /**
+     * Draws the current page again for the latest crop, split and viewport. The old picture stays on
+     * screen until the sharper one is in, so a slider doesn't make the page blink.
+     */
+    fun redrawCurrentPage() {
+        val doc = session.openedDocument ?: return
+        if (doc.layoutKind != LayoutKind.PAGED) return
+        val renderer = doc as? PagedPageRenderer ?: return
+        val ready = session.uiState.value.contentState as? ReaderContentState.Ready ?: return
+        pages.clearRenderedPages()
+        session.scope.launch {
+            if (session.pageView.splitSpreads) {
+                pages.ensureAspectRatio(renderer, ready.currentUnitIndex)
+                refreshPageViewState()
+                pages.clearRenderedPages()
+            }
+            pages.requestPagedPageIfNeeded(ready.currentUnitIndex, prefetchNeighbors = true)
         }
     }
 
@@ -665,6 +792,8 @@ internal class ReaderDocumentLoader(
     }
 
     fun close() {
+        spreadScanJob?.cancel()
+        spreadScanJob = null
         pages.clearPagedCaches()
         session.openedDocument?.let { doc ->
             runCatching { doc.close() }

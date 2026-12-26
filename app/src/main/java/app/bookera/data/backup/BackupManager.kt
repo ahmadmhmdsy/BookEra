@@ -10,6 +10,7 @@ import app.bookera.data.local.entity.AnnotationEntity
 import app.bookera.data.local.entity.BookCollectionCrossRef
 import app.bookera.data.local.entity.BookEntity
 import app.bookera.data.local.entity.CollectionEntity
+import app.bookera.data.local.entity.PageViewEntity
 import app.bookera.data.local.entity.ReadingProgressEntity
 import app.bookera.data.repository.SettingsRepository
 import app.bookera.domain.model.ImportedFont
@@ -181,7 +182,18 @@ class BackupManager(
                 books = bookRecords,
                 readingProgress = progressRecords,
                 annotations = annotationRecords,
-                collections = collectionRecords
+                collections = collectionRecords,
+                pageViews = database.pageViewDao().getAll().map { row ->
+                    BackupPageViewRecord(
+                        fileHash = row.fileHash,
+                        marginLeft = row.marginLeft,
+                        marginTop = row.marginTop,
+                        marginRight = row.marginRight,
+                        marginBottom = row.marginBottom,
+                        splitSpreads = row.splitSpreads,
+                        updatedAt = row.updatedAt
+                    )
+                }
             )
 
             val fontEntriesToWrite = mutableListOf<Triple<BackupImportedFontRecord, String, ByteArray>>()
@@ -371,6 +383,27 @@ class BackupManager(
                             )
                         )
                         progressApplied++
+                    }
+                }
+
+                // Page views (crop and split) go the same way as reading progress
+                val pageViewDao = database.pageViewDao()
+                for (incoming in archive.pageViews) {
+                    val hash = incoming.fileHash.trim()
+                    if (hash.isEmpty()) continue
+                    val existing = pageViewDao.getByFileHash(hash)
+                    if (existing == null || incoming.updatedAt > existing.updatedAt) {
+                        pageViewDao.upsert(
+                            PageViewEntity(
+                                fileHash = hash,
+                                marginLeft = incoming.marginLeft,
+                                marginTop = incoming.marginTop,
+                                marginRight = incoming.marginRight,
+                                marginBottom = incoming.marginBottom,
+                                splitSpreads = incoming.splitSpreads,
+                                updatedAt = incoming.updatedAt
+                            )
+                        )
                     }
                 }
 

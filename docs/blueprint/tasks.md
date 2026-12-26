@@ -479,7 +479,7 @@ Split `ReaderScreen.kt`, `ReflowCanvasViewer.kt` and `ReaderAnnotationComponents
 - split: T13a render + zoom + thumbnails; T13b text selection + highlights + search; T13c crop + two-page split
 - loop-safe: no
 - done-in:
-- progress: 2026-12-23 (claude-code): T13a code done (PDFium engine, outline, password card, page grid); verify PASS, device check PASS 2026-12-23, human check with real PDFs open. See docs/tasks/T13a-pdf-rendering.md. T13b code done (text selection, highlights, search in PDFs); verify PASS, device check PASS 2026-12-23, human check with real PDFs open. See docs/tasks/T13b-pdf-text.md.
+- progress: 2026-12-23 (claude-code): T13a code done (PDFium engine, outline, password card, page grid); verify PASS, device check PASS 2026-12-23, human check with real PDFs open. See docs/tasks/T13a-pdf-rendering.md. T13b code done (text selection, highlights, search in PDFs); verify PASS, device check PASS 2026-12-23, human check with real PDFs open. See docs/tasks/T13b-pdf-text.md. T13c code done (margin crop, two-page split, auto crop); verify PASS, device check BLOCKED (no emulator or phone connected), human check with a real scanned two-page PDF open. See docs/tasks/T13c-crop-split.md.
 
 ### Goal
 Full PDF reading through DocumentEngine with PdfiumAndroid (io.legere:pdfiumandroid).

@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import app.bookera.core.contracts.Locator
 import app.bookera.domain.model.BookAnnotation
 import app.bookera.domain.model.PageRect
+import app.bookera.domain.reader.PageRegion
 import app.bookera.domain.reader.PageText
 import app.bookera.ui.theme.LocalAppThemeTokens
 
@@ -67,7 +68,10 @@ internal fun PagedTextOverlay(
     zoom: () -> Float,
     /** A page only sees its own fingers, and a pinch may span two pages. */
     isPinching: () -> Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** The part of the page that is on screen; the overlay still covers the whole picture. */
+    region: PageRegion = PageRegion.WHOLE,
+    testTag: String = "paged_text_overlay_$pageIndex"
 ) {
     val accent = LocalAppThemeTokens.current.primary
     val highlights = remember(layer.highlights, pageIndex) {
@@ -95,14 +99,18 @@ internal fun PagedTextOverlay(
 
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null, neverEqualPolicy()) }
     val handleSpace = with(LocalDensity.current) { (HandleRadius * 2).toPx() }
-    LaunchedEffect(coordinates, selectionRects) {
+    LaunchedEffect(coordinates, selectionRects, region) {
         val placed = coordinates?.takeIf { it.isAttached } ?: return@LaunchedEffect
         if (selectionRects.isEmpty()) return@LaunchedEffect
-        val top = selectionRects.minOf { it.top } * placed.size.height
-        val bottom = selectionRects.maxOf { it.bottom } * placed.size.height
+        val top = selectionRects.minOf { it.top }
+        val bottom = selectionRects.maxOf { it.bottom }
+        // A half that does not show the selection must not move the toolbar.
+        if (bottom <= region.top || top >= region.bottom) return@LaunchedEffect
+        val visibleTop = maxOf(top, region.top) * placed.size.height
+        val visibleBottom = minOf(bottom, region.bottom) * placed.size.height
         layer.onSelectionPlaced(
-            placed.localToRoot(Offset(0f, top)).y,
-            placed.localToRoot(Offset(0f, bottom)).y + handleSpace
+            placed.localToRoot(Offset(0f, visibleTop)).y,
+            placed.localToRoot(Offset(0f, visibleBottom)).y + handleSpace
         )
     }
 
@@ -113,7 +121,7 @@ internal fun PagedTextOverlay(
 
     Canvas(
         modifier = modifier
-            .testTag("paged_text_overlay_$pageIndex")
+            .testTag(testTag)
             .onGloballyPositioned { coordinates = it }
             .pointerInput(pageIndex) {
                 awaitEachGesture {

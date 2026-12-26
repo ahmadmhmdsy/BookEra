@@ -214,7 +214,7 @@ fun ReaderScreen(
         ReaderPageGridSheet(
             readyState = readyState,
             onRequestThumbnail = viewModel::requestPagedThumbnailIfNeeded,
-            onSelectPage = viewModel::onPagedPageSelected,
+            onSelectPage = { page -> viewModel.onPagedPageSelected(page) },
             onDismiss = { showPageGrid = false }
         )
     }
@@ -281,7 +281,14 @@ fun ReaderScreen(
             onOpenVoicesAndEngines = {
                 showSettingsSheet = false
                 showVoicesAndEngines = true
-            }
+            },
+            pageView = readyState?.pageView ?: app.bookera.domain.reader.PageView(),
+            isRtlPageTurn = readyState?.isRtlPageTurn ?: false,
+            onPagedMarginsChange = viewModel::onPagedMarginsChanged,
+            onPagedMarginsChangeFinished = viewModel::onPagedMarginsChangeFinished,
+            onSplitSpreadsChange = viewModel::onSplitSpreadsChanged,
+            onDetectPagedMargins = viewModel::onDetectPagedMargins,
+            onResetPageView = viewModel::onResetPageView
         )
     }
 
@@ -451,8 +458,8 @@ fun ReaderScreen(
                             continuousScroll = uiState.settings.continuousScroll,
                             backgroundColor = readerColorTokens.background,
                             onViewportChanged = viewModel::updateViewport,
-                            onSelectPage = viewModel::onPagedPageSelected,
-                            onContinuousPageChanged = viewModel::onPagedContinuousPageChanged,
+                            onSelectPage = { page, half -> viewModel.onPagedPageSelected(page, half) },
+                            onContinuousPageChanged = { page, half -> viewModel.onPagedContinuousPageChanged(page, half) },
                             onRequestPageBitmap = { idx -> viewModel.requestPagedPageIfNeeded(idx, prefetchNeighbors = false) },
                             onRequestAspectRatio = viewModel::requestPagedAspectRatioIfNeeded,
                             onTapZone = viewModel::onTapZone,
@@ -734,7 +741,7 @@ fun ReaderScreen(
                         bookTitle = uiState.bookTitle,
                         readyState = readyState,
                         onScrubProgress = viewModel::scrubToBookProgress,
-                        onSelectPage = viewModel::onPagedPageSelected,
+                        onSelectPage = { page -> viewModel.onPagedPageSelected(page) },
                         onRequestThumbnail = viewModel::requestPagedThumbnailIfNeeded,
                         onOpenPageGrid = { showPageGrid = true },
                         onPrevious = viewModel::previousPage,

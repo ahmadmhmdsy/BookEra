@@ -20,6 +20,7 @@ import app.bookera.data.local.entity.AnnotationEntity
 import app.bookera.data.local.entity.BookCollectionCrossRef
 import app.bookera.data.local.entity.BookEntity
 import app.bookera.data.local.entity.CollectionEntity
+import app.bookera.data.local.entity.PageViewEntity
 import app.bookera.data.local.entity.ReadingProgressEntity
 import app.bookera.data.repository.DefaultEngineRegistry
 import app.bookera.data.repository.SettingsRepository
@@ -181,6 +182,8 @@ class BackupManagerTest {
                 rects = listOf(PageRect(0.1f, 0.2f, 0.6f, 0.25f))
             )
         )
+        val pageView = PageViewEntity(hash1, 0.1f, 0.05f, 0.12f, 0f, splitSpreads = true, updatedAt = 5200L)
+        sourceDb.pageViewDao().upsert(pageView)
         val colId = sourceDb.collectionDao().insert(
             CollectionEntity(name = "Favorites Shelf", createdAt = 2000L)
         )
@@ -251,6 +254,8 @@ class BackupManagerTest {
         val restoredProg = targetDb.readingProgressDao().getByFileHash(hash1)!!
         assertEquals(0.55, restoredProg.totalProgression, 0.0001)
         assertEquals(420, restoredProg.locatorJson.charOffset)
+
+        assertEquals(listOf(pageView), targetDb.pageViewDao().getAll())
 
         val restoredAnns = targetDb.annotationDao().getAll()
         assertEquals(1, restoredAnns.size)
@@ -660,7 +665,11 @@ class BackupManagerTest {
         }
 
         val migratedDb = Room.databaseBuilder(context, BookEraDatabase::class.java, dbFile.absolutePath)
-            .addMigrations(BookEraDatabase.MIGRATION_3_4, BookEraDatabase.MIGRATION_4_5)
+            .addMigrations(
+                BookEraDatabase.MIGRATION_3_4,
+                BookEraDatabase.MIGRATION_4_5,
+                BookEraDatabase.MIGRATION_5_6
+            )
             .allowMainThreadQueries()
             .build()
         try {

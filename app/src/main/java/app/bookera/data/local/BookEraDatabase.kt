@@ -6,12 +6,14 @@ import androidx.room.TypeConverters
 import app.bookera.data.local.dao.AnnotationDao
 import app.bookera.data.local.dao.BookDao
 import app.bookera.data.local.dao.CollectionDao
+import app.bookera.data.local.dao.PageViewDao
 import app.bookera.data.local.dao.ReadingProgressDao
 import app.bookera.data.local.dao.WatchedFolderDao
 import app.bookera.data.local.entity.AnnotationEntity
 import app.bookera.data.local.entity.BookCollectionCrossRef
 import app.bookera.data.local.entity.BookEntity
 import app.bookera.data.local.entity.CollectionEntity
+import app.bookera.data.local.entity.PageViewEntity
 import app.bookera.data.local.entity.ReadingProgressEntity
 import app.bookera.data.local.entity.WatchedFolderEntity
 
@@ -22,9 +24,10 @@ import app.bookera.data.local.entity.WatchedFolderEntity
         AnnotationEntity::class,
         CollectionEntity::class,
         BookCollectionCrossRef::class,
-        WatchedFolderEntity::class
+        WatchedFolderEntity::class,
+        PageViewEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 @TypeConverters(BookEraTypeConverters::class)
@@ -34,6 +37,7 @@ abstract class BookEraDatabase : RoomDatabase() {
     abstract fun annotationDao(): AnnotationDao
     abstract fun collectionDao(): CollectionDao
     abstract fun watchedFolderDao(): WatchedFolderDao
+    abstract fun pageViewDao(): PageViewDao
 
     companion object {
         val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
@@ -106,6 +110,14 @@ abstract class BookEraDatabase : RoomDatabase() {
         val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `annotations` ADD COLUMN `rects` TEXT")
+            }
+        }
+
+        val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `page_views` (`fileHash` TEXT NOT NULL, `marginLeft` REAL NOT NULL, `marginTop` REAL NOT NULL, `marginRight` REAL NOT NULL, `marginBottom` REAL NOT NULL, `splitSpreads` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`fileHash`))"
+                )
             }
         }
     }

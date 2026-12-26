@@ -4,7 +4,10 @@ import app.bookera.core.contracts.LayoutKind
 import app.bookera.core.contracts.Locator
 import app.bookera.core.contracts.OpenedDocument
 import app.bookera.domain.model.LibraryBook
+import app.bookera.domain.reader.PageSlots
+import app.bookera.domain.reader.PageView
 import app.bookera.domain.reader.ReflowableBookProvider
+import app.bookera.domain.reader.isSpreadCandidate
 import app.bookera.engines.model.BookUnit
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +32,10 @@ internal class ReaderSession(
     var unitCharLengths: IntArray = IntArray(0)
     var totalBookCharLength: Long = 0L
     var viewportMetrics = ViewportMetrics()
+    /** Crop and split, loaded from storage when the book opens and changed from page view settings. */
+    var pageView: PageView = PageView()
+    /** Pages known to be wider than tall. Only inner pages become spreads, and only when split is on. */
+    val widePages = mutableSetOf<Int>()
 
     fun buildCurrentLocator(ready: ReaderContentState.Ready): Locator? {
         val book = activeBook ?: return null
@@ -42,6 +49,8 @@ internal class ReaderSession(
             return Locator(
                 fileHash = book.fileHash,
                 page = ready.currentUnitIndex,
+                // The second half of a split page is told apart from the first by its progression.
+                progression = if (ready.currentHalf == 1) 0.5 else 0.0,
                 totalProgression = totalProg
             )
         }
@@ -76,6 +85,23 @@ internal class ReaderSession(
             textAfter = textAfter
         )
     }
+
+    /** The half a saved locator points at; only paged locators have no character offset. */
+    fun halfIn(locator: Locator?): Int {
+        if (locator == null || locator.charOffset != null) return 0
+        return if (locator.progression >= 0.5) 1 else 0
+    }
+
+    /** The pages of the open book in reading order, with the crop and split in effect. */
+    fun pageSlotsFor(totalUnits: Int): PageSlots = PageSlots(
+        totalUnits = totalUnits,
+        margins = pageView.margins,
+        spreads = if (pageView.splitSpreads) {
+            widePages.filterTo(HashSet()) { isSpreadCandidate(it, totalUnits) }
+        } else {
+            emptySet()
+        }
+    )
 
     fun computeTotalProgression(unitIndex: Int, unitProgression: Double): Double {
         val doc = openedDocument ?: return unitProgression.coerceIn(0.0, 1.0)

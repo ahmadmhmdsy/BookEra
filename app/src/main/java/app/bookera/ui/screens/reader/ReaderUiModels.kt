@@ -9,7 +9,11 @@ import app.bookera.core.contracts.TocEntry
 import app.bookera.data.speech.SpeechSessionState
 import app.bookera.domain.model.AppSettings
 import app.bookera.domain.model.BookAnnotation
+import app.bookera.domain.reader.PageRegion
+import app.bookera.domain.reader.PageSlot
+import app.bookera.domain.reader.PageSlots
 import app.bookera.domain.reader.PageText
+import app.bookera.domain.reader.PageView
 import app.bookera.reader.reflow.PaginatedUnit
 
 enum class TapZone {
@@ -71,8 +75,19 @@ sealed interface ReaderContentState {
         val pagedTexts: Map<Int, PageText> = emptyMap(),
         val isLoadingUnit: Boolean,
         /** Comics have no text to search. */
-        val canSearch: Boolean = layoutKind == LayoutKind.REFLOWABLE
-    ) : ReaderContentState
+        val canSearch: Boolean = layoutKind == LayoutKind.REFLOWABLE,
+        /** How the pages of this book are cropped and split. */
+        val pageView: PageView = PageView(),
+        /** The pages in the order they are shown; a split spread takes two places. */
+        val pageSlots: PageSlots = PageSlots(totalUnits),
+        /** 0 for a whole page or the first half of a spread, 1 for the second half. */
+        val currentHalf: Int = 0
+    ) : ReaderContentState {
+        val currentSlot: Int get() = pageSlots.indexOf(currentUnitIndex, currentHalf)
+
+        val currentRegion: PageRegion
+            get() = pageSlots.regionOf(PageSlot(currentUnitIndex, currentHalf), isRtlPageTurn)
+    }
 }
 
 data class ReaderUiState(
