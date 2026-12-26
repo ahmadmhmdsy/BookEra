@@ -151,8 +151,9 @@ class ReaderViewModel(
     fun onPause() = progress.onPause()
 
     fun onBackgroundStop() {
+        // Read-aloud continues in the background through SpeechMediaSessionService (T17);
+        // only progress saving happens when the activity stops (screen off, Home).
         onPause()
-        speech.pauseIfSpeaking()
     }
 
     override fun onCleared() {

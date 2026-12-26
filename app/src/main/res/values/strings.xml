@@ -529,4 +529,9 @@
     <string name="reader_page_view_crop_bottom">Bottom margin (%1$d%%)</string>
     <string name="reader_page_view_split">Split two-page scans</string>
     <string name="reader_page_view_split_desc">Show pages wider than tall one half at a time.</string>
+    <string name="read_aloud_notification_channel">Read aloud</string>
+    <string name="media3_controls_play_description">Play</string>
+    <string name="media3_controls_pause_description">Pause</string>
+    <string name="media3_controls_seek_to_previous_description">Previous sentence</string>
+    <string name="media3_controls_seek_to_next_description">Next sentence</string>
 </resources>

@@ -533,4 +533,9 @@
     <string name="reader_page_view_crop_bottom">الهامش السفلي (%1$d%%)</string>
     <string name="reader_page_view_split">تقسيم الصفحات المزدوجة</string>
     <string name="reader_page_view_split_desc">عرض الصفحات الأعرض من ارتفاعها نصفًا تلو الآخر.</string>
+    <string name="read_aloud_notification_channel">القراءة الصوتية</string>
+    <string name="media3_controls_play_description">تشغيل</string>
+    <string name="media3_controls_pause_description">إيقاف مؤقت</string>
+    <string name="media3_controls_seek_to_previous_description">الجملة السابقة</string>
+    <string name="media3_controls_seek_to_next_description">الجملة التالية</string>
 </resources>

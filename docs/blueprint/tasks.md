@@ -579,13 +579,16 @@ Each open book gets its own task in Recents and works in split-screen.
 - [device] Split-screen with two books works
 
 ## T17 — Background TTS service (Media3)
-- status: todo
+- status: doing
 - milestone: v1.0
 - depends: T11
 - fit: ai-studio=spike (foreground service); dsh=yes
 - size: M
 - loop-safe: no
 - done-in:
+- progress: 2026-12-26 (dsh): Media3 implementation done — SimpleBasePlayer over DefaultSpeechController, MediaSessionService with notification/lock-screen controls, wake lock only while speaking, existing audio focus reused, service-host start guard, reader no longer pauses on ON_STOP; 11 new tests. Focused *Speech* 24 tests PASS; full verify PASS (294 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 107 warnings) — docs/evidence/T17/verify-20261226-145315.txt, verify-20261226-150055.txt.
+- progress: 2026-12-26 (dsh): device checks on Small_Phone (Android 16) PASS — screen-off playback continued across chapters for 28 s with wake lock/focus/service; notification and lock-screen pause/resume; Stop tears down session, service, notification, wake lock and focus. Android 16 media-card swipe only hides the card (notification record/FGS/session remain, no Dismiss affordance), so dismissal teardown is the Media3 deleteIntent → stop path, the same path verified via Stop, and is recorded as a platform limitation. Guest framework Watchdog crash loop recovered with a temporary tmpAdbCmds ACL block + adb reboot; ACL restored at 16:10, no code change. See docs/evidence/T17/device-notes.txt and t17-*.png/txt.
+- progress: 2026-12-26 (dsh): [human] open — Arabic voice reads with correct language switching. T17 stays doing until the user's listen check; all code, automatic and device items are done.
 
 ### Goal
 Read-aloud continues with the screen off, with notification and lock-screen controls.

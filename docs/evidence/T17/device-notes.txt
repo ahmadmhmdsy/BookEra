@@ -1,0 +1,68 @@
+T17 device notes — emulator-5554 (Small_Phone, Android 16, debug build)
+Date: 2026-12-26 (Asia/Baghdad)
+
+Environment / recovery
+- The guest framework entered a system_server Watchdog crash loop around 15:15 (system_server blocked in
+  ActivityManagerService / main thread for ~60 s; Watchdog killed it several times). The host qemu process
+  stayed up the whole time. Recovery: temporarily denied write access to the AVD's tmpAdbCmds folder (qemu's
+  GMS dumpsys poller had been writing 0.7–1.5 MB files there every ~10 s) with an icacls deny ACE, then
+  rebooted the guest with "adb reboot". The guest booted cleanly in about a minute and the app restored the
+  reader. The deny ACE was removed at 16:10; icacls shows the normal inherited ACLs again, qemu stayed up,
+  and no new poller files appeared during the next ~2 minutes. No app code change was needed. App data and the
+  library were preserved.
+- Read-aloud was tested in the own reader ("english", TXT). The agent cannot hear emulator audio, so playback
+  is inferred from dumpsys media_session (session state, active item, metadata), the foreground service, the
+  notification record, the audio focus stack, wake locks and sentence/chapter progress.
+- Keyguard was enabled temporarily for the lock-screen check and re-disabled at the end (get-disabled = true).
+
+Checks and evidence
+- Baseline playing in the reader: t17-reader-playing-154619.png, t17-playing-154619.txt. Session PLAYING
+  (english, Chapter 10, active item 1, position ~26 s); SpeechMediaSessionService isForeground=true
+  foregroundId=4301 types=0x2; notification flags ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE; BookEra:readAloud
+  wake lock held; audio focus stack top = app.bookera.
+- Screen off: t17-screen-off-154654.txt, t17-screen-on-154654.png. With the power key, mWakefulness went
+  Awake -> Asleep; the session stayed PLAYING and the active item advanced 4 -> 5 -> 7 -> 8 with chapter
+  changes over 28 s, while the wake lock, audio focus and foreground service stayed. After the power-key wake,
+  topResumedActivity was app.bookera/.MainActivity.
+- Notification controls: t17-notification-playing-154836.png, t17-notification-paused-154836.png,
+  t17-notification-resumed-154836.png, t17-notification-controls-154836.txt. Tapping Pause on the media
+  notification moved the session to PAUSED, released BookEra:readAloud and emptied the audio focus stack
+  while the foreground service/notification stayed up. Tapping Play returned to PLAYING, re-acquired the wake
+  lock and requested focus.
+- Lock-screen controls (keyguard on): t17-lock-screen-playing-155801.png (media card with pause button while
+  playing, earlier at 15:58:01), t17-lock-screen-pause-160139.txt + t17-lock-screen-paused-160139.png (playing
+  -> tap Pause -> PAUSED, keyguard still showing, no focus/wake lock), t17-lock-screen-resume-160313.txt +
+  t17-lock-screen-resumed-160313.png (tap Play -> PLAYING Chapter 16, keyguard still showing, wake lock ACQ,
+  focus app.bookera). Note: the keyguard applies a 10 s user-activity timeout on this AVD, so the controls were
+  tapped right after waking. A Play tap at 16:01:59 landed after that timeout (screen asleep) and was ignored;
+  that black screenshot was removed and the test repeated at 16:03:13.
+- Stop: t17-stop-before-155140.png, t17-stop-155140.png, t17-stop-155140.txt. Tapping Stop in the reader
+  mini-player removed the media session, SpeechMediaSessionService, notification, BookEra:readAloud wake lock
+  and audio focus; the reader stayed foreground and only the WindowManager display wake lock remained. A second
+  stop from the paused mini-player at 16:10 gave the same clean state (session/service/notification/wake
+  lock/focus all absent; reader foreground, keyguard not showing).
+- Notification dismissal (platform finding): t17-card-before-swipe-160930.png, t17-card-swiped-160930.png,
+  t17-shade-reopened-160930.png, t17-notification-swipe-160930.txt, t17-media-card-ui-1606.xml. On Android 16
+  the shade's media card is a SystemUI media control: swiping it left hides the card, yet the NotificationRecord
+  (id 4301), foreground SpeechMediaSessionService and MediaSession all remain (paused in this run; while
+  playing, playback continues and the card comes back on a state change). The paused card's UI tree has no
+  Dismiss action or button. Media3 posts the notification with a delete intent (seen in dumpsys notification
+  --noredact); a real dismissal sends KEYCODE_MEDIA_STOP, which takes the same session-stop -> controller.stop()
+  teardown path as Stop. The emulator UI offers no way to invoke that delete intent, so this is recorded as an
+  Android 13+ media-control platform limitation, not a T17 defect; teardown is verified through Stop.
+
+Automated checks
+- Focused: verify-20261226-145315.txt — contracts-check OK, assembleDebug OK, 24 tests in *Speech*, 0 failures,
+  0 skipped.
+- Full: verify-20261226-150055.txt — contracts-check OK, assembleDebug OK, 294 tests, 0 failures, 1 allowlisted
+  skip; lint 0 errors, 107 warnings.
+
+Final state
+- Read-aloud stopped; reader foreground (english, Chapter 18, page 2 of 3, 7 %). Keyguard re-disabled
+  (locksettings get-disabled = true) and unlocked; screen awake. No BookEra media session, service,
+  notification, wake lock or audio focus. Emulator emulator-5554 left running (qemu PID 23312); guest uptime
+  ~31 min; library/app data untouched.
+
+Human check still open
+- [human] Arabic voice reads with correct language switching. The agent cannot judge spoken audio; this check
+  remains for the user, so T17 stays doing (code, automatic checks and device checks are done).

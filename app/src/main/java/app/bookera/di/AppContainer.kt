@@ -19,6 +19,7 @@ import app.bookera.data.repository.SettingsRepository
 import app.bookera.data.scan.LibraryScanCoordinator
 import app.bookera.data.scan.MetadataExtractionCoordinator
 import app.bookera.data.speech.DefaultSpeechController
+import app.bookera.data.speech.SpeechMediaSessionHost
 import app.bookera.domain.usecase.ObserveLibraryUseCase
 import app.bookera.engines.comic.CbzDocumentEngine
 import app.bookera.engines.docx.DocxDocumentEngine
@@ -149,6 +150,9 @@ class AppContainer(
     }
 
     val speechController: SpeechController by lazy {
-        DefaultSpeechController(appContext)
+        DefaultSpeechController(
+            context = appContext,
+            sessionHost = SpeechMediaSessionHost(appContext)
+        )
     }
 }

@@ -55,7 +55,11 @@ data class SpeechSessionState(
     val sleepTimerRemainingMs: Long = 0L,
     val activeVoiceLocale: Locale? = null,
     val missingVoiceLocale: Locale? = null,
-    val error: String? = null
+    val error: String? = null,
+    /** Title shown to the user for the book in the media notification. */
+    val bookTitle: String? = null,
+    /** Title of the chapter/unit currently being read, when the format exposes one. */
+    val unitTitle: String? = null
 )
 
 interface TtsEngineListener {
@@ -266,7 +270,9 @@ class DefaultSpeechController(
     private val audioFocusController: AudioFocusController = context?.let { AndroidAudioFocusController(it) }
         ?: NoOpAudioFocusController,
     private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
-    private val lookaheadCount: Int = DEFAULT_LOOKAHEAD_COUNT
+    private val lookaheadCount: Int = DEFAULT_LOOKAHEAD_COUNT,
+    /** Optional hook that brings up the background media service when playback starts. */
+    private val sessionHost: SpeechSessionHost? = null
 ) : SpeechController {
 
     companion object {
@@ -341,6 +347,8 @@ class DefaultSpeechController(
         startCharOffset: Int = 0,
         bookLanguage: String? = null,
         unitLanguage: String? = null,
+        bookTitle: String? = null,
+        unitTitle: String? = null,
         totalProgressionFn: (unitIndex: Int, unitProgression: Double) -> Double = { _, p -> p }
     ) {
         val maxChunk = ttsAdapter?.maxSpeechInputLength() ?: 3500
@@ -364,7 +372,9 @@ class DefaultSpeechController(
             unitIndex = unitIndex,
             unitHref = unitHref,
             sentences = sentences,
-            startIndex = startIdx
+            startIndex = startIdx,
+            bookTitle = bookTitle,
+            unitTitle = unitTitle
         )
     }
 
@@ -392,7 +402,9 @@ class DefaultSpeechController(
             unitIndex = 0,
             unitHref = from.href,
             sentences = sentences,
-            startIndex = 0
+            startIndex = 0,
+            bookTitle = null,
+            unitTitle = null
         )
     }
 
@@ -565,7 +577,9 @@ class DefaultSpeechController(
         unitIndex: Int,
         unitHref: String?,
         sentences: List<SpokenSentence>,
-        startIndex: Int
+        startIndex: Int,
+        bookTitle: String? = null,
+        unitTitle: String? = null
     ) {
         val safeIdx = startIndex.coerceIn(0, sentences.lastIndex)
         val sentence = sentences[safeIdx]
@@ -583,7 +597,9 @@ class DefaultSpeechController(
                 currentSentence = sentence,
                 activeVoiceLocale = sentence.locale,
                 missingVoiceLocale = null,
-                error = null
+                error = null,
+                bookTitle = bookTitle,
+                unitTitle = unitTitle
             )
         }
         _state.value = SpeechState(isSpeaking = true, current = locator, error = null)
@@ -613,6 +629,7 @@ class DefaultSpeechController(
             )
         }
         _state.value = SpeechState(isSpeaking = true, current = locator, error = null)
+        sessionHost?.ensureSessionStarted()
 
         val adapter = ttsAdapter ?: return
         if (!isTtsInitialized) {
