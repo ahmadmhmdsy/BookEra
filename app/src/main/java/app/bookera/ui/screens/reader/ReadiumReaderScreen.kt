@@ -32,24 +32,33 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -93,6 +102,33 @@ internal fun ReadiumReaderScreen(
         onVolumeUp = { viewModel.onVolumeKeyTurnPage(isVolumeDown = false) },
         onVolumeDown = { viewModel.onVolumeKeyTurnPage(isVolumeDown = true) }
     )
+
+    // When Readium hides its bars the status bar sits on the reader background instead of the
+    // teal top bar, so its icon appearance must follow the surface actually behind it.
+    val view = LocalView.current
+    val statusBarWindow = remember(view, context) { findActivity(context)?.window }
+    val topChromeVisible = state.book != null && (state.isBarsVisible || state.isSearchVisible)
+    val defaultLightStatusIcons = tokens.topBarContainer.luminance() > 0.5f
+    val lightStatusIcons = if (topChromeVisible) {
+        defaultLightStatusIcons
+    } else {
+        tokens.background.luminance() > 0.5f
+    }
+    val latestDefaultLightStatusIcons = rememberUpdatedState(defaultLightStatusIcons)
+    SideEffect {
+        if (statusBarWindow != null && !view.isInEditMode) {
+            WindowCompat.getInsetsController(statusBarWindow, view).isAppearanceLightStatusBars =
+                lightStatusIcons
+        }
+    }
+    DisposableEffect(view, statusBarWindow) {
+        onDispose {
+            if (statusBarWindow != null && !view.isInEditMode) {
+                WindowCompat.getInsetsController(statusBarWindow, view).isAppearanceLightStatusBars =
+                    latestDefaultLightStatusIcons.value
+            }
+        }
+    }
 
     BackHandler {
         when {
@@ -515,6 +551,7 @@ private fun ReadiumBottomBar(
     LaunchedEffect(totalProgression, isDragging) {
         if (!isDragging) sliderValue = totalProgression.toFloat().coerceIn(0f, 1f)
     }
+    val sliderDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
     Surface(
         color = tokens.surface.copy(alpha = 0.96f),
         tonalElevation = 4.dp,
@@ -556,45 +593,43 @@ private fun ReadiumBottomBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
-                    onClick = onPrevious,
+                    onClick = if (isRtl) onNext else onPrevious,
                     modifier = Modifier.testTag("reader_prev_unit_button")
                 ) {
                     Icon(
-                        imageVector = if (isRtl) {
-                            Icons.AutoMirrored.Filled.KeyboardArrowRight
-                        } else {
-                            Icons.AutoMirrored.Filled.KeyboardArrowLeft
-                        },
-                        contentDescription = stringResource(R.string.reader_previous),
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        contentDescription = stringResource(
+                            if (isRtl) R.string.reader_next else R.string.reader_previous
+                        ),
                         tint = tokens.onSurface
                     )
                 }
-                Slider(
-                    value = sliderValue,
-                    onValueChange = {
-                        isDragging = true
-                        sliderValue = it
-                    },
-                    onValueChangeFinished = {
-                        isDragging = false
-                        onSeek(sliderValue.toDouble())
-                    },
-                    valueRange = 0f..1f,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("reader_progress_slider")
-                )
+                CompositionLocalProvider(LocalLayoutDirection provides sliderDirection) {
+                    Slider(
+                        value = sliderValue,
+                        onValueChange = {
+                            isDragging = true
+                            sliderValue = it
+                        },
+                        onValueChangeFinished = {
+                            isDragging = false
+                            onSeek(sliderValue.toDouble())
+                        },
+                        valueRange = 0f..1f,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("reader_progress_slider")
+                    )
+                }
                 IconButton(
-                    onClick = onNext,
+                    onClick = if (isRtl) onPrevious else onNext,
                     modifier = Modifier.testTag("reader_next_unit_button")
                 ) {
                     Icon(
-                        imageVector = if (isRtl) {
-                            Icons.AutoMirrored.Filled.KeyboardArrowLeft
-                        } else {
-                            Icons.AutoMirrored.Filled.KeyboardArrowRight
-                        },
-                        contentDescription = stringResource(R.string.reader_next),
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = stringResource(
+                            if (isRtl) R.string.reader_previous else R.string.reader_next
+                        ),
                         tint = tokens.onSurface
                     )
                 }

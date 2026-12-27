@@ -235,7 +235,7 @@ fun Modifier.startEdgeBrightnessSwipe(
     }
 }
 
-private tailrec fun findActivity(context: Context): Activity? = when (context) {
+internal tailrec fun findActivity(context: Context): Activity? = when (context) {
     is Activity -> context
     is ContextWrapper -> findActivity(context.baseContext)
     else -> null

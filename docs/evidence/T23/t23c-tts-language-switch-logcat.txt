@@ -1,0 +1,1338 @@
+--------- beginning of system
+12-27 10:26:34.011  1003  1071 D ShellBackPreview: Finishing gesture with event action: 1
+12-27 10:26:34.011  1003  1071 D ShellBackPreview: onGestureFinished called while no gesture is started
+--------- beginning of main
+12-27 10:26:34.102  7493  7493 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): androidx.compose.ui.window.Api33Impl$$ExternalSyntheticLambda0@4969b68
+12-27 10:26:34.103   756   771 D CoreBackPreview: Window{f62d7c7 u0 Pop-Up Window}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@49b9e19, mPriority=1000000, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-27 10:26:34.822   756   868 I ImeTracker: app.bookera:979d941: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-27 10:26:34.827  3294  3294 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2057 
+12-27 10:26:34.828  7493  7493 D InsetsController: hide(ime())
+12-27 10:26:34.830  7493  7493 I ImeTracker: app.bookera:979d941: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-27 10:26:34.830   756   771 I ImeTracker: system_server:20f2f793: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false
+12-27 10:26:34.830  3294  3294 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():100 repeatCheckTimes = 0, locked = false
+12-27 10:26:34.835   756   780 I ImeTracker: system_server:20f2f793: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-27 10:26:34.841  3294  3294 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1318 onStartInput(EditorInfo{EditorInfo{packageName=app.bookera, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-27 10:26:34.856  3294  3294 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():100 repeatCheckTimes = 1, locked = false
+12-27 10:26:34.874   756   771 W PackageConfigPersister: App-specific configuration not found for packageName: app.bookera and userId: 0
+12-27 10:26:35.236  2845  2864 I GoogleTTSServiceImpl: currentLocale = en-US
+12-27 10:26:35.244   756  1656 I MediaFocusControl: requestAudioFocus() from uid/pid 10227/7493 AA=USAGE_MEDIA/CONTENT_TYPE_SPEECH clientId=android.media.AudioManager@c7c24c3app.bookera.data.speech.AndroidAudioFocusController$$ExternalSyntheticLambda0@ffb1ee4 callingPack=app.bookera req=1 flags=0x0 sdk=36
+12-27 10:26:35.246   756  1656 I AS.FadeOutManager: unfadeOutUid() uid:10227
+12-27 10:26:35.505  2845  2864 I GoogleTTSServiceImpl: onIsValidVoiceName(en-us-x-tpf-local): SUCCESS
+12-27 10:26:35.520  7493  7500 I app.bookera: Background young concurrent mark compact GC freed 11MB AllocSpace bytes, 5(136KB) LOS objects, 44% free, 14MB/25MB, paused 5.383ms,13.111ms total 184.225ms
+12-27 10:26:35.738  7493  7493 I MediaSessionImpl: Init 8f968c0 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 36]
+12-27 10:26:35.760  7493  7493 I MediaSessionCompat: Couldn't find a unique registered media button receiver in the given context.
+12-27 10:26:35.764   756  1266 I MediaSessionStack: addSession to bottom of stack | record: app.bookera/androidx.media3.session.id./4 (userId=0)
+12-27 10:26:35.769  1083  1083 I PlayerSettingsManager: activePlayerChanged : no registered callback
+12-27 10:26:35.769  1083  1083 I PlayerSettingsManager: getPlayerRepeatMode: no active player
+12-27 10:26:35.769  1083  1083 I PlayerSettingsManager: getPlayerShuffleMode: no active player
+12-27 10:26:35.769  1083  1083 I PlayerSettingsManager: updateRemoteDevice: repeat (STATE_REPEAT_OFF -> STATE_REPEAT_OFF), shuffle (STATE_SHUFFLE_OFF -> STATE_SHUFFLE_OFF)
+12-27 10:26:35.789   756  1266 I MediaSessionStack: onPlaybackStateChanged - Pushing session to top | record: app.bookera/androidx.media3.session.id./4 (userId=0)
+12-27 10:26:35.789   756  1266 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=10, buffered position=10, speed=1.0, updated=7630758, actions=691, custom actions=[], active item id=0, error=null}
+12-27 10:26:35.793   756   947 D MediaSessionService: setFgsIfSessionIsLinkedToNotification: record=app.bookera/androidx.media3.session.id./4 (userId=0)
+12-27 10:26:35.795   756  1266 D MediaSessionService: onSessionActiveStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) active=true
+12-27 10:26:35.815  7493 10511 E ActivityThread: Failed to find provider info for androidx.car.app.connection
+12-27 10:26:35.832   756   771 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=43, buffered position=44, speed=1.0, updated=7630791, actions=691, custom actions=[], active item id=0, error=null}
+12-27 10:26:35.838   756   958 D BackgroundInstallControlService: Package event received: 0
+12-27 10:26:35.838  7493  7493 I MediaController: Init e08379f [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 36]
+12-27 10:26:35.850   756  1266 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=65, buffered position=65, speed=1.0, updated=7630812, actions=691, custom actions=[], active item id=0, error=null}
+12-27 10:26:35.907   756  1656 I ActivityManager: Background started FGS: Allowed [callingPackage: app.bookera; callingUid: 10227; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=app.bookera/.data.speech.SpeechMediaSessionService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-27 10:26:35.925   756   958 D BackgroundInstallControlService: Package event received: 0
+12-27 10:26:36.179   756   778 W Looper  : Slow dispatch took 108ms android.ui app=system_server main=false group=TOP_APP h=com.android.server.am.ActivityManagerService$UiHandler c=com.android.server.am.UidObserverController$$ExternalSyntheticLambda0@f5ba51 m=0
+12-27 10:26:36.186   756   756 V NotificationHistory: Attempted to add notif for locked/gone/disabled user 0
+12-27 10:26:36.210   756   794 W ProcessStats: Tracking association SourceState{8e41ac4 system/1000 BFgs #7115} whose proc state 4 is better than process ProcessState{760714c com.google.android.tts/10165 pkg=com.google.android.tts} proc state 14 (0 skipped)
+12-27 10:26:36.210   756   958 D BackgroundInstallControlService: Package event received: 0
+12-27 10:26:36.213  2253  2570 W AiAiEcho: LyftNotificationParser Ridesharing ETA not enabled
+12-27 10:26:36.214  2253  2570 I AiAiEcho: SmartspaceNotificationPredictor no parser can handle this notification or notification is invalid
+12-27 10:26:36.329  7493  7493 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-27 10:26:36.345   756  1266 D CoreBackPreview: Window{f62d7c7 u0 Pop-Up Window}: Setting back callback null
+12-27 10:26:36.360  7493  7522 D HWUI    : endAllActiveAnimators on 0x766f6501f830 (UnprojectedRipple) with handle 0x766e050ba890
+12-27 10:26:36.388   756  1266 I ImeTracker: system_server:6677069a: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false
+12-27 10:26:36.394  2845 10509 I PipelineReaderImpl: Initializing en-us-x-tpf-seanet-embedded from disk
+12-27 10:26:36.395   756   780 I ImeTracker: system_server:6677069a: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-27 10:26:36.413   756  1266 E WindowManager: Unknown window type: 1002
+12-27 10:26:36.424  2845 10509 I native  : I0000 00:00:1798356396.422884   10509 android_resource_loader.cc:109] Loading resources for en_us_x_embedded_havoc/12820208560723169742
+12-27 10:26:36.425  2845 10509 I native  : I0000 00:00:1798356396.425053   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/burdock_frame_config.pb" (as: FILE) ...
+12-27 10:26:36.426  2845 10509 I native  : I0000 00:00:1798356396.425872   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/burdock_frame_config.pb" of size 68
+12-27 10:26:36.438  2845 10509 I native  : I0000 00:00:1798356396.438429   10509 android_resource_loader.cc:100] Built resource acoustic_frame_config
+12-27 10:26:36.438  2845 10509 I native  : I0000 00:00:1798356396.438785   10509 android_resource_loader.cc:116] Loaded resource:acoustic_frame_config
+12-27 10:26:36.439  2845 10509 I native  : I0000 00:00:1798356396.439082   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/affixes_en_us_android.far" (as: FILE) ...
+12-27 10:26:36.440  2845 10509 I native  : I0000 00:00:1798356396.440601   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/affixes_en_us_android.far" of size 36782
+12-27 10:26:36.471  2845 10509 I native  : I0000 00:00:1798356396.471618   10509 android_resource_loader.cc:100] Built resource affix_word_splitter_grm
+12-27 10:26:36.472  2845 10509 I native  : I0000 00:00:1798356396.472319   10509 android_resource_loader.cc:116] Loaded resource:affix_word_splitter_grm
+12-27 10:26:36.472  2845 10509 I native  : I0000 00:00:1798356396.472472   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/affixes_params_en_us.pb" (as: FILE) ...
+12-27 10:26:36.472  2845 10509 I native  : I0000 00:00:1798356396.472714   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/affixes_params_en_us.pb" of size 420
+12-27 10:26:36.477  2845 10509 I native  : I0000 00:00:1798356396.477108   10509 affix_word_splitter_data.cc:33] Ambiguous affix entries for spelling ['s] -- their grammars should disambiguate them.
+12-27 10:26:36.477  2845 10509 I native  : I0000 00:00:1798356396.477291   10509 affix_word_splitter_data.cc:33] Ambiguous affix entries for spelling ['s] -- their grammars should disambiguate them.
+12-27 10:26:36.477  2845 10509 I native  : I0000 00:00:1798356396.477402   10509 affix_word_splitter_data.cc:33] Ambiguous affix entries for spelling ['s] -- their grammars should disambiguate them.
+12-27 10:26:36.477  2845 10509 I native  : I0000 00:00:1798356396.477482   10509 affix_word_splitter_data.cc:33] Ambiguous affix entries for spelling [s] -- their grammars should disambiguate them.
+12-27 10:26:36.477  2845 10509 I native  : I0000 00:00:1798356396.477579   10509 affix_word_splitter_data.cc:33] Ambiguous affix entries for spelling [s] -- their grammars should disambiguate them.
+12-27 10:26:36.477  2845 10509 I native  : I0000 00:00:1798356396.477676   10509 affix_word_splitter_data.cc:33] Ambiguous affix entries for spelling [s] -- their grammars should disambiguate them.
+12-27 10:26:36.477  2845 10509 I native  : I0000 00:00:1798356396.477736   10509 affix_word_splitter_data.cc:33] Ambiguous affix entries for spelling [ed] -- their grammars should disambiguate them.
+12-27 10:26:36.477  2845 10509 I native  : I0000 00:00:1798356396.477791   10509 affix_word_splitter_data.cc:33] Ambiguous affix entries for spelling [ed] -- their grammars should disambiguate them.
+12-27 10:26:36.478  2845 10509 I native  : I0000 00:00:1798356396.477914   10509 affix_word_splitter_data.cc:33] Ambiguous affix entries for spelling [ed] -- their grammars should disambiguate them.
+12-27 10:26:36.478  2845 10509 I native  : I0000 00:00:1798356396.478193   10509 affix_word_splitter_data.cc:89] Loaded affixes in [/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/affixes_params_en_us.pb].
+12-27 10:26:36.478  2845 10509 I native  : I0000 00:00:1798356396.478260   10509 android_resource_loader.cc:100] Built resource affix_word_splitter
+12-27 10:26:36.478  2845 10509 I native  : I0000 00:00:1798356396.478360   10509 android_resource_loader.cc:116] Loaded resource:affix_word_splitter
+12-27 10:26:36.478  2845 10509 I native  : I0000 00:00:1798356396.478436   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/roman_numeral_android.far" (as: FILE) ...
+12-27 10:26:36.478  2845 10509 I native  : I0000 00:00:1798356396.478739   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/roman_numeral_android.far" of size 5112
+12-27 10:26:36.481  2845 10509 I native  : I0000 00:00:1798356396.481472   10509 android_resource_loader.cc:100] Built resource classify_roman_numerals_grm_fst
+12-27 10:26:36.481  2845 10509 I native  : I0000 00:00:1798356396.481714   10509 android_resource_loader.cc:116] Loaded resource:classify_roman_numerals_grm_fst
+12-27 10:26:36.481  2845 10509 I native  : I0000 00:00:1798356396.481772   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/en_us_pronounce.far" (as: FILE) ...
+12-27 10:26:36.481  2845 10509 I native  : I0000 00:00:1798356396.481853   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/en_us_pronounce.far" of size 5040
+12-27 10:26:36.482  2845 10509 I native  : I0000 00:00:1798356396.482587   10509 android_resource_loader.cc:100] Built resource compound_pronounce_grm_fst
+12-27 10:26:36.482  2845 10509 I native  : I0000 00:00:1798356396.482647   10509 android_resource_loader.cc:116] Loaded resource:compound_pronounce_grm_fst
+12-27 10:26:36.483  2845 10509 I native  : I0000 00:00:1798356396.483044   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/disambiguation_rules_en_us.pb" (as: FILE) ...
+12-27 10:26:36.484   756   780 V WindowManager: Unknown focus tokens, dropping reportFocusChanged
+12-27 10:26:36.485  2845 10509 I native  : I0000 00:00:1798356396.485046   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/disambiguation_rules_en_us.pb" of size 317147
+12-27 10:26:36.595   756   868 I ImeTracker: app.bookera:8d06e931: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-27 10:26:36.609  7493  7493 D InsetsController: hide(ime())
+12-27 10:26:36.609  7493  7493 I ImeTracker: app.bookera:8d06e931: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-27 10:26:36.616  3294  3294 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2057 
+12-27 10:26:36.619   756   771 I ImeTracker: system_server:a51cf4c8: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false
+12-27 10:26:36.620  3294  3294 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():100 repeatCheckTimes = 0, locked = false
+12-27 10:26:36.632  3294  3294 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1318 onStartInput(EditorInfo{EditorInfo{packageName=app.bookera, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-27 10:26:36.650  3294  3294 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():100 repeatCheckTimes = 1, locked = false
+12-27 10:26:36.657  3294  3294 W NotificationCenter: NotificationCenter$NotificationQueue.notifyPendingNotificationsOnExecutor():877 Heavy notify work detected on UI thread: [ltj->jtc, ltj->jtc, ltj->jtc, ltj->guu, ltj->lsn, ltj->jtc, ltj->jtc, ltj->jtc, ltj->jtc, ltj->jtc, ltj->jtc, ltj->jtc, ltj->jqp, ltj->jtc, ltj->kya, ltj->jtc, ltj->jup, ltj->fwu, ltj->lfm, ltj->jtc, ltj->fum, ltj->jtc, ltj->ngp, ltj->nuz, ltj->lse, ltj->hlv, ltj->jtc] takes 25ms
+12-27 10:26:36.667   756  2202 W PackageConfigPersister: App-specific configuration not found for packageName: app.bookera and userId: 0
+12-27 10:26:36.678   756   780 I ImeTracker: system_server:a51cf4c8: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-27 10:26:36.685  1003  1214 D MediaResumeListener: Checking for service component for app.bookera
+12-27 10:26:36.718   756   771 I MR2ServiceImpl: getDeviceSuggestionsWithManagerLocked | manager: 3
+12-27 10:26:36.718   756   771 W MR2ServiceImpl: Router record not found for the target package: app.bookera
+12-27 10:26:36.743  2845 10509 I native  : I0000 00:00:1798356396.743424   10509 android_resource_loader.cc:100] Built resource disambiguation_rules
+12-27 10:26:36.743  2845 10509 I native  : I0000 00:00:1798356396.743627   10509 android_resource_loader.cc:116] Loaded resource:disambiguation_rules
+12-27 10:26:36.743  2845 10509 I native  : I0000 00:00:1798356396.743861   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/engine_config_en_us_x_embedded_havoc.pb" (as: FILE) ...
+12-27 10:26:36.744  2845 10509 I native  : I0000 00:00:1798356396.744681   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/engine_config_en_us_x_embedded_havoc.pb" of size 54
+12-27 10:26:36.748  2845 10509 I native  : I0000 00:00:1798356396.748623   10509 android_resource_loader.cc:100] Built resource engine_config
+12-27 10:26:36.749  2845 10509 I native  : I0000 00:00:1798356396.749488   10509 android_resource_loader.cc:116] Loaded resource:engine_config
+12-27 10:26:36.750  2845 10509 I native  : I0000 00:00:1798356396.750086   10509 android_resource_loader.cc:100] Built resource guided_synthesis
+12-27 10:26:36.751  2845 10509 I native  : I0000 00:00:1798356396.751763   10509 android_resource_loader.cc:116] Loaded resource:guided_synthesis
+12-27 10:26:36.752  2845 10509 I native  : I0000 00:00:1798356396.752003   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/mapping_grammar_en.far" (as: FILE) ...
+12-27 10:26:36.752  2845 10509 I native  : I0000 00:00:1798356396.752311   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/mapping_grammar_en.far" of size 863
+12-27 10:26:36.759  2845 10509 I native  : I0000 00:00:1798356396.759910   10509 android_resource_loader.cc:100] Built resource homograph_mapping_grammar
+12-27 10:26:36.760  2845 10509 I native  : I0000 00:00:1798356396.760136   10509 android_resource_loader.cc:116] Loaded resource:homograph_mapping_grammar
+12-27 10:26:36.761  2845 10509 I native  : I0000 00:00:1798356396.761318   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/lettuce_model.fb" (as: MEMORY) ...
+12-27 10:26:36.763  2845 10509 I native  : I0000 00:00:1798356396.762083   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/lettuce_model.fb" of size 2100680
+12-27 10:26:36.764  2845 10509 I native  : I0000 00:00:1798356396.764248   10509 android_resource_loader.cc:100] Built resource lettuce_model_resource
+12-27 10:26:36.764  2845 10509 I native  : I0000 00:00:1798356396.764362   10509 android_resource_loader.cc:116] Loaded resource:lettuce_model_resource
+12-27 10:26:36.764  2845 10509 I native  : I0000 00:00:1798356396.764454   10509 android_resource_loader.cc:100] Built resource lettuce_model_scorer
+12-27 10:26:36.764  2845 10509 I native  : I0000 00:00:1798356396.764517   10509 android_resource_loader.cc:116] Loaded resource:lettuce_model_scorer
+12-27 10:26:36.764  2845 10509 I native  : I0000 00:00:1798356396.764595   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/lettuce_classify_embedded_us_generated_android.far" (as: FILE) ...
+12-27 10:26:36.764  2845 10509 I native  : I0000 00:00:1798356396.764869   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/lettuce_classify_embedded_us_generated_android.far" of size 4439801
+12-27 10:26:36.779  1003  1214 I InfoMediaManager: dispatchDeviceListAdded()
+12-27 10:26:36.803  1003  1214 D MediaDeviceManager: Can not get LocalBluetoothLeBroadcast
+12-27 10:26:36.811  1003  1214 D MediaDeviceManager: Can not get LocalBluetoothLeBroadcast
+12-27 10:26:36.916  1003  1003 W ConstraintSet: Unknown attribute 0xc   0
+12-27 10:26:36.917  1003  1003 W ConstraintSet: Unknown attribute 0xc   0
+12-27 10:26:36.920  1003  1003 W ConstraintSet: Unknown attribute 0xc   0
+12-27 10:26:36.920  1003  1003 W ConstraintSet: Unknown attribute 0xc   0
+12-27 10:26:36.929  1003  1003 W ConstraintSet: id unknown seamless_vertical_guideline
+12-27 10:26:36.929  1003  1003 W ConstraintSet: id unknown action_button_guideline
+12-27 10:26:36.929  1003  1003 W ConstraintSet: id unknown icon
+12-27 10:26:36.929  1003  1003 W ConstraintSet: id unknown device_suggestion_container
+12-27 10:26:36.929  1003  1003 W ConstraintSet: id unknown media_session_vertical_barrier
+12-27 10:26:36.930  1003  1003 W ConstraintSet: id unknown media_seamless
+12-27 10:26:36.930  1003  1003 W ConstraintSet: id unknown media_action_barrier_start
+12-27 10:26:36.930  1003  1003 W ConstraintSet: id unknown media_action_barrier_end
+12-27 10:26:36.930  1003  1003 W ConstraintSet: id unknown media_action_barrier_top
+12-27 10:26:36.930  1003  1003 W ConstraintSet: id unknown remove_text
+12-27 10:26:36.930  1003  1003 W ConstraintSet: id unknown settings
+12-27 10:26:36.930  1003  1003 W ConstraintSet: id unknown dismiss
+12-27 10:26:36.930  1003  1003 W ConstraintSet: id unknown cancel
+12-27 10:26:36.948  2845 10509 I native  : I0000 00:00:1798356396.948405   10509 android_resource_loader.cc:100] Built resource lettuce_node_generator_grm
+12-27 10:26:36.948  2845 10509 I native  : I0000 00:00:1798356396.948674   10509 android_resource_loader.cc:116] Loaded resource:lettuce_node_generator_grm
+12-27 10:26:36.948  2845 10509 I native  : I0000 00:00:1798356396.948745   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/lucid_collection_android.far" (as: FILE) ...
+12-27 10:26:36.950  2845 10509 I native  : I0000 00:00:1798356396.948832   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/lucid_collection_android.far" of size 306120
+12-27 10:26:36.964  1003  1003 W ConstraintSet: id unknown seamless_vertical_guideline
+12-27 10:26:36.965  1003  1003 W ConstraintSet: id unknown action_button_guideline
+12-27 10:26:36.966  1003  1003 W ConstraintSet: id unknown icon
+12-27 10:26:36.966  1003  1003 W ConstraintSet: id unknown device_suggestion_container
+12-27 10:26:36.969  1003  1003 W ConstraintSet: id unknown media_session_vertical_barrier
+12-27 10:26:36.969  1003  1003 W ConstraintSet: id unknown media_seamless
+12-27 10:26:36.969  1003  1003 W ConstraintSet: id unknown media_action_barrier_start
+12-27 10:26:36.969  1003  1003 W ConstraintSet: id unknown media_action_barrier_end
+12-27 10:26:36.970  1003  1003 W ConstraintSet: id unknown media_action_barrier_top
+12-27 10:26:36.971  1003  1003 W ConstraintSet: id unknown remove_text
+12-27 10:26:36.971  1003  1003 W ConstraintSet: id unknown settings
+12-27 10:26:36.972  1003  1003 W ConstraintSet: id unknown dismiss
+12-27 10:26:36.972  1003  1003 W ConstraintSet: id unknown cancel
+12-27 10:26:36.980  2845 10509 I native  : I0000 00:00:1798356396.979886   10509 android_resource_loader.cc:100] Built resource lucid_parser_grm_fst
+12-27 10:26:36.980  2845 10509 I native  : I0000 00:00:1798356396.980365   10509 android_resource_loader.cc:116] Loaded resource:lucid_parser_grm_fst
+12-27 10:26:36.980  2845 10509 I native  : I0000 00:00:1798356396.980454   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/markup_triggers.pb" (as: FILE) ...
+12-27 10:26:36.980  2845 10509 I native  : I0000 00:00:1798356396.980646   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/markup_triggers.pb" of size 930
+12-27 10:26:36.983  2845 10509 I native  : I0000 00:00:1798356396.983199   10509 android_resource_loader.cc:100] Built resource markup_triggers
+12-27 10:26:36.983  1003  1003 W ConstraintSet: id unknown seamless_vertical_guideline
+12-27 10:26:36.983  1003  1003 W ConstraintSet: id unknown action_button_guideline
+12-27 10:26:36.983  2845 10509 I native  : I0000 00:00:1798356396.983391   10509 android_resource_loader.cc:116] Loaded resource:markup_triggers
+12-27 10:26:36.983  2845 10509 I native  : I0000 00:00:1798356396.983451   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/morphosyntactic_mapping.pb" (as: FILE) ...
+12-27 10:26:36.983  1003  1003 W ConstraintSet: id unknown icon
+12-27 10:26:36.983  1003  1003 W ConstraintSet: id unknown device_suggestion_container
+12-27 10:26:36.983  1003  1003 W ConstraintSet: id unknown media_session_vertical_barrier
+12-27 10:26:36.983  2845 10509 I native  : I0000 00:00:1798356396.983522   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/morphosyntactic_mapping.pb" of size 6
+12-27 10:26:36.985  1003  1003 W ConstraintSet: id unknown media_seamless
+12-27 10:26:36.985  1003  1003 W ConstraintSet: id unknown media_action_barrier_start
+12-27 10:26:36.985  1003  1003 W ConstraintSet: id unknown media_action_barrier_end
+12-27 10:26:36.985  1003  1003 W ConstraintSet: id unknown media_action_barrier_top
+12-27 10:26:36.986  1003  1003 W ConstraintSet: id unknown remove_text
+12-27 10:26:36.990  1003  1003 W ConstraintSet: id unknown settings
+12-27 10:26:36.992  1003  1003 W ConstraintSet: id unknown dismiss
+12-27 10:26:36.992  2845 10509 I native  : I0000 00:00:1798356396.992825   10509 android_resource_loader.cc:100] Built resource morph_analyzer_attribute_map
+12-27 10:26:36.992  1003  1003 W ConstraintSet: id unknown cancel
+12-27 10:26:36.993  2845 10509 I native  : I0000 00:00:1798356396.993212   10509 android_resource_loader.cc:116] Loaded resource:morph_analyzer_attribute_map
+12-27 10:26:36.993  2845 10509 I native  : I0000 00:00:1798356396.993384   10509 android_resource_loader.cc:100] Built resource multilingual_capabilities
+12-27 10:26:36.993  2845 10509 I native  : I0000 00:00:1798356396.993549   10509 android_resource_loader.cc:116] Loaded resource:multilingual_capabilities
+12-27 10:26:36.993  2845 10509 I native  : I0000 00:00:1798356396.993705   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/en_us_phonology.pb" (as: FILE) ...
+12-27 10:26:36.993  2845 10509 I native  : I0000 00:00:1798356396.993912   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/en_us_phonology.pb" of size 2196
+12-27 10:26:37.005  2845 10509 W native  : W0000 00:00:1798356397.003566   10509 phonology.cc:80] Phonemes @, @` have non-distinctive features. See b/111971558.
+12-27 10:26:37.006  2845 10509 W native  : W0000 00:00:1798356397.006359   10509 phonology.cc:80] Phonemes l, r\ have non-distinctive features. See b/111971558.
+12-27 10:26:37.012  2845 10509 I native  : I0000 00:00:1798356397.008635   10509 android_resource_loader.cc:100] Built resource phonology
+12-27 10:26:37.012  2845 10509 I native  : I0000 00:00:1798356397.012397   10509 android_resource_loader.cc:116] Loaded resource:phonology
+12-27 10:26:37.013  2845 10509 I native  : I0000 00:00:1798356397.012864   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/en_morphology" (as: FILE) ...
+12-27 10:26:37.014  2845 10509 I native  : I0000 00:00:1798356397.013361   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/en_morphology" of size 2753822
+12-27 10:26:37.110  2845 10509 I native  : I0000 00:00:1798356397.110162   10509 model-api.cc:46] Registered model under key morphology
+12-27 10:26:37.140  2845 10509 I native  : I0000 00:00:1798356397.140827   10509 android_resource_loader.cc:100] Built resource analyze_morphology_saft_portable_algo
+12-27 10:26:37.141  2845 10509 I native  : I0000 00:00:1798356397.140941   10509 android_resource_loader.cc:116] Loaded resource:analyze_morphology_saft_portable_algo
+12-27 10:26:37.143  2845 10509 I native  : I0000 00:00:1798356397.143494   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/ipa_to_tts_to-en_us.far" (as: FILE) ...
+12-27 10:26:37.144  2845 10509 I native  : I0000 00:00:1798356397.143959   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/ipa_to_tts_to-en_us.far" of size 465858
+12-27 10:26:37.176  2845 10509 I native  : I0000 00:00:1798356397.176861   10509 android_resource_loader.cc:100] Built resource ipa_to_tts_phoneme_mapper
+12-27 10:26:37.177  2845 10509 I native  : I0000 00:00:1798356397.177038   10509 android_resource_loader.cc:116] Loaded resource:ipa_to_tts_phoneme_mapper
+12-27 10:26:37.177  2845 10509 I native  : I0000 00:00:1798356397.177122   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/en_us.hlex.bin" (as: MEMORY) ...
+12-27 10:26:37.177  2845 10509 I native  : I0000 00:00:1798356397.177559   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/en_us.hlex.bin" of size 5117760
+12-27 10:26:37.192  2845 10509 I native  : I0000 00:00:1798356397.192348   10509 android_resource_loader.cc:100] Built resource lexicon
+12-27 10:26:37.192  2845 10509 I native  : I0000 00:00:1798356397.192488   10509 android_resource_loader.cc:116] Loaded resource:lexicon
+12-27 10:26:37.192  2845 10509 I native  : I0000 00:00:1798356397.192726   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/homographs_model_en_us_embedded.bin" (as: MEMORY) ...
+12-27 10:26:37.193  2845 10509 I native  : I0000 00:00:1798356397.193018   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/homographs_model_en_us_embedded.bin" of size 399120
+12-27 10:26:37.236  1003  1003 W ConstraintSet: id unknown seamless_vertical_guideline
+12-27 10:26:37.236  1003  1003 W ConstraintSet: id unknown action_button_guideline
+12-27 10:26:37.236  1003  1003 W ConstraintSet: id unknown icon
+12-27 10:26:37.236  1003  1003 W ConstraintSet: id unknown device_suggestion_container
+12-27 10:26:37.236  1003  1003 W ConstraintSet: id unknown media_session_vertical_barrier
+12-27 10:26:37.236  1003  1003 W ConstraintSet: id unknown media_seamless
+12-27 10:26:37.241  1003  1003 W ConstraintSet: id unknown media_action_barrier_start
+12-27 10:26:37.242  1003  1003 W ConstraintSet: id unknown media_action_barrier_end
+12-27 10:26:37.242  1003  1003 W ConstraintSet: id unknown media_action_barrier_top
+12-27 10:26:37.242  1003  1003 W ConstraintSet: id unknown remove_text
+12-27 10:26:37.242  1003  1003 W ConstraintSet: id unknown settings
+12-27 10:26:37.242  1003  1003 W ConstraintSet: id unknown dismiss
+12-27 10:26:37.242  1003  1003 W ConstraintSet: id unknown cancel
+12-27 10:26:37.336  2845 10509 I native  : I0000 00:00:1798356397.335511   10509 android_resource_loader.cc:100] Built resource homograph_classifier_model_resource
+12-27 10:26:37.336  2845 10509 I native  : I0000 00:00:1798356397.336381   10509 android_resource_loader.cc:116] Loaded resource:homograph_classifier_model_resource
+12-27 10:26:37.336  2845 10509 I native  : I0000 00:00:1798356397.336554   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/lettuce_node_generator_params_embedded_us_runtime.pb" (as: FILE) ...
+12-27 10:26:37.336  2845 10509 I native  : I0000 00:00:1798356397.336734   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/lettuce_node_generator_params_embedded_us_runtime.pb" of size 2599
+12-27 10:26:37.627  1003  1003 D LocalImageResolver: Couldn't use ImageDecoder for drawable, falling back to non-resized load.
+12-27 10:26:37.818  3741  3848 W JobInfo : Requested important-while-foreground flag for job555000039 is ignored and takes no effect
+12-27 10:26:37.868   756  2202 D ConnectivityService: requestNetwork for uid/pid:10170/3741 activeRequest: null callbackRequest: 277 [NetworkRequest [ REQUEST id=278, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10170 RequestorUid: 10170 RequestorPkg: com.google.android.apps.photos UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC
+12-27 10:26:37.878   756   903 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=278, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10170 RequestorUid: 10170 RequestorPkg: com.google.android.apps.photos UnderlyingNetworks: Null] ]
+12-27 10:26:37.881   756   903 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=278, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10170 RequestorUid: 10170 RequestorPkg: com.google.android.apps.photos UnderlyingNetworks: Null] ]
+12-27 10:26:37.881   756   903 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=278, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10170 RequestorUid: 10170 RequestorPkg: com.google.android.apps.photos UnderlyingNetworks: Null] ]
+12-27 10:26:37.882   756   903 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=278, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10170 RequestorUid: 10170 RequestorPkg: com.google.android.apps.photos UnderlyingNetworks: Null] ]
+12-27 10:26:37.882   756   911 D ConnectivityService: NetReassign [278 : null → 100] [c 0] [a 1] [i 9]
+12-27 10:26:37.910   756   797 D KernelCpuUidUserSysTimeReader: Removing uids 99003-99003
+12-27 10:26:37.910   756   797 D KernelCpuUidUserSysTimeReader: Removing uids 99004-99004
+12-27 10:26:37.918  1003  1003 W ConstraintSet: id unknown seamless_vertical_guideline
+12-27 10:26:37.918  1003  1003 W ConstraintSet: id unknown action_button_guideline
+12-27 10:26:37.918  1003  1003 W ConstraintSet: id unknown icon
+12-27 10:26:37.918  1003  1003 W ConstraintSet: id unknown device_suggestion_container
+12-27 10:26:37.918  1003  1003 W ConstraintSet: id unknown media_session_vertical_barrier
+12-27 10:26:37.918  1003  1003 W ConstraintSet: id unknown media_seamless
+12-27 10:26:37.918  1003  1003 W ConstraintSet: id unknown media_action_barrier_start
+12-27 10:26:37.918  1003  1003 W ConstraintSet: id unknown media_action_barrier_end
+12-27 10:26:37.918  1003  1003 W ConstraintSet: id unknown media_action_barrier_top
+12-27 10:26:37.918  1003  1003 W ConstraintSet: id unknown remove_text
+12-27 10:26:37.919  1003  1003 W ConstraintSet: id unknown settings
+12-27 10:26:37.919  1003  1003 W ConstraintSet: id unknown dismiss
+12-27 10:26:37.919  1003  1003 W ConstraintSet: id unknown cancel
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: Cannot acquire BluetoothActivityEnergyInfo
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: java.util.concurrent.ExecutionException: java.lang.RuntimeException: error: 11
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at java.util.concurrent.CompletableFuture.reportGet(CompletableFuture.java:372)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at java.util.concurrent.CompletableFuture.get(CompletableFuture.java:2072)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at com.android.server.power.stats.BluetoothPowerStatsCollector.collectBluetoothActivityInfo(BluetoothPowerStatsCollector.java:191)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at com.android.server.power.stats.BluetoothPowerStatsCollector.collectStats(BluetoothPowerStatsCollector.java:155)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at com.android.server.power.stats.PowerStatsCollector.collectAndDeliverStats(PowerStatsCollector.java:196)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at com.android.server.power.stats.PowerStatsCollector.lambda$schedule$0(PowerStatsCollector.java:166)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at com.android.server.power.stats.PowerStatsCollector.$r8$lambda$G7G_yFY7rV7oxQbQHnZ5FHX8eBk(PowerStatsCollector.java:0)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at com.android.server.power.stats.PowerStatsCollector$$ExternalSyntheticLambda1.run(R8$$SyntheticClass:0)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at android.os.Handler.handleCallback(Handler.java:1070)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at android.os.Handler.dispatchMessage(Handler.java:125)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at android.os.Looper.dispatchMessage(Looper.java:333)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at android.os.Looper.loopOnce(Looper.java:263)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at android.os.Looper.loop(Looper.java:367)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at android.os.HandlerThread.run(HandlerThread.java:139)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: Caused by: java.lang.RuntimeException: error: 11
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at com.android.server.power.stats.BluetoothPowerStatsCollector$1.onBluetoothActivityEnergyInfoError(BluetoothPowerStatsCollector.java:180)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at android.bluetooth.BluetoothAdapter$OnBluetoothActivityEnergyInfoProxy.lambda$onBluetoothActivityEnergyInfoAvailable$0(BluetoothAdapter.java:1010)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at android.bluetooth.BluetoothAdapter$OnBluetoothActivityEnergyInfoProxy.$r8$lambda$ks_hN9Vo_x2Jp1k5f-s67WiAd4A(Unknown Source:0)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at android.bluetooth.BluetoothAdapter$OnBluetoothActivityEnergyInfoProxy$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at android.bluetooth.BluetoothUtils.lambda$executeFromBinder$0(BluetoothUtils.java:346)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at android.bluetooth.BluetoothUtils$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at com.android.server.SystemServerInitThreadPool$$ExternalSyntheticLambda0.execute(R8$$SyntheticClass:0)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at android.bluetooth.BluetoothUtils.executeFromBinder(BluetoothUtils.java:346)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at android.bluetooth.BluetoothAdapter$OnBluetoothActivityEnergyInfoProxy.onBluetoothActivityEnergyInfoAvailable(BluetoothAdapter.java:1008)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at android.bluetooth.IBluetoothActivityEnergyInfoListener$Stub.onTransact(IBluetoothActivityEnergyInfoListener.java:98)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at android.os.Binder.execTransactInternal(Binder.java:1478)
+12-27 10:26:37.931   756   797 E BluetoothPowerStatsCollector: 	at android.os.Binder.execTransact(Binder.java:1418)
+12-27 10:26:38.109  1137  1282 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+12-27 10:26:38.119  1137  1282 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-27 10:26:38.842   756  1656 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=3063, buffered position=3063, speed=1.0, updated=7633811, actions=691, custom actions=[], active item id=0, error=null}
+12-27 10:26:39.037 13666 13666 W libbinder.BackendUnifiedServiceManager: Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: SurfaceFlingerAIDL
+12-27 10:26:39.039 13666 13666 W libbinder.BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-27 10:26:39.042 13666 13666 W libbinder.ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-27 10:26:39.277  2845 10509 I native  : I0000 00:00:1798356399.277440   10509 exl_node_generator.cc:58] Setting legal word grammar as macro_only: true
+12-27 10:26:39.278  2845 10509 I native  : I0000 00:00:1798356399.278008   10509 android_resource_loader.cc:100] Built resource lettuce_node_generator
+12-27 10:26:39.278  2845 10509 I native  : I0000 00:00:1798356399.278143   10509 android_resource_loader.cc:116] Loaded resource:lettuce_node_generator
+12-27 10:26:39.278  2845 10509 I native  : I0000 00:00:1798356399.278359   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/burdock_model.params.pb" (as: FILE) ...
+12-27 10:26:39.278  2845 10509 I native  : I0000 00:00:1798356399.278517   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/burdock_model.params.pb" of size 8875
+12-27 10:26:39.290  2845 10509 I native  : I0000 00:00:1798356399.290449   10509 android_resource_loader.cc:100] Built resource lstm_add_specification_resource
+12-27 10:26:39.290  2845 10509 I native  : I0000 00:00:1798356399.290572   10509 android_resource_loader.cc:116] Loaded resource:lstm_add_specification_resource
+12-27 10:26:39.290  2845 10509 I native  : I0000 00:00:1798356399.290746   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/chive_model_fused.pb" (as: FILE) ...
+12-27 10:26:39.291  2845 10509 I native  : I0000 00:00:1798356399.290944   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/chive_model_fused.pb" of size 1281
+12-27 10:26:39.302  2845 10509 I native  : I0000 00:00:1798356399.302083   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/burdock_valerian_model.tflite" (as: MEMORY) ...
+12-27 10:26:39.302  2845 10509 I native  : I0000 00:00:1798356399.302350   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/burdock_valerian_model.tflite" of size 1790608
+12-27 10:26:39.307  2845 10509 E tflite  : third_party/tensorflow/lite/core/subgraph.cc:1082 tensor.data.raw != nullptr was not true.
+12-27 10:26:39.308  2845 10509 I native  : I0000 00:00:1798356399.308103   10509 chive_inference_resource.cc:234] Creating new CHiVE model [model graph]: 
+12-27 10:26:39.308  2845 10509 I native  : I0000 00:00:1798356399.308232   10509 chive_model.cc:179] Creating a single pass CHiVE model
+12-27 10:26:39.311  2845 10509 I native  : I0000 00:00:1798356399.311400   10509 android_resource_loader.cc:100] Built resource chive_inference_config
+12-27 10:26:39.311  2845 10509 I native  : I0000 00:00:1798356399.311563   10509 android_resource_loader.cc:116] Loaded resource:chive_inference_config
+12-27 10:26:39.311  2845 10509 I native  : I0000 00:00:1798356399.311655   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/converter_en_us_android.far" (as: FILE) ...
+12-27 10:26:39.311  2845 10509 I native  : I0000 00:00:1798356399.311763   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/converter_en_us_android.far" of size 1473
+12-27 10:26:39.319  2845 10509 I native  : I0000 00:00:1798356399.318995   10509 android_resource_loader.cc:100] Built resource pron_buffet_to_tts_converter
+12-27 10:26:39.319  2845 10509 I native  : I0000 00:00:1798356399.319160   10509 android_resource_loader.cc:116] Loaded resource:pron_buffet_to_tts_converter
+12-27 10:26:39.319  2845 10509 I native  : I0000 00:00:1798356399.319352   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/regexp_rewrite_embedded.pb" (as: FILE) ...
+12-27 10:26:39.319  2845 10509 I native  : I0000 00:00:1798356399.319516   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/regexp_rewrite_embedded.pb" of size 6025
+12-27 10:26:39.323  2845 10509 I native  : I0000 00:00:1798356399.323278   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/punctuation.pb" (as: FILE) ...
+12-27 10:26:39.323  2845 10509 I native  : I0000 00:00:1798356399.323497   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/punctuation.pb" of size 452
+12-27 10:26:39.528  2845 10509 E native  : E0000 00:00:1798356399.528081   10509 re2.cc:250] Error parsing '^|[^\p{Letter}\\]': invalid character class range: \p{Letter}
+12-27 10:26:39.528  2845 10509 E native  : E0000 00:00:1798356399.528338   10509 replacement_rule.cc:40] Invalid context regexp: invalid character class range: \p{Letter}
+12-27 10:26:39.528  2845 10509 E native  : E0000 00:00:1798356399.528426   10509 replacement_rule.cc:151] Error creating replacement rule.
+12-27 10:26:39.528  2845 10509 E native  : E0000 00:00:1798356399.528508   10509 regexp_rewriter.cc:34] Error creating rule MessageLite at 0x766f15033c90.
+12-27 10:26:39.529  2845 10509 I native  : I0000 00:00:1798356399.529873   10509 android_resource_loader.cc:100] Built resource rewrite_algo
+12-27 10:26:39.530  2845 10509 I native  : I0000 00:00:1798356399.530043   10509 android_resource_loader.cc:116] Loaded resource:rewrite_algo
+12-27 10:26:39.530  2845 10509 I native  : I0000 00:00:1798356399.530315   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/roman_numeral_contexts.pb" (as: FILE) ...
+12-27 10:26:39.530  2845 10509 I native  : I0000 00:00:1798356399.530461   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/roman_numeral_contexts.pb" of size 9114
+12-27 10:26:39.532   756  1656 I ActivityManager: Broadcasting: Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }
+12-27 10:26:39.533  2845 10509 I native  : I0000 00:00:1798356399.533742   10509 android_resource_loader.cc:100] Built resource roman_numeral_context_words
+12-27 10:26:39.533  2845 10509 I native  : I0000 00:00:1798356399.533830   10509 android_resource_loader.cc:116] Loaded resource:roman_numeral_context_words
+12-27 10:26:39.534  2845 10509 I native  : I0000 00:00:1798356399.534507   10509 android_resource_loader.cc:100] Built resource classify_roman_numerals_grm_algo
+12-27 10:26:39.534  2845 10509 I native  : I0000 00:00:1798356399.534689   10509 android_resource_loader.cc:116] Loaded resource:classify_roman_numerals_grm_algo
+12-27 10:26:39.535  2845 10509 I native  : I0000 00:00:1798356399.535062   10509 android_resource_loader.cc:100] Built resource runtime_override
+12-27 10:26:39.536  2845 10509 I native  : I0000 00:00:1798356399.535213   10509 android_resource_loader.cc:116] Loaded resource:runtime_override
+12-27 10:26:39.536  2845 10509 I native  : I0000 00:00:1798356399.536680   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/seanet_model_options.pb" (as: FILE) ...
+12-27 10:26:39.536  2845 10509 I native  : I0000 00:00:1798356399.536888   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/seanet_model_options.pb" of size 32
+12-27 10:26:39.536   756  1656 I ActivityManager: Enqueued broadcast Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }: 0
+12-27 10:26:39.538  2845 10509 I native  : I0000 00:00:1798356399.538708   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/seanet_model.tflite" (as: FILE) ...
+12-27 10:26:39.539  2845 10509 I native  : I0000 00:00:1798356399.538938   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/seanet_model.tflite" of size 2786320
+12-27 10:26:39.545  1613  1613 I MediaServiceV2: Creating work for intent Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x1400010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaServiceV2 }
+12-27 10:26:39.547  1613  1613 I MediaServiceV2: Work enqueued for intent: Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x1400010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaServiceV2 }
+12-27 10:26:39.559   756   777 I ActivityManager: Broadcast completed: result=0
+12-27 10:26:39.627  2845 10509 I native  : I0000 00:00:1798356399.623446   10509 android_resource_loader.cc:100] Built resource seanet_enhancer
+12-27 10:26:39.627  2845 10509 I native  : I0000 00:00:1798356399.627511   10509 android_resource_loader.cc:116] Loaded resource:seanet_enhancer
+12-27 10:26:39.627  2845 10509 I native  : I0000 00:00:1798356399.627659   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/sb_model.bin" (as: MEMORY) ...
+12-27 10:26:39.628  2845 10509 I native  : I0000 00:00:1798356399.627829   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/sb_model.bin" of size 48272
+12-27 10:26:39.628  2845 10509 I native  : I0000 00:00:1798356399.628768   10509 android_resource_loader.cc:100] Built resource sentence_boundary_model_resource
+12-27 10:26:39.628  2845 10509 I native  : I0000 00:00:1798356399.628907   10509 android_resource_loader.cc:116] Loaded resource:sentence_boundary_model_resource
+12-27 10:26:39.629  2845 10509 I native  : I0000 00:00:1798356399.629077   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/en_verbalize_spec.pb" (as: FILE) ...
+12-27 10:26:39.634  2845 10509 I native  : I0000 00:00:1798356399.634186   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/en_verbalize_spec.pb" of size 3984
+12-27 10:26:39.648  2845 10509 I native  : I0000 00:00:1798356399.648325   10509 android_resource_loader.cc:100] Built resource serialization_spec
+12-27 10:26:39.648  2845 10509 I native  : I0000 00:00:1798356399.648413   10509 android_resource_loader.cc:116] Loaded resource:serialization_spec
+12-27 10:26:39.660  2845 10509 I native  : I0000 00:00:1798356399.648584   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/textnorm_params_embedded_en_us.pb" (as: FILE) ...
+12-27 10:26:39.661  2845 10509 I native  : I0000 00:00:1798356399.661319   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/textnorm_params_embedded_en_us.pb" of size 321
+12-27 10:26:39.681  2845 10509 I native  : I0000 00:00:1798356399.681135   10509 android_resource_loader.cc:100] Built resource textnorm_params
+12-27 10:26:39.681  2845 10509 I native  : I0000 00:00:1798356399.681805   10509 android_resource_loader.cc:116] Loaded resource:textnorm_params
+12-27 10:26:39.693  2845 10509 I native  : I0000 00:00:1798356399.694333   10509 android_resource_loader.cc:100] Built resource icu_transliterator_to_latin
+12-27 10:26:39.694  2845 10509 I native  : I0000 00:00:1798356399.694543   10509 android_resource_loader.cc:116] Loaded resource:icu_transliterator_to_latin
+12-27 10:26:39.694  2845 10509 I native  : I0000 00:00:1798356399.694680   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/g2p_m3_syls0_stress0_en-US.fst" (as: FILE) ...
+12-27 10:26:39.694  2845 10509 I native  : I0000 00:00:1798356399.694781   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/g2p_m3_syls0_stress0_en-US.fst" of size 696736
+12-27 10:26:39.694  2845 10509 I native  : I0000 00:00:1798356399.694929   10509 compact_fst.cc:20] Loading FST from "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/g2p_m3_syls0_stress0_en-US.fst" ...
+12-27 10:26:39.997  2845 10509 I native  : I0000 00:00:1798356400.019195   10509 decoder.cc:50] G2P FST loaded (56 graphemes and 41 phonemes).
+12-27 10:26:40.057  2845 10509 I native  : I0000 00:00:1798356400.057408   10509 android_resource_loader.cc:100] Built resource learned_fst_g2p_mapper
+12-27 10:26:40.058  2845 10509 I native  : I0000 00:00:1798356400.057635   10509 android_resource_loader.cc:116] Loaded resource:learned_fst_g2p_mapper
+12-27 10:26:40.060  2845 10509 I native  : I0000 00:00:1798356400.058360   10509 android_resource_loader.cc:100] Built resource spelling_normalizer
+12-27 10:26:40.062  2845 10509 I native  : I0000 00:00:1798356400.061767   10509 android_resource_loader.cc:116] Loaded resource:spelling_normalizer
+12-27 10:26:40.081  1613  1815 W JobInfo : Requested important-while-foreground flag for job518 is ignored and takes no effect
+12-27 10:26:40.081  1613  1815 D WM-SystemJobScheduler: Scheduling work ID 07679986-3fa0-4bae-b6ef-5c18f67f6dccJob ID 518
+12-27 10:26:40.135  2845 10509 I native  : I0000 00:00:1798356400.134997   10509 android_resource_loader.cc:100] Built resource token_resolver_algo
+12-27 10:26:40.135  2845 10509 I native  : I0000 00:00:1798356400.135124   10509 android_resource_loader.cc:116] Loaded resource:token_resolver_algo
+12-27 10:26:40.135  2845 10509 I native  : I0000 00:00:1798356400.135170   10509 android_resource_loader.cc:100] Built resource utf8_utils
+12-27 10:26:40.135  2845 10509 I native  : I0000 00:00:1798356400.135186   10509 android_resource_loader.cc:116] Loaded resource:utf8_utils
+12-27 10:26:40.135  2845 10509 I native  : I0000 00:00:1798356400.135252   10509 android_resource_loader.cc:100] Built resource lexical_classifier
+12-27 10:26:40.135  2845 10509 I native  : I0000 00:00:1798356400.135296   10509 android_resource_loader.cc:116] Loaded resource:lexical_classifier
+12-27 10:26:40.135  2845 10509 I native  : I0000 00:00:1798356400.135469   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/universal_carrier_pigeon_config.binarypb" (as: FILE) ...
+12-27 10:26:40.135  2845 10509 I native  : I0000 00:00:1798356400.135621   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/universal_carrier_pigeon_config.binarypb" of size 52
+12-27 10:26:40.143  1613  1815 D WM-GreedyScheduler: Ignoring {WorkSpec: e7bd85aa-1221-4c28-80aa-4d57312a6238}. Requires device idle.
+12-27 10:26:40.143  1613  1815 D WM-GreedyScheduler: Ignoring {WorkSpec: 33bd3729-6783-4895-b5ac-dd27c4e04b5f}. Requires device idle.
+12-27 10:26:40.143  1613  1815 D WM-GreedyScheduler: Ignoring {WorkSpec: 979642c1-16f4-4296-af58-c22715d4ed28}. Requires device idle.
+12-27 10:26:40.144  1613  1815 D WM-GreedyScheduler: Ignoring {WorkSpec: 0a780c21-f81a-464e-8c18-735f32dc7f9b}. Requires device idle.
+12-27 10:26:40.145  1613  1815 D WM-GreedyScheduler: Starting work for 07679986-3fa0-4bae-b6ef-5c18f67f6dcc
+12-27 10:26:40.154  1613  1613 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=07679986-3fa0-4bae-b6ef-5c18f67f6dcc, generation=0)
+12-27 10:26:40.165  1613  1815 D WM-Processor: Processor: processing WorkGenerationalId(workSpecId=07679986-3fa0-4bae-b6ef-5c18f67f6dcc, generation=0)
+12-27 10:26:40.166  2845 10509 I native  : I0000 00:00:1798356400.166096   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/universal_carrier_pigeon_model.tflite" (as: FILE) ...
+12-27 10:26:40.166  2845 10509 I native  : I0000 00:00:1798356400.166348   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/universal_carrier_pigeon_model.tflite" of size 638952
+12-27 10:26:40.169  1613  1815 D WM-Processor: Work WorkGenerationalId(workSpecId=07679986-3fa0-4bae-b6ef-5c18f67f6dcc, generation=0) is already enqueued for processing
+12-27 10:26:40.199  1613  1613 D WM-WorkerWrapper: Starting work for com.android.providers.media.MediaServiceV2
+12-27 10:26:40.207  1613 13675 I MediaServiceV2: Work initiated for action [ android.intent.action.MEDIA_SCANNER_SCAN_FILE ]
+12-27 10:26:40.226  1613 13675 I MediaServiceV2: Work ended for action [ android.intent.action.MEDIA_SCANNER_SCAN_FILE ]
+12-27 10:26:40.240  1613  1908 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=07679986-3fa0-4bae-b6ef-5c18f67f6dcc, tags={ com.android.providers.media.MediaServiceV2 } ]
+12-27 10:26:40.245  2845 10509 I native  : I0000 00:00:1798356400.245303   10509 android_resource_loader.cc:100] Built resource carrier_pigeon_algo
+12-27 10:26:40.245  2845 10509 I native  : I0000 00:00:1798356400.245492   10509 android_resource_loader.cc:116] Loaded resource:carrier_pigeon_algo
+12-27 10:26:40.245  2845 10509 I native  : I0000 00:00:1798356400.245558   10509 android_resource_loader.cc:100] Built resource icu_transliterator
+12-27 10:26:40.245  2845 10509 I native  : I0000 00:00:1798356400.245610   10509 android_resource_loader.cc:116] Loaded resource:icu_transliterator
+12-27 10:26:40.248  2845 10509 I native  : I0000 00:00:1798356400.248463   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/variant_overrides_en_us.pb" (as: FILE) ...
+12-27 10:26:40.249  2845 10509 I native  : I0000 00:00:1798356400.249101   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/variant_overrides_en_us.pb" of size 1525
+12-27 10:26:40.258  2845 10509 I native  : I0000 00:00:1798356400.258670   10509 android_resource_loader.cc:100] Built resource variant_overrides
+12-27 10:26:40.258  2845 10509 I native  : I0000 00:00:1798356400.258854   10509 android_resource_loader.cc:116] Loaded resource:variant_overrides
+12-27 10:26:40.258  1613  1613 D WM-Processor: Processor 07679986-3fa0-4bae-b6ef-5c18f67f6dcc executed; reschedule = false
+12-27 10:26:40.259  2845 10509 I native  : I0000 00:00:1798356400.259009   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/variant_selection_model_en_us_embedded.bin" (as: MEMORY) ...
+12-27 10:26:40.259  1613  1613 D WM-SystemJobService: 07679986-3fa0-4bae-b6ef-5c18f67f6dcc executed on JobScheduler
+12-27 10:26:40.263  2845 10509 I native  : I0000 00:00:1798356400.264231   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/variant_selection_model_en_us_embedded.bin" of size 221608
+12-27 10:26:40.275  2845 10509 I native  : I0000 00:00:1798356400.275295   10509 android_resource_loader.cc:100] Built resource variant_selection_model_data_resource
+12-27 10:26:40.275  2845 10509 I native  : I0000 00:00:1798356400.275381   10509 android_resource_loader.cc:116] Loaded resource:variant_selection_model_data_resource
+12-27 10:26:40.306  1613  1624 W FuseDaemon: Suspending all threads took: 8.048ms
+12-27 10:26:40.327  1613  1908 D WM-GreedyScheduler: Cancelling work ID 07679986-3fa0-4bae-b6ef-5c18f67f6dcc
+12-27 10:26:40.341  1613  1908 D WM-GreedyScheduler: Ignoring {WorkSpec: e7bd85aa-1221-4c28-80aa-4d57312a6238}. Requires device idle.
+12-27 10:26:40.341  1613  1908 D WM-GreedyScheduler: Ignoring {WorkSpec: 33bd3729-6783-4895-b5ac-dd27c4e04b5f}. Requires device idle.
+12-27 10:26:40.341  1613  1908 D WM-GreedyScheduler: Ignoring {WorkSpec: 979642c1-16f4-4296-af58-c22715d4ed28}. Requires device idle.
+12-27 10:26:40.341  1613  1908 D WM-GreedyScheduler: Ignoring {WorkSpec: 0a780c21-f81a-464e-8c18-735f32dc7f9b}. Requires device idle.
+12-27 10:26:40.447  2845 10509 I native  : I0000 00:00:1798356400.447632   10509 select_variants.cc:128] Word with override has only one variant: her
+12-27 10:26:40.450  2845 10509 I native  : I0000 00:00:1798356400.450820   10509 android_resource_loader.cc:100] Built resource select_variants_algo
+12-27 10:26:40.451  2845 10509 I native  : I0000 00:00:1798356400.451114   10509 android_resource_loader.cc:116] Loaded resource:select_variants_algo
+12-27 10:26:40.451  2845 10509 I native  : I0000 00:00:1798356400.451214   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/us_verbalization_capabilities.pb" (as: FILE) ...
+12-27 10:26:40.451  2845 10509 I native  : I0000 00:00:1798356400.451286   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/us_verbalization_capabilities.pb" of size 5224
+12-27 10:26:40.475  2845 10509 I native  : I0000 00:00:1798356400.475789   10509 android_resource_loader.cc:100] Built resource verbalization_capabilities
+12-27 10:26:40.476  2845 10509 I native  : I0000 00:00:1798356400.475971   10509 android_resource_loader.cc:116] Loaded resource:verbalization_capabilities
+12-27 10:26:40.477  2845 10509 I native  : I0000 00:00:1798356400.476037   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/verbalize_embedded_android.far" (as: FILE) ...
+12-27 10:26:40.477  2845 10509 I native  : I0000 00:00:1798356400.477883   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/verbalize_embedded_android.far" of size 2342559
+12-27 10:26:40.614  2845 10509 I native  : I0000 00:00:1798356400.614459   10509 android_resource_loader.cc:100] Built resource verbalize_grm_fst
+12-27 10:26:40.614  2845 10509 I native  : I0000 00:00:1798356400.614665   10509 android_resource_loader.cc:116] Loaded resource:verbalize_grm_fst
+12-27 10:26:40.616  2845 10509 I native  : I0000 00:00:1798356400.616632   10509 android_resource_loader.cc:100] Built resource speller_algo
+12-27 10:26:40.616  2845 10509 I native  : I0000 00:00:1798356400.616878   10509 android_resource_loader.cc:116] Loaded resource:speller_algo
+12-27 10:26:40.635  2845 10509 I native  : I0000 00:00:1798356400.634483   10509 android_resource_loader.cc:100] Built resource verbalize_grm_algo
+12-27 10:26:40.635  2845 10509 I native  : I0000 00:00:1798356400.635741   10509 android_resource_loader.cc:116] Loaded resource:verbalize_grm_algo
+12-27 10:26:40.635  2845 10509 I native  : I0000 00:00:1798356400.635864   10509 voice_params_resource.cc:33] Voice information: MessageLite at 0x766eb50cd810
+12-27 10:26:40.635  2845 10509 I native  : I0000 00:00:1798356400.635930   10509 android_resource_loader.cc:100] Built resource voice_params
+12-27 10:26:40.636  2845 10509 I native  : I0000 00:00:1798356400.635975   10509 android_resource_loader.cc:116] Loaded resource:voice_params
+12-27 10:26:40.750 13679 13679 W libbinder.BackendUnifiedServiceManager: Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: media_session
+12-27 10:26:40.832  2845 10509 I native  : I0000 00:00:1798356400.832184   10509 android_resource_loader.cc:100] Built resource word_resolver_algo
+12-27 10:26:40.832  2845 10509 I native  : I0000 00:00:1798356400.832403   10509 android_resource_loader.cc:116] Loaded resource:word_resolver_algo
+12-27 10:26:40.832  2845 10509 I native  : I0000 00:00:1798356400.832501   10509 data_source.cc:95] Opening data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/xsampa_to_tts_to-en_us.far" (as: FILE) ...
+12-27 10:26:40.832  2845 10509 I native  : I0000 00:00:1798356400.832568   10509 data_source.cc:99] ... Opened data source "/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83/../en-us-x-multi-r83/xsampa_to_tts_to-en_us.far" of size 22132
+12-27 10:26:40.855  2845 10509 I native  : I0000 00:00:1798356400.855438   10509 android_resource_loader.cc:100] Built resource xsampa_to_tts_phoneme_mapper
+12-27 10:26:40.855  2845 10509 I native  : I0000 00:00:1798356400.855727   10509 android_resource_loader.cc:116] Loaded resource:xsampa_to_tts_phoneme_mapper
+12-27 10:26:40.857  2845 10509 I native  : I0000 00:00:1798356400.855847   10509 local_pipeline_runner.cc:49] Done loading all resources from: {/data/user_de/0/com.google.android.tts/files/superpacks/en-us/en-us-x-multi-seanet-r83}
+12-27 10:26:40.872  2845 10509 I ComposerWrapperImpl: Done initializing en-us-x-tpf-seanet-embedded
+12-27 10:26:40.912  2845 10509 I GoogleTTSServiceImpl: Synthesis request for locale eng-USA and name en-us-x-tpf-local
+12-27 10:26:40.924  2845 10509 I GoogleTTSServiceImpl: TTS dispatch: en-us-x-tpf-seanet-embedded
+12-27 10:26:41.351  2845 13683 I tflite  : Replacing 301 out of 301 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 1 partitions for subgraph 0.
+12-27 10:26:41.625   604   633 D NativePermissionController: checkPermission: missing 1 for 10165
+12-27 10:26:41.626   604   633 D NativePermissionController: checkPermission: missing 3 for 10165
+12-27 10:26:41.626   604   633 D NativePermissionController: checkPermission: missing 5 for 10165
+12-27 10:26:41.628   604   633 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+12-27 10:26:41.631   604   633 D AudioFlinger: Client defaulted notificationFrames to 2048 for frameCount 4096
+12-27 10:26:41.633   604   633 I AF::PthrPatchRecord: creating track with enforcement level 0
+12-27 10:26:41.711  1083  1083 I bluetooth: system/btif/avrcp/avrcp_service.cc:532 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-27 10:26:41.731   756   771 E AppOps  : attributionTag  not declared in manifest of com.google.android.tts
+12-27 10:26:41.733  1083  1083 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 0, expected at least= 7f
+12-27 10:26:41.734  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:26:41.734  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:26:41.734  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:26:41.734  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-27 10:26:41.735  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:26:41.744  1083  1083 W MediaControlGattService: Feature TRACK_POSITION support: true
+12-27 10:26:41.744  1083  1083 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-27 10:26:41.744  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:41.758   756  2202 I AS.AudioService: AudioHardening background playback would be muted for com.google.android.tts (10165), level: full
+12-27 10:26:41.764   604   633 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:26:41.785   604   633 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:26:41.864   756  1633 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=6086, buffered position=6086, speed=1.0, updated=7636833, actions=691, custom actions=[], active item id=0, error=null}
+12-27 10:26:41.877  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:26:41.878  1083  1083 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED support: true
+12-27 10:26:41.878  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:41.878  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:41.881   604   633 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:26:41.886   604  1658 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:26:41.895  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:26:41.896  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:41.896  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:26:41.896  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:26:41.896  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:26:41.896  1083  1083 W MediaControlProfile: MCS service state fields left unhandled: 
+12-27 10:26:41.897  1083  1083 W MediaControlProfile:    > PLAYER_NAME
+12-27 10:26:41.897  1083  1083 W MediaControlProfile:    > PLAYING_ORDER_SUPPORTED
+12-27 10:26:41.957  1338 13688 I GmscoreIpa: Starting mediastore instant index [CONTEXT service_id=255 ]
+12-27 10:26:41.963   604   714 D AF::Track: interceptBuffer: took 561us to intercept 0 tracks
+12-27 10:26:42.017   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(81)
+12-27 10:26:42.106   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(1)
+12-27 10:26:42.119   604   714 D AF::Track: interceptBuffer: took 511us to intercept 0 tracks
+12-27 10:26:42.289   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(17)
+12-27 10:26:42.357   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(7)
+12-27 10:26:42.364   604   714 D AF::Track: interceptBuffer: took 829us to intercept 0 tracks
+12-27 10:26:42.700   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(27)
+12-27 10:26:42.756   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(11)
+12-27 10:26:42.805   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(1)
+12-27 10:26:42.859   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(9)
+12-27 10:26:42.931   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(29)
+12-27 10:26:43.472   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(11)
+12-27 10:26:43.541   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(16)
+12-27 10:26:43.542   604   714 D AF::Track: interceptBuffer: took 714us to intercept 0 tracks
+12-27 10:26:43.614   604   714 D AF::Track: interceptBuffer: took 3644us to intercept 0 tracks
+12-27 10:26:43.831  2845 10509 I GoogleTTSServiceImpl: Synthesis request for locale eng-USA and name en-us-x-tpf-local
+12-27 10:26:43.835  2845 10509 I GoogleTTSServiceImpl: TTS dispatch: en-us-x-tpf-seanet-embedded
+12-27 10:26:44.155   604   714 D AF::Track: interceptBuffer: took 894us to intercept 0 tracks
+12-27 10:26:44.501   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(46)
+12-27 10:26:44.522  2845 10510 D AudioTrack: stop(32): called with 61199 frames delivered
+12-27 10:26:44.527   756  1633 E AppOps  : attributionTag  not declared in manifest of com.google.android.tts
+12-27 10:26:44.532  1083  1083 I bluetooth: system/btif/avrcp/avrcp_service.cc:532 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-27 10:26:44.536  1083  1083 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 0, expected at least= 7f
+12-27 10:26:44.536  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:26:44.536  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:26:44.537  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:26:44.537  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-27 10:26:44.541  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:26:44.541  1083  1083 W MediaControlGattService: Feature TRACK_POSITION support: true
+12-27 10:26:44.541  1083  1083 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-27 10:26:44.541  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:44.541  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:44.554   604  1658 D NativePermissionController: checkPermission: missing 1 for 10165
+12-27 10:26:44.554   604  1658 D NativePermissionController: checkPermission: missing 3 for 10165
+12-27 10:26:44.554   604  1658 D NativePermissionController: checkPermission: missing 5 for 10165
+12-27 10:26:44.555   604  1658 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+12-27 10:26:44.558   604  1658 D AudioFlinger: Client defaulted notificationFrames to 2048 for frameCount 4096
+12-27 10:26:44.558   604  1658 I AF::PthrPatchRecord: creating track with enforcement level 0
+12-27 10:26:44.570  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:26:44.570  1083  1083 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED support: true
+12-27 10:26:44.570  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:44.570  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:44.576  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:26:44.577  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:44.577  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:26:44.577  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:26:44.577  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:26:44.577  1083  1083 W MediaControlProfile: MCS service state fields left unhandled: 
+12-27 10:26:44.577  1083  1083 W MediaControlProfile:    > PLAYER_NAME
+12-27 10:26:44.577  1083  1083 W MediaControlProfile:    > PLAYING_ORDER_SUPPORTED
+12-27 10:26:44.594   756  1656 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=13, buffered position=13, speed=1.0, updated=7639562, actions=691, custom actions=[], active item id=1, error=null}
+12-27 10:26:44.601   756  1633 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=21, buffered position=21, speed=1.0, updated=7639570, actions=691, custom actions=[], active item id=1, error=null}
+12-27 10:26:44.625  1083  1083 I bluetooth: system/btif/avrcp/avrcp_service.cc:532 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-27 10:26:44.626  1083  1083 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 0, expected at least= 7f
+12-27 10:26:44.627  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:26:44.628  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:26:44.628  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:26:44.628  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-27 10:26:44.630  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:26:44.630  1083  1083 W MediaControlGattService: Feature TRACK_POSITION support: true
+12-27 10:26:44.630  1083  1083 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-27 10:26:44.630  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:44.643   756  2202 E AppOps  : attributionTag  not declared in manifest of com.google.android.tts
+12-27 10:26:44.633  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:26:44.646  1083  1083 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED support: true
+12-27 10:26:44.648   604  1658 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:26:44.649  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:44.649   604  1658 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:26:44.650  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:44.659   756   771 I AS.AudioService: AudioHardening background playback would be muted for com.google.android.tts (10165), level: full
+12-27 10:26:44.665  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:26:44.666  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:44.666  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:26:44.666  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:26:44.668  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:26:44.668  1083  1083 W MediaControlProfile: MCS service state fields left unhandled: 
+12-27 10:26:44.668  1083  1083 W MediaControlProfile:    > PLAYER_NAME
+12-27 10:26:44.668  1083  1083 W MediaControlProfile:    > PLAYING_ORDER_SUPPORTED
+12-27 10:26:44.670   604  1658 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:26:44.676   604  1658 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:26:44.918   756  1633 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=329, buffered position=329, speed=1.0, updated=7639878, actions=691, custom actions=[], active item id=1, error=null}
+12-27 10:26:45.047   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(60)
+12-27 10:26:45.485   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(5)
+12-27 10:26:45.679   604   714 D AF::Track: interceptBuffer: took 10769us to intercept 0 tracks
+12-27 10:26:46.067   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(2)
+12-27 10:26:46.224   756   794 W ProcessStats: Tracking association SourceState{8e41ac4 system/1000 BFgs #7129} whose proc state 4 is better than process ProcessState{760714c com.google.android.tts/10165 pkg=com.google.android.tts} proc state 14 (5 skipped)
+12-27 10:26:46.545   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(2)
+12-27 10:26:47.398   604   714 D AF::Track: interceptBuffer: took 3125us to intercept 0 tracks
+12-27 10:26:47.861   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(19)
+12-27 10:26:47.938   756  1633 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=3357, buffered position=3357, speed=1.0, updated=7642906, actions=691, custom actions=[], active item id=1, error=null}
+12-27 10:26:47.954   756   848 D ActivityManager: freezing 3741 com.google.android.apps.photos
+12-27 10:26:48.108  1137  1282 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+12-27 10:26:48.109  1137  1282 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-27 10:26:48.380   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(21)
+12-27 10:26:49.042  2845 10509 I GoogleTTSServiceImpl: Synthesis request for locale eng-USA and name en-us-x-tpf-local
+12-27 10:26:49.059  2845 10509 I GoogleTTSServiceImpl: TTS dispatch: en-us-x-tpf-seanet-embedded
+12-27 10:26:49.313   604   714 D AF::Track: interceptBuffer: took 725us to intercept 0 tracks
+12-27 10:26:49.671  2845 10510 D AudioTrack: stop(33): called with 119643 frames delivered
+12-27 10:26:49.674   756  1266 E AppOps  : attributionTag  not declared in manifest of com.google.android.tts
+12-27 10:26:49.689  1083  1083 I bluetooth: system/btif/avrcp/avrcp_service.cc:532 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-27 10:26:49.689   604  1658 D NativePermissionController: checkPermission: missing 1 for 10165
+12-27 10:26:49.690   604  1658 D NativePermissionController: checkPermission: missing 3 for 10165
+12-27 10:26:49.690   604  1658 D NativePermissionController: checkPermission: missing 5 for 10165
+12-27 10:26:49.693   604  1658 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+12-27 10:26:49.702   604  1658 D AudioFlinger: Client defaulted notificationFrames to 2048 for frameCount 4096
+12-27 10:26:49.702  1083  1083 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 0, expected at least= 7f
+12-27 10:26:49.702  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:26:49.704  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:26:49.705  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:26:49.705  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-27 10:26:49.707  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:26:49.708   756  1633 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=7, buffered position=8, speed=1.0, updated=7644677, actions=691, custom actions=[], active item id=2, error=null}
+12-27 10:26:49.709   604  1658 I AF::PthrPatchRecord: creating track with enforcement level 0
+12-27 10:26:49.709  1083  1083 W MediaControlGattService: Feature TRACK_POSITION support: true
+12-27 10:26:49.709  1083  1083 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-27 10:26:49.709  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:49.709  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:49.721  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:26:49.721  1083  1083 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED support: true
+12-27 10:26:49.721  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:49.721  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:49.723   756  1266 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=21, buffered position=21, speed=1.0, updated=7644690, actions=691, custom actions=[], active item id=2, error=null}
+12-27 10:26:49.733  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:26:49.733  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:49.733  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:26:49.733  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:26:49.734  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:26:49.734  1083  1083 W MediaControlProfile: MCS service state fields left unhandled: 
+12-27 10:26:49.734  1083  1083 W MediaControlProfile:    > PLAYER_NAME
+12-27 10:26:49.734  1083  1083 W MediaControlProfile:    > PLAYING_ORDER_SUPPORTED
+12-27 10:26:49.747  1083  1083 I bluetooth: system/btif/avrcp/avrcp_service.cc:532 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-27 10:26:49.748  1083  1083 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 0, expected at least= 7f
+12-27 10:26:49.749  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:26:49.749  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:26:49.749  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:26:49.749  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-27 10:26:49.755   756  1266 E AppOps  : attributionTag  not declared in manifest of com.google.android.tts
+12-27 10:26:49.758  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:26:49.758  1083  1083 W MediaControlGattService: Feature TRACK_POSITION support: true
+12-27 10:26:49.758  1083  1083 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-27 10:26:49.760   604   633 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:26:49.763  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:49.765   756  1633 I AS.AudioService: AudioHardening background playback would be muted for com.google.android.tts (10165), level: full
+12-27 10:26:49.765   604   633 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:26:49.768  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:26:49.768  1083  1083 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED support: true
+12-27 10:26:49.768  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:49.768  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:49.769  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:26:49.769  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:49.769  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:26:49.770  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:26:49.770  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:26:49.770  1083  1083 W MediaControlProfile: MCS service state fields left unhandled: 
+12-27 10:26:49.770  1083  1083 W MediaControlProfile:    > PLAYER_NAME
+12-27 10:26:49.770  1083  1083 W MediaControlProfile:    > PLAYING_ORDER_SUPPORTED
+12-27 10:26:49.773   604   633 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:26:49.774   604   633 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:26:50.254   756   839 D ActivityManager: sync unfroze 3741 com.google.android.apps.photos for 6
+12-27 10:26:50.309   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(2)
+12-27 10:26:50.511   756  1633 W JobScheduler: Job didn't exist in JobStore: c94582b #u0a170/1034 com.google.android.apps.photos/com.google.android.libraries.social.mediamonitor.MediaMonitorJobSchedulerService
+12-27 10:26:50.558   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(15)
+12-27 10:26:50.558   756  1266 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-27 10:26:50.561   756  1266 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-27 10:26:50.620   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(14)
+12-27 10:26:50.676   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(6)
+12-27 10:26:50.680   604   714 D AF::Track: interceptBuffer: took 1559us to intercept 0 tracks
+12-27 10:26:50.716   604   714 D AF::Track: interceptBuffer: took 2379us to intercept 0 tracks
+12-27 10:26:50.788   756  1266 W JobInfo : Job 'com.google.android.apps.photos/com.google.android.libraries.social.async.BackgroundTaskJobService#1043' has a deadline with no functional constraints. The deadline won't improve job execution latency. Consider removing the deadline.
+12-27 10:26:50.827   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(26)
+12-27 10:26:50.922   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(14)
+12-27 10:26:50.957   756  2202 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=1257, buffered position=1257, speed=1.0, updated=7645926, actions=691, custom actions=[], active item id=2, error=null}
+12-27 10:26:50.993   756  2202 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-27 10:26:50.994   756  2202 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-27 10:26:51.060  3741 13587 I XmpUtil : XMP parse: only JPEG file is supported
+12-27 10:26:51.247   756  1266 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-27 10:26:51.249   756  1266 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-27 10:26:51.348   756   771 W JobInfo : Job 'com.google.android.apps.photos/com.google.android.libraries.social.async.BackgroundTaskJobService#1043' has a deadline with no functional constraints. The deadline won't improve job execution latency. Consider removing the deadline.
+12-27 10:26:51.581  1338 13690 I NetworkScheduler.Stats: (REDACTED) Task %s/%s started execution. cause:%s exec_start_elapsed_seconds: %s
+12-27 10:26:51.599  1338 13581 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-27 10:26:52.447   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(10)
+12-27 10:26:53.867   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(5)
+12-27 10:26:53.963   756  1805 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=4263, buffered position=4263, speed=1.0, updated=7648932, actions=691, custom actions=[], active item id=2, error=null}
+12-27 10:26:54.002   604   714 D AF::Track: interceptBuffer: took 533us to intercept 0 tracks
+12-27 10:26:54.054   756   839 W JobScheduler.JobStatus: Exempted app com.google.android.as considered buggy
+12-27 10:26:54.057   756   839 W JobScheduler.JobStatus: Exempted app com.google.android.as considered buggy
+12-27 10:26:54.344   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(23)
+12-27 10:26:54.866  2845 10509 I GoogleTTSServiceImpl: Synthesis request for locale eng-USA and name en-us-x-tpf-local
+12-27 10:26:54.871  2845 10509 I GoogleTTSServiceImpl: TTS dispatch: en-us-x-tpf-seanet-embedded
+12-27 10:26:55.185   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(3)
+12-27 10:26:55.455   604   714 D AF::Track: interceptBuffer: took 580us to intercept 0 tracks
+12-27 10:26:55.518  2845 10510 D AudioTrack: stop(34): called with 136993 frames delivered
+12-27 10:26:55.518   756  1805 E AppOps  : attributionTag  not declared in manifest of com.google.android.tts
+12-27 10:26:55.523  1083  1083 I bluetooth: system/btif/avrcp/avrcp_service.cc:532 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-27 10:26:55.524  1083  1083 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 0, expected at least= 7f
+12-27 10:26:55.524  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:26:55.524  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:26:55.524  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:26:55.524  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-27 10:26:55.527  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:26:55.527  1083  1083 W MediaControlGattService: Feature TRACK_POSITION support: true
+12-27 10:26:55.527  1083  1083 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-27 10:26:55.527  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:55.527  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:55.529  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:26:55.530  1083  1083 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED support: true
+12-27 10:26:55.530  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:55.530  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:55.533   604   604 D NativePermissionController: checkPermission: missing 1 for 10165
+12-27 10:26:55.533   604   604 D NativePermissionController: checkPermission: missing 3 for 10165
+12-27 10:26:55.533   604   604 D NativePermissionController: checkPermission: missing 5 for 10165
+12-27 10:26:55.533   604   604 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+12-27 10:26:55.533   604   604 D AudioFlinger: Client defaulted notificationFrames to 2048 for frameCount 4096
+12-27 10:26:55.533   604   604 I AF::PthrPatchRecord: creating track with enforcement level 0
+12-27 10:26:55.534  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:26:55.535  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:55.535  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:26:55.535  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:26:55.535  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:26:55.535  1083  1083 W MediaControlProfile: MCS service state fields left unhandled: 
+12-27 10:26:55.535  1083  1083 W MediaControlProfile:    > PLAYER_NAME
+12-27 10:26:55.535  1083  1083 W MediaControlProfile:    > PLAYING_ORDER_SUPPORTED
+12-27 10:26:55.548   756  1805 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=4, buffered position=4, speed=1.0, updated=7650513, actions=691, custom actions=[], active item id=3, error=null}
+12-27 10:26:55.574   756  1805 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=30, buffered position=30, speed=1.0, updated=7650539, actions=691, custom actions=[], active item id=3, error=null}
+12-27 10:26:55.581  1083  1083 I bluetooth: system/btif/avrcp/avrcp_service.cc:532 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-27 10:26:55.582  1083  1083 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 0, expected at least= 7f
+12-27 10:26:55.582  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:26:55.582  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:26:55.582  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:26:55.582  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-27 10:26:55.585   756  6164 E AppOps  : attributionTag  not declared in manifest of com.google.android.tts
+12-27 10:26:55.593  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:26:55.593  1083  1083 W MediaControlGattService: Feature TRACK_POSITION support: true
+12-27 10:26:55.593  1083  1083 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-27 10:26:55.594  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:55.595  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:26:55.596  1083  1083 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED support: true
+12-27 10:26:55.596  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:55.596  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:55.597  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:26:55.597  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:26:55.597  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:26:55.597  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:26:55.597  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:26:55.597  1083  1083 W MediaControlProfile: MCS service state fields left unhandled: 
+12-27 10:26:55.597  1083  1083 W MediaControlProfile:    > PLAYER_NAME
+12-27 10:26:55.597  1083  1083 W MediaControlProfile:    > PLAYING_ORDER_SUPPORTED
+12-27 10:26:55.603   604   604 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:26:55.610   604   828 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:26:55.614   756  2202 I AS.AudioService: AudioHardening background playback would be muted for com.google.android.tts (10165), level: full
+12-27 10:26:55.629   604   828 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:26:55.644   604   828 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:26:55.644   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(8)
+12-27 10:26:55.727   604   714 D AF::Track: interceptBuffer: took 739us to intercept 0 tracks
+12-27 10:26:55.731   604   714 D AF::Track: interceptBuffer: took 521us to intercept 0 tracks
+12-27 10:26:55.755   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(6)
+12-27 10:26:55.860   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(6)
+12-27 10:26:56.587   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(22)
+12-27 10:26:56.925   604   714 D AF::Track: interceptBuffer: took 532us to intercept 0 tracks
+12-27 10:26:56.971   756   771 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=1429, buffered position=1429, speed=1.0, updated=7651938, actions=691, custom actions=[], active item id=3, error=null}
+12-27 10:26:57.084   604   714 D AF::Track: interceptBuffer: took 1148us to intercept 0 tracks
+12-27 10:26:58.108  1137  1282 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+12-27 10:26:58.110  1137  1282 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-27 10:26:58.516   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(30)
+12-27 10:26:59.308   604   714 D AF::Track: interceptBuffer: took 1220us to intercept 0 tracks
+12-27 10:26:59.811   604   714 D AF::Track: interceptBuffer: took 883us to intercept 0 tracks
+12-27 10:26:59.984   756  2202 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=4444, buffered position=4444, speed=1.0, updated=7654953, actions=691, custom actions=[], active item id=3, error=null}
+12-27 10:27:00.282   604   714 D AF::Track: interceptBuffer: took 744us to intercept 0 tracks
+12-27 10:27:00.599   604   714 D AF::Track: interceptBuffer: took 760us to intercept 0 tracks
+12-27 10:27:00.630  2845 10509 I GoogleTTSServiceImpl: Synthesis request for locale eng-USA and name en-us-x-tpf-local
+12-27 10:27:00.634  2845 10509 I GoogleTTSServiceImpl: TTS dispatch: en-us-x-tpf-seanet-embedded
+12-27 10:27:01.014   604   714 D AF::Track: interceptBuffer: took 1192us to intercept 0 tracks
+12-27 10:27:01.306   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(2)
+12-27 10:27:01.351  2845 10510 D AudioTrack: stop(35): called with 138071 frames delivered
+12-27 10:27:01.353   756  2202 E AppOps  : attributionTag  not declared in manifest of com.google.android.tts
+12-27 10:27:01.377  1083  1083 I bluetooth: system/btif/avrcp/avrcp_service.cc:532 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-27 10:27:01.377  1083  1083 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 0, expected at least= 7f
+12-27 10:27:01.378  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:01.378  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:01.378  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:01.392  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-27 10:27:01.417  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:01.417  1083  1083 W MediaControlGattService: Feature TRACK_POSITION support: true
+12-27 10:27:01.417  1083  1083 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-27 10:27:01.417  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:01.418  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:01.422   604   828 D NativePermissionController: checkPermission: missing 1 for 10165
+12-27 10:27:01.422   604   828 D NativePermissionController: checkPermission: missing 3 for 10165
+12-27 10:27:01.440   604   828 D NativePermissionController: checkPermission: missing 5 for 10165
+12-27 10:27:01.470   604   828 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+12-27 10:27:01.473   604   828 D AudioFlinger: Client defaulted notificationFrames to 2048 for frameCount 4096
+12-27 10:27:01.478  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:01.496  1083  1083 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED support: true
+12-27 10:27:01.517  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:01.532   604   828 I AF::PthrPatchRecord: creating track with enforcement level 0
+12-27 10:27:01.540  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:01.556  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:01.557  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:01.557  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:01.557  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:01.557  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:01.557  1083  1083 W MediaControlProfile: MCS service state fields left unhandled: 
+12-27 10:27:01.557  1083  1083 W MediaControlProfile:    > PLAYER_NAME
+12-27 10:27:01.557  1083  1083 W MediaControlProfile:    > PLAYING_ORDER_SUPPORTED
+12-27 10:27:01.588   756   771 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=9, buffered position=9, speed=1.0, updated=7656557, actions=691, custom actions=[], active item id=4, error=null}
+12-27 10:27:01.656   756  2202 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=63, buffered position=63, speed=1.0, updated=7656611, actions=691, custom actions=[], active item id=4, error=null}
+12-27 10:27:01.773  1083  1083 I bluetooth: system/btif/avrcp/avrcp_service.cc:532 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-27 10:27:01.777  1083  1083 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 0, expected at least= 7f
+12-27 10:27:01.778  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:01.778  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:01.778  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:01.778  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-27 10:27:01.783   756  1266 E AppOps  : attributionTag  not declared in manifest of com.google.android.tts
+12-27 10:27:01.799  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:01.800  1083  1083 W MediaControlGattService: Feature TRACK_POSITION support: true
+12-27 10:27:01.800  1083  1083 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-27 10:27:01.800  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:01.800   756  6164 I AS.AudioService: AudioHardening background playback would be muted for com.google.android.tts (10165), level: full
+12-27 10:27:01.818   604   828 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:27:01.820  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:01.820  1083  1083 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED support: true
+12-27 10:27:01.820  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:01.820  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:01.822   604   828 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:27:01.825   604   828 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:27:01.830  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:01.830  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:01.830  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:01.830  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:01.830  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:01.830  1083  1083 W MediaControlProfile: MCS service state fields left unhandled: 
+12-27 10:27:01.830  1083  1083 W MediaControlProfile:    > PLAYER_NAME
+12-27 10:27:01.830  1083  1083 W MediaControlProfile:    > PLAYING_ORDER_SUPPORTED
+12-27 10:27:01.842   604   828 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:27:01.950   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(56)
+12-27 10:27:02.122   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(2)
+12-27 10:27:02.160   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(5)
+12-27 10:27:02.246   604   714 D AF::Track: interceptBuffer: took 2721us to intercept 0 tracks
+12-27 10:27:02.356   604   714 D AF::Track: interceptBuffer: took 802us to intercept 0 tracks
+12-27 10:27:02.569   604   714 D AF::Track: interceptBuffer: took 577us to intercept 0 tracks
+12-27 10:27:03.009   756  2202 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=1430, buffered position=1430, speed=1.0, updated=7657978, actions=691, custom actions=[], active item id=4, error=null}
+12-27 10:27:03.404   604   714 D AF::Track: interceptBuffer: took 827us to intercept 0 tracks
+12-27 10:27:04.676   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(10)
+12-27 10:27:04.707   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(1)
+12-27 10:27:04.799   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(22)
+12-27 10:27:05.249   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(3)
+12-27 10:27:05.296   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(14)
+12-27 10:27:05.449   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(1)
+12-27 10:27:05.476   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(4)
+12-27 10:27:05.531   604   714 D AF::Track: interceptBuffer: took 664us to intercept 0 tracks
+12-27 10:27:05.749   604   714 D AF::Track: interceptBuffer: took 1579us to intercept 0 tracks
+12-27 10:27:06.026   756  2202 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=4446, buffered position=4446, speed=1.0, updated=7660994, actions=691, custom actions=[], active item id=4, error=null}
+12-27 10:27:06.159   604   714 D AF::Track: interceptBuffer: took 506us to intercept 0 tracks
+12-27 10:27:06.727   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(4)
+12-27 10:27:06.862   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(17)
+12-27 10:27:06.965   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(6)
+12-27 10:27:07.009   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(11)
+12-27 10:27:07.170 13732 13732 W libbinder.BackendUnifiedServiceManager: Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: SurfaceFlingerAIDL
+12-27 10:27:07.172 13732 13732 W libbinder.BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-27 10:27:07.174 13732 13732 W libbinder.ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-27 10:27:07.208   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(23)
+12-27 10:27:07.520   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(1)
+12-27 10:27:07.568   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(7)
+12-27 10:27:07.594   756  2202 I ActivityManager: Broadcasting: Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }
+12-27 10:27:07.601   756  2202 I ActivityManager: Enqueued broadcast Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }: 0
+12-27 10:27:07.603  1613  1613 I MediaServiceV2: Creating work for intent Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x1400010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaServiceV2 }
+12-27 10:27:07.604  1613  1613 I MediaServiceV2: Work enqueued for intent: Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x1400010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaServiceV2 }
+12-27 10:27:07.609   756   777 I ActivityManager: Broadcast completed: result=0
+12-27 10:27:07.683   604   714 D AF::Track: interceptBuffer: took 9585us to intercept 0 tracks
+12-27 10:27:07.891  1613  1815 W JobInfo : Requested important-while-foreground flag for job519 is ignored and takes no effect
+12-27 10:27:07.891  1613  1815 D WM-SystemJobScheduler: Scheduling work ID 9cdc0915-4cc8-401a-8e6a-7a0fc17d1662Job ID 519
+12-27 10:27:07.911  1613  1815 D WM-GreedyScheduler: Ignoring {WorkSpec: e7bd85aa-1221-4c28-80aa-4d57312a6238}. Requires device idle.
+12-27 10:27:07.911  1613  1815 D WM-GreedyScheduler: Ignoring {WorkSpec: 33bd3729-6783-4895-b5ac-dd27c4e04b5f}. Requires device idle.
+12-27 10:27:07.911  1613  1815 D WM-GreedyScheduler: Ignoring {WorkSpec: 979642c1-16f4-4296-af58-c22715d4ed28}. Requires device idle.
+12-27 10:27:07.911  1613  1815 D WM-GreedyScheduler: Ignoring {WorkSpec: 0a780c21-f81a-464e-8c18-735f32dc7f9b}. Requires device idle.
+12-27 10:27:07.923  1613  1815 D WM-GreedyScheduler: Starting work for 9cdc0915-4cc8-401a-8e6a-7a0fc17d1662
+12-27 10:27:07.929  1613  1613 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=9cdc0915-4cc8-401a-8e6a-7a0fc17d1662, generation=0)
+12-27 10:27:07.929  1613  1815 D WM-Processor: Processor: processing WorkGenerationalId(workSpecId=9cdc0915-4cc8-401a-8e6a-7a0fc17d1662, generation=0)
+12-27 10:27:07.939  1613  1613 D WM-WorkerWrapper: Starting work for com.android.providers.media.MediaServiceV2
+12-27 10:27:07.947  1613  1909 D WM-Processor: Work WorkGenerationalId(workSpecId=9cdc0915-4cc8-401a-8e6a-7a0fc17d1662, generation=0) is already enqueued for processing
+12-27 10:27:07.948  1613 13741 I MediaServiceV2: Work initiated for action [ android.intent.action.MEDIA_SCANNER_SCAN_FILE ]
+12-27 10:27:07.964  1613 13741 I MediaServiceV2: Work ended for action [ android.intent.action.MEDIA_SCANNER_SCAN_FILE ]
+12-27 10:27:07.975  1613  1908 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=9cdc0915-4cc8-401a-8e6a-7a0fc17d1662, tags={ com.android.providers.media.MediaServiceV2 } ]
+12-27 10:27:07.980  1613  1613 D WM-Processor: Processor 9cdc0915-4cc8-401a-8e6a-7a0fc17d1662 executed; reschedule = false
+12-27 10:27:07.980  1613  1613 D WM-SystemJobService: 9cdc0915-4cc8-401a-8e6a-7a0fc17d1662 executed on JobScheduler
+12-27 10:27:08.004  1613  1908 D WM-GreedyScheduler: Cancelling work ID 9cdc0915-4cc8-401a-8e6a-7a0fc17d1662
+12-27 10:27:08.008  1613  1908 D WM-GreedyScheduler: Ignoring {WorkSpec: e7bd85aa-1221-4c28-80aa-4d57312a6238}. Requires device idle.
+12-27 10:27:08.009  1613  1908 D WM-GreedyScheduler: Ignoring {WorkSpec: 33bd3729-6783-4895-b5ac-dd27c4e04b5f}. Requires device idle.
+12-27 10:27:08.009  1613  1908 D WM-GreedyScheduler: Ignoring {WorkSpec: 979642c1-16f4-4296-af58-c22715d4ed28}. Requires device idle.
+12-27 10:27:08.009  1613  1908 D WM-GreedyScheduler: Ignoring {WorkSpec: 0a780c21-f81a-464e-8c18-735f32dc7f9b}. Requires device idle.
+12-27 10:27:08.124  1137  1282 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+12-27 10:27:08.133  1137  1282 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-27 10:27:08.376  2845 10510 D AudioTrack: stop(36): called with 152999 frames delivered
+12-27 10:27:08.391   756  1266 E AppOps  : attributionTag  not declared in manifest of com.google.android.tts
+12-27 10:27:08.453  1083  1083 I bluetooth: system/btif/avrcp/avrcp_service.cc:532 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-27 10:27:08.453  1083  1083 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 0, expected at least= 7f
+12-27 10:27:08.453  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:08.454  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:08.454  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:08.454  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-27 10:27:08.455  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:08.455  1083  1083 W MediaControlGattService: Feature TRACK_POSITION support: true
+12-27 10:27:08.455  1083  1083 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-27 10:27:08.455  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:08.455  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:08.477  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:08.478  1083  1083 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED support: true
+12-27 10:27:08.478  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:08.478  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:08.498  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:08.498  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:08.498  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:08.498  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:08.498  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:08.498  1083  1083 W MediaControlProfile: MCS service state fields left unhandled: 
+12-27 10:27:08.498  1083  1083 W MediaControlProfile:    > PLAYER_NAME
+12-27 10:27:08.498  1083  1083 W MediaControlProfile:    > PLAYING_ORDER_SUPPORTED
+12-27 10:27:08.586 13745 13745 W libbinder.BackendUnifiedServiceManager: Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: media_session
+12-27 10:27:08.590  2845  2878 I GoogleTTSServiceImpl: currentLocale = ar
+12-27 10:27:08.605   756  1266 I MediaFocusControl: abandonAudioFocus() from uid/pid 10227/7493 clientId=android.media.AudioManager@c7c24c3app.bookera.data.speech.AndroidAudioFocusController$$ExternalSyntheticLambda0@ffb1ee4 callingPack=app.bookera
+12-27 10:27:08.632   756  1805 I MediaFocusControl: requestAudioFocus() from uid/pid 10227/7493 AA=USAGE_MEDIA/CONTENT_TYPE_SPEECH clientId=android.media.AudioManager@c7c24c3app.bookera.data.speech.AndroidAudioFocusController$$ExternalSyntheticLambda0@18712b2 callingPack=app.bookera req=1 flags=0x0 sdk=36
+12-27 10:27:08.634   756  1805 I AS.FadeOutManager: unfadeOutUid() uid:10227
+12-27 10:27:08.925  2845  2878 I GoogleTTSServiceImpl: onIsValidVoiceName(ar-xa-x-arz-local): SUCCESS
+12-27 10:27:08.946  2845 10509 I LocalSynthesizer: This voice was already loaded by a synthesizer not most recently used.
+12-27 10:27:08.953  2845 10509 I GoogleTTSServiceImpl: Synthesis request for locale ara- and name ar-xa-x-arz-local
+12-27 10:27:08.959  2845 10509 I GoogleTTSServiceImpl: TTS dispatch: ar-xa-x-arz-seanet-embedded
+12-27 10:27:09.004  2845 10509 I tflite  : Replacing 158 out of 196 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 19 partitions for subgraph 0.
+12-27 10:27:09.451   756  1805 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=33, buffered position=34, speed=1.0, updated=7664420, actions=691, custom actions=[], active item id=0, error=null}
+12-27 10:27:09.467   756   771 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=46, buffered position=46, speed=1.0, updated=7664432, actions=691, custom actions=[], active item id=0, error=null}
+12-27 10:27:09.480  7493 13470 I HWUI    : Davey! duration=927ms; Flags=0, FrameTimelineVsyncId=271608, IntendedVsync=7663498678817, Vsync=7663932012107, InputEventId=0, HandleInputStart=7663939199095, AnimationStart=7663939258795, PerformTraversalsStart=7664112528895, DrawStart=7664112700295, FrameDeadline=7663598664009, FrameStartTime=7663932980495, FrameInterval=16666665, WorkloadTarget=16666666, SyncQueued=7664369474095, SyncStart=7664374137895, IssueDrawCommandsStart=7664380777095, SwapBuffers=7664391212395, FrameCompleted=7664430644595, DequeueBufferDuration=44400, QueueBufferDuration=382100, GpuCompleted=7664430644595, SwapBuffersCompleted=7664406182095, DisplayPresentTime=0, CommandSubmissionCompleted=7664391212395, 
+12-27 10:27:09.713   604  1658 D NativePermissionController: checkPermission: missing 1 for 10165
+12-27 10:27:09.713   604  1658 D NativePermissionController: checkPermission: missing 3 for 10165
+12-27 10:27:09.713   604  1658 D NativePermissionController: checkPermission: missing 5 for 10165
+12-27 10:27:09.713   604  1658 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+12-27 10:27:09.719   604  1658 D AudioFlinger: Client defaulted notificationFrames to 2048 for frameCount 4096
+12-27 10:27:09.723   604  1658 I AF::PthrPatchRecord: creating track with enforcement level 0
+12-27 10:27:09.775  1083  1083 I bluetooth: system/btif/avrcp/avrcp_service.cc:532 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-27 10:27:09.778  1083  1083 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 0, expected at least= 7f
+12-27 10:27:09.778  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:09.778  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:09.778  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:09.778  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-27 10:27:09.780   756  1266 E AppOps  : attributionTag  not declared in manifest of com.google.android.tts
+12-27 10:27:09.784   604  1658 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:27:09.785  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:09.785  1083  1083 W MediaControlGattService: Feature TRACK_POSITION support: true
+12-27 10:27:09.788   604  1658 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:27:09.786  1083  1083 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-27 10:27:09.788  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:09.789  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:09.790  1083  1083 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED support: true
+12-27 10:27:09.790  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:09.790  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:09.792  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:09.792  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:09.792  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:09.792  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:09.792  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:09.792  1083  1083 W MediaControlProfile: MCS service state fields left unhandled: 
+12-27 10:27:09.792  1083  1083 W MediaControlProfile:    > PLAYER_NAME
+12-27 10:27:09.792  1083  1083 W MediaControlProfile:    > PLAYING_ORDER_SUPPORTED
+12-27 10:27:09.793   604  1658 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:27:09.793   604  1658 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:27:09.797   756  1266 I AS.AudioService: AudioHardening background playback would be muted for com.google.android.tts (10165), level: full
+12-27 10:27:09.825   756   794 W ProcessStats: Tracking association SourceState{8e41ac4 system/1000 BFgs #7157} whose proc state 4 is better than process ProcessState{760714c com.google.android.tts/10165 pkg=com.google.android.tts} proc state 14 (6 skipped)
+12-27 10:27:09.828  2253  2570 W AiAiEcho: LyftNotificationParser Ridesharing ETA not enabled
+12-27 10:27:09.832  2253  2570 I AiAiEcho: SmartspaceNotificationPredictor no parser can handle this notification or notification is invalid
+12-27 10:27:10.041   604   714 D AF::Track: interceptBuffer: took 1320us to intercept 0 tracks
+12-27 10:27:10.159   604   714 D AF::Track: interceptBuffer: took 543us to intercept 0 tracks
+12-27 10:27:10.266  1003  1003 W ConstraintSet: id unknown seamless_vertical_guideline
+12-27 10:27:10.266  1003  1003 W ConstraintSet: id unknown action_button_guideline
+12-27 10:27:10.267  1003  1003 W ConstraintSet: id unknown icon
+12-27 10:27:10.268  1003  1003 W ConstraintSet: id unknown device_suggestion_container
+12-27 10:27:10.268  1003  1003 W ConstraintSet: id unknown media_session_vertical_barrier
+12-27 10:27:10.268  1003  1003 W ConstraintSet: id unknown media_seamless
+12-27 10:27:10.268  1003  1003 W ConstraintSet: id unknown media_action_barrier_start
+12-27 10:27:10.268  1003  1003 W ConstraintSet: id unknown media_action_barrier_end
+12-27 10:27:10.268  1003  1003 W ConstraintSet: id unknown media_action_barrier_top
+12-27 10:27:10.269  1003  1003 W ConstraintSet: id unknown remove_text
+12-27 10:27:10.269  1003  1003 W ConstraintSet: id unknown settings
+12-27 10:27:10.269  1003  1003 W ConstraintSet: id unknown dismiss
+12-27 10:27:10.269  1003  1003 W ConstraintSet: id unknown cancel
+12-27 10:27:10.482  1003  1003 W ConstraintSet: id unknown seamless_vertical_guideline
+12-27 10:27:10.482  1003  1003 W ConstraintSet: id unknown action_button_guideline
+12-27 10:27:10.482  1003  1003 W ConstraintSet: id unknown icon
+12-27 10:27:10.482  1003  1003 W ConstraintSet: id unknown device_suggestion_container
+12-27 10:27:10.483  1003  1003 W ConstraintSet: id unknown media_session_vertical_barrier
+12-27 10:27:10.483  1003  1003 W ConstraintSet: id unknown media_seamless
+12-27 10:27:10.484  1003  1003 W ConstraintSet: id unknown media_action_barrier_start
+12-27 10:27:10.484  1003  1003 W ConstraintSet: id unknown media_action_barrier_end
+12-27 10:27:10.484  1003  1003 W ConstraintSet: id unknown media_action_barrier_top
+12-27 10:27:10.484  1003  1003 W ConstraintSet: id unknown remove_text
+12-27 10:27:10.484  1003  1003 W ConstraintSet: id unknown settings
+12-27 10:27:10.484  1003  1003 W ConstraintSet: id unknown dismiss
+12-27 10:27:10.484  1003  1003 W ConstraintSet: id unknown cancel
+12-27 10:27:10.672   604   714 D AF::Track: interceptBuffer: took 674us to intercept 0 tracks
+12-27 10:27:10.853   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(30)
+12-27 10:27:11.117  1003  1003 W ConstraintSet: id unknown seamless_vertical_guideline
+12-27 10:27:11.117  1003  1003 W ConstraintSet: id unknown action_button_guideline
+12-27 10:27:11.117  1003  1003 W ConstraintSet: id unknown icon
+12-27 10:27:11.117  1003  1003 W ConstraintSet: id unknown device_suggestion_container
+12-27 10:27:11.117  1003  1003 W ConstraintSet: id unknown media_session_vertical_barrier
+12-27 10:27:11.118  1003  1003 W ConstraintSet: id unknown media_seamless
+12-27 10:27:11.118  1003  1003 W ConstraintSet: id unknown media_action_barrier_start
+12-27 10:27:11.118  1003  1003 W ConstraintSet: id unknown media_action_barrier_end
+12-27 10:27:11.118  1003  1003 W ConstraintSet: id unknown media_action_barrier_top
+12-27 10:27:11.119  1003  1003 W ConstraintSet: id unknown remove_text
+12-27 10:27:11.119  1003  1003 W ConstraintSet: id unknown settings
+12-27 10:27:11.119  1003  1003 W ConstraintSet: id unknown dismiss
+12-27 10:27:11.119  1003  1003 W ConstraintSet: id unknown cancel
+12-27 10:27:11.223   604   714 D AF::Track: interceptBuffer: took 1025us to intercept 0 tracks
+12-27 10:27:11.275   604   714 D AF::Track: interceptBuffer: took 989us to intercept 0 tracks
+12-27 10:27:11.345   604   714 D AF::Track: interceptBuffer: took 966us to intercept 0 tracks
+12-27 10:27:11.373   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(3)
+12-27 10:27:11.788   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(9)
+12-27 10:27:11.829   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(9)
+12-27 10:27:11.845  1338 13690 I NetworkScheduler.Stats: (REDACTED) Task %s/%s started execution. cause:%s exec_start_elapsed_seconds: %s
+12-27 10:27:11.857   604   714 D AF::Track: interceptBuffer: took 840us to intercept 0 tracks
+12-27 10:27:11.875  1338 13739 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-27 10:27:11.908   756   848 D ActivityManager: freezing 3741 com.google.android.apps.photos
+12-27 10:27:11.920   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(33)
+12-27 10:27:11.970  2845 10509 I GoogleTTSServiceImpl: Synthesis request for locale ara- and name ar-xa-x-arz-local
+12-27 10:27:11.974  2845 10509 I GoogleTTSServiceImpl: TTS dispatch: ar-xa-x-arz-seanet-embedded
+12-27 10:27:12.160  2845 10509 I tflite  : Replacing 158 out of 196 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 19 partitions for subgraph 0.
+12-27 10:27:12.457   604   714 D AF::Track: interceptBuffer: took 561us to intercept 0 tracks
+12-27 10:27:12.492   756  1656 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=3074, buffered position=3074, speed=1.0, updated=7667460, actions=691, custom actions=[], active item id=0, error=null}
+12-27 10:27:12.640  2845 10510 D AudioTrack: stop(37): called with 67693 frames delivered
+12-27 10:27:12.646   756  1656 E AppOps  : attributionTag  not declared in manifest of com.google.android.tts
+12-27 10:27:12.671  1083  1083 I bluetooth: system/btif/avrcp/avrcp_service.cc:532 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-27 10:27:12.672  1083  1083 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 0, expected at least= 7f
+12-27 10:27:12.672  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:12.672  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:12.672  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:12.672  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-27 10:27:12.680  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:12.680  1083  1083 W MediaControlGattService: Feature TRACK_POSITION support: true
+12-27 10:27:12.680  1083  1083 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-27 10:27:12.680  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:12.681  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:12.684  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:12.684  1083  1083 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED support: true
+12-27 10:27:12.684  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:12.685  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:12.687  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:12.687  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:12.687  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:12.687  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:12.687  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:12.687  1083  1083 W MediaControlProfile: MCS service state fields left unhandled: 
+12-27 10:27:12.688  1083  1083 W MediaControlProfile:    > PLAYER_NAME
+12-27 10:27:12.688  1083  1083 W MediaControlProfile:    > PLAYING_ORDER_SUPPORTED
+12-27 10:27:14.038   604  1658 D NativePermissionController: checkPermission: missing 1 for 10165
+12-27 10:27:14.038   604  1658 D NativePermissionController: checkPermission: missing 3 for 10165
+12-27 10:27:14.038   604  1658 D NativePermissionController: checkPermission: missing 5 for 10165
+12-27 10:27:14.039   604  1658 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+12-27 10:27:14.040   604  1658 D AudioFlinger: Client defaulted notificationFrames to 2048 for frameCount 4096
+12-27 10:27:14.040   604  1658 I AF::PthrPatchRecord: creating track with enforcement level 0
+12-27 10:27:14.054   756  1805 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=3, buffered position=3, speed=1.0, updated=7669023, actions=691, custom actions=[], active item id=1, error=null}
+12-27 10:27:14.071   756  1656 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=20, buffered position=20, speed=1.0, updated=7669040, actions=691, custom actions=[], active item id=1, error=null}
+12-27 10:27:14.116   756  1805 E AppOps  : attributionTag  not declared in manifest of com.google.android.tts
+12-27 10:27:14.119  1083  1083 I bluetooth: system/btif/avrcp/avrcp_service.cc:532 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-27 10:27:14.122   604  1658 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:27:14.127  1083  1083 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 0, expected at least= 7f
+12-27 10:27:14.129  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:14.129  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:14.129  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:14.129  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-27 10:27:14.134  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:14.134  1083  1083 W MediaControlGattService: Feature TRACK_POSITION support: true
+12-27 10:27:14.134  1083  1083 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-27 10:27:14.134  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:14.137  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:14.137   604   604 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:27:14.138  1083  1083 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED support: true
+12-27 10:27:14.140  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:14.140  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:14.144   604   604 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:27:14.146   756  1805 I AS.AudioService: AudioHardening background playback would be muted for com.google.android.tts (10165), level: full
+12-27 10:27:14.147   604   604 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:27:14.156  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:14.156  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:14.156  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:14.156  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:14.156  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:14.156  1083  1083 W MediaControlProfile: MCS service state fields left unhandled: 
+12-27 10:27:14.156  1083  1083 W MediaControlProfile:    > PLAYER_NAME
+12-27 10:27:14.156  1083  1083 W MediaControlProfile:    > PLAYING_ORDER_SUPPORTED
+12-27 10:27:14.262   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(36)
+12-27 10:27:14.487   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(7)
+12-27 10:27:14.664   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(7)
+12-27 10:27:15.512   756  1656 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=1460, buffered position=1461, speed=1.0, updated=7670481, actions=691, custom actions=[], active item id=1, error=null}
+12-27 10:27:16.069   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(73)
+12-27 10:27:16.227   604   714 D AF::Track: interceptBuffer: took 2235us to intercept 0 tracks
+12-27 10:27:16.464   604   714 D AF::Track: interceptBuffer: took 2542us to intercept 0 tracks
+12-27 10:27:16.572   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(14)
+12-27 10:27:16.595   604   714 D AF::Track: interceptBuffer: took 1060us to intercept 0 tracks
+12-27 10:27:16.749   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(9)
+12-27 10:27:16.828   604   714 D AF::Track: interceptBuffer: took 1408us to intercept 0 tracks
+12-27 10:27:17.066   604   714 D AF::Track: interceptBuffer: took 1234us to intercept 0 tracks
+12-27 10:27:17.316   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(31)
+12-27 10:27:18.020   756   839 D ActivityManager: sync unfroze 3741 com.google.android.apps.photos for 6
+12-27 10:27:18.105  1137  1282 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+12-27 10:27:18.108  1137  1282 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-27 10:27:18.185   756  1656 W JobScheduler: Job didn't exist in JobStore: 16f195a #u0a170/1034 com.google.android.apps.photos/com.google.android.libraries.social.mediamonitor.MediaMonitorJobSchedulerService
+12-27 10:27:18.218   756  1633 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-27 10:27:18.219   756  1633 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-27 10:27:18.352   756  1633 W JobInfo : Job 'com.google.android.apps.photos/com.google.android.libraries.social.async.BackgroundTaskJobService#1043' has a deadline with no functional constraints. The deadline won't improve job execution latency. Consider removing the deadline.
+12-27 10:27:18.484   756  1633 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-27 10:27:18.486   756  1633 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-27 10:27:18.508  3741 13588 I XmpUtil : XMP parse: only JPEG file is supported
+12-27 10:27:18.522   756  1633 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=4471, buffered position=4471, speed=1.0, updated=7673491, actions=691, custom actions=[], active item id=1, error=null}
+12-27 10:27:18.620   756  1633 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-27 10:27:18.623   756  1633 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-27 10:27:18.753   756  1656 W JobInfo : Job 'com.google.android.apps.photos/com.google.android.libraries.social.async.BackgroundTaskJobService#1043' has a deadline with no functional constraints. The deadline won't improve job execution latency. Consider removing the deadline.
+12-27 10:27:19.290   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(6)
+12-27 10:27:19.539   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(10)
+12-27 10:27:19.837   756   794 W ProcessStats: Tracking association SourceState{8e41ac4 system/1000 BFgs #7171} whose proc state 4 is better than process ProcessState{760714c com.google.android.tts/10165 pkg=com.google.android.tts} proc state 14 (6 skipped)
+12-27 10:27:20.079   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(4)
+12-27 10:27:20.419   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(1)
+12-27 10:27:20.513   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(8)
+12-27 10:27:21.331   604   714 D AF::Track: interceptBuffer: took 1329us to intercept 0 tracks
+12-27 10:27:21.530   756  1805 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=7479, buffered position=7479, speed=1.0, updated=7676499, actions=691, custom actions=[], active item id=1, error=null}
+12-27 10:27:21.637  2845 10509 I GoogleTTSServiceImpl: Synthesis request for locale ara- and name ar-xa-x-arz-local
+12-27 10:27:21.640  2845 10509 I GoogleTTSServiceImpl: TTS dispatch: ar-xa-x-arz-seanet-embedded
+12-27 10:27:21.658  1338 13755 I GmscoreIpa: Starting mediastore instant index [CONTEXT service_id=255 ]
+12-27 10:27:21.716  2845 10509 I tflite  : Replacing 158 out of 196 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 19 partitions for subgraph 0.
+12-27 10:27:22.272  2845 10510 D AudioTrack: stop(38): called with 195177 frames delivered
+12-27 10:27:22.275   756  1805 E AppOps  : attributionTag  not declared in manifest of com.google.android.tts
+12-27 10:27:22.285  1083  1083 I bluetooth: system/btif/avrcp/avrcp_service.cc:532 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-27 10:27:22.286  1083  1083 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 0, expected at least= 7f
+12-27 10:27:22.286  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:22.286  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:22.286  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:22.287  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-27 10:27:22.295  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:22.295  1083  1083 W MediaControlGattService: Feature TRACK_POSITION support: true
+12-27 10:27:22.295  1083  1083 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-27 10:27:22.296  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:22.296  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:22.299  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:22.300  1083  1083 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED support: true
+12-27 10:27:22.301  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:22.301  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:22.306  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:22.306  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:22.306  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:22.306  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:22.306  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:22.306  1083  1083 W MediaControlProfile: MCS service state fields left unhandled: 
+12-27 10:27:22.306  1083  1083 W MediaControlProfile:    > PLAYER_NAME
+12-27 10:27:22.306  1083  1083 W MediaControlProfile:    > PLAYING_ORDER_SUPPORTED
+12-27 10:27:24.542   756  1805 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=10488, buffered position=10488, speed=1.0, updated=7679510, actions=691, custom actions=[], active item id=1, error=null}
+12-27 10:27:24.568   756  1805 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=3, buffered position=3, speed=1.0, updated=7679537, actions=691, custom actions=[], active item id=2, error=null}
+12-27 10:27:24.605   756  1805 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=27, buffered position=30, speed=1.0, updated=7679564, actions=691, custom actions=[], active item id=2, error=null}
+12-27 10:27:24.644   604  1658 D NativePermissionController: checkPermission: missing 1 for 10165
+12-27 10:27:24.644   604  1658 D NativePermissionController: checkPermission: missing 3 for 10165
+12-27 10:27:24.644   604  1658 D NativePermissionController: checkPermission: missing 5 for 10165
+12-27 10:27:24.646   604  1658 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+12-27 10:27:24.660   604  1658 D AudioFlinger: Client defaulted notificationFrames to 2048 for frameCount 4096
+12-27 10:27:24.660   604  1658 I AF::PthrPatchRecord: creating track with enforcement level 0
+12-27 10:27:24.753   756  1266 E AppOps  : attributionTag  not declared in manifest of com.google.android.tts
+12-27 10:27:24.762   756  1266 I AS.AudioService: AudioHardening background playback would be muted for com.google.android.tts (10165), level: full
+12-27 10:27:24.792   604   604 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:27:24.809  1083  1083 I bluetooth: system/btif/avrcp/avrcp_service.cc:532 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-27 10:27:24.812  1083  1083 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 0, expected at least= 7f
+12-27 10:27:24.812  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:24.812  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:24.813  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:24.813  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-27 10:27:24.816  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:24.822  1083  1083 W MediaControlGattService: Feature TRACK_POSITION support: true
+12-27 10:27:24.822  1083  1083 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-27 10:27:24.822  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:24.823   604   604 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:27:24.836  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:24.836  1083  1083 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED support: true
+12-27 10:27:24.836  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:24.836  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:24.848  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:24.849   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(9)
+12-27 10:27:24.851   604   604 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:27:24.852   604   604 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:27:24.853   604   714 D AF::Track: interceptBuffer: took 1281us to intercept 0 tracks
+12-27 10:27:24.872  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:24.872  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:24.873  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:24.898  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:24.899  1083  1083 W MediaControlProfile: MCS service state fields left unhandled: 
+12-27 10:27:24.899  1083  1083 W MediaControlProfile:    > PLAYER_NAME
+12-27 10:27:24.899  1083  1083 W MediaControlProfile:    > PLAYING_ORDER_SUPPORTED
+12-27 10:27:25.038   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(30)
+12-27 10:27:25.069   604   714 D AF::Track: interceptBuffer: took 582us to intercept 0 tracks
+12-27 10:27:25.106   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(3)
+12-27 10:27:25.309   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(57)
+12-27 10:27:25.623   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(28)
+12-27 10:27:25.984   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(21)
+12-27 10:27:26.295   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(123)
+12-27 10:27:26.364   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(20)
+12-27 10:27:27.406   604   714 D AF::Track: interceptBuffer: took 843us to intercept 0 tracks
+12-27 10:27:27.605   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(51)
+12-27 10:27:27.611   756  1633 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=3038, buffered position=3038, speed=1.0, updated=7682572, actions=691, custom actions=[], active item id=2, error=null}
+12-27 10:27:27.681   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(29)
+12-27 10:27:27.862   604   714 D AF::Track: interceptBuffer: took 4232us to intercept 0 tracks
+12-27 10:27:27.965   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(23)
+12-27 10:27:28.014   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(4)
+12-27 10:27:28.114  1137  1282 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+12-27 10:27:28.115  1137  1282 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-27 10:27:28.158   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(46)
+12-27 10:27:28.472   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(4)
+12-27 10:27:28.578   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(1)
+12-27 10:27:28.733   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(11)
+12-27 10:27:28.874   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(27)
+12-27 10:27:29.317   604   714 D AF::Track: interceptBuffer: took 787us to intercept 0 tracks
+12-27 10:27:29.830   604   714 D AF::Track: interceptBuffer: took 652us to intercept 0 tracks
+12-27 10:27:30.323   604   714 D AF::Track: interceptBuffer: took 1166us to intercept 0 tracks
+12-27 10:27:30.434   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(14)
+12-27 10:27:30.469   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(4)
+12-27 10:27:30.633   756  1656 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=6055, buffered position=6055, speed=1.0, updated=7685589, actions=691, custom actions=[], active item id=2, error=null}
+12-27 10:27:30.690   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(1)
+12-27 10:27:31.032   604   714 D AF::Track: interceptBuffer: took 2187us to intercept 0 tracks
+12-27 10:27:31.194 13765 13765 W libbinder.BackendUnifiedServiceManager: Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: SurfaceFlingerAIDL
+12-27 10:27:31.198 13765 13765 W libbinder.BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-27 10:27:31.202 13765 13765 W libbinder.ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-27 10:27:31.890   756  1633 I ActivityManager: Broadcasting: Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }
+12-27 10:27:31.896   756  1633 I ActivityManager: Enqueued broadcast Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }: 0
+12-27 10:27:31.919  1613  1613 I MediaServiceV2: Creating work for intent Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x1400010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaServiceV2 }
+12-27 10:27:31.921  1613  1613 I MediaServiceV2: Work enqueued for intent: Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x1400010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaServiceV2 }
+12-27 10:27:31.929   756   777 I ActivityManager: Broadcast completed: result=0
+12-27 10:27:32.125   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(8)
+12-27 10:27:32.498   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(6)
+12-27 10:27:32.582   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(12)
+12-27 10:27:32.640   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(4)
+12-27 10:27:32.651  1613  1908 W JobInfo : Requested important-while-foreground flag for job520 is ignored and takes no effect
+12-27 10:27:32.651  1613  1908 D WM-SystemJobScheduler: Scheduling work ID 65fd9d55-19e8-4a51-b1ea-4f2694b51e4cJob ID 520
+12-27 10:27:32.705   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(7)
+12-27 10:27:32.708  1613  1908 D WM-GreedyScheduler: Ignoring {WorkSpec: e7bd85aa-1221-4c28-80aa-4d57312a6238}. Requires device idle.
+12-27 10:27:32.708  1613  1908 D WM-GreedyScheduler: Ignoring {WorkSpec: 33bd3729-6783-4895-b5ac-dd27c4e04b5f}. Requires device idle.
+12-27 10:27:32.708  1613  1908 D WM-GreedyScheduler: Ignoring {WorkSpec: 979642c1-16f4-4296-af58-c22715d4ed28}. Requires device idle.
+12-27 10:27:32.708  1613  1908 D WM-GreedyScheduler: Ignoring {WorkSpec: 0a780c21-f81a-464e-8c18-735f32dc7f9b}. Requires device idle.
+12-27 10:27:32.708  1613  1908 D WM-GreedyScheduler: Starting work for 65fd9d55-19e8-4a51-b1ea-4f2694b51e4c
+12-27 10:27:32.716  1613  1908 D WM-Processor: Processor: processing WorkGenerationalId(workSpecId=65fd9d55-19e8-4a51-b1ea-4f2694b51e4c, generation=0)
+12-27 10:27:32.756  1613  1613 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=65fd9d55-19e8-4a51-b1ea-4f2694b51e4c, generation=0)
+12-27 10:27:32.763  1613  1613 D WM-WorkerWrapper: Starting work for com.android.providers.media.MediaServiceV2
+12-27 10:27:32.770  1613  1908 D WM-Processor: Work WorkGenerationalId(workSpecId=65fd9d55-19e8-4a51-b1ea-4f2694b51e4c, generation=0) is already enqueued for processing
+12-27 10:27:32.775  1613 13773 I MediaServiceV2: Work initiated for action [ android.intent.action.MEDIA_SCANNER_SCAN_FILE ]
+12-27 10:27:32.800  2845 10510 D AudioTrack: stop(39): called with 188555 frames delivered
+12-27 10:27:32.802   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(2)
+12-27 10:27:32.807   756  1633 E AppOps  : attributionTag  not declared in manifest of com.google.android.tts
+12-27 10:27:32.836  1083  1083 I bluetooth: system/btif/avrcp/avrcp_service.cc:532 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-27 10:27:32.848  1083  1083 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 0, expected at least= 7f
+12-27 10:27:32.848  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:32.849  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:32.849  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:27:32.849  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-27 10:27:32.859  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:32.859   756  1656 I MediaFocusControl: abandonAudioFocus() from uid/pid 10227/7493 clientId=android.media.AudioManager@c7c24c3app.bookera.data.speech.AndroidAudioFocusController$$ExternalSyntheticLambda0@18712b2 callingPack=app.bookera
+12-27 10:27:32.859  1083  1083 W MediaControlGattService: Feature TRACK_POSITION support: true
+12-27 10:27:32.867  1083  1083 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-27 10:27:32.867  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:32.867  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:32.872  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:32.921  1083  1083 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED support: true
+12-27 10:27:32.921  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:32.921  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:32.932  1613 13773 I MediaServiceV2: Work ended for action [ android.intent.action.MEDIA_SCANNER_SCAN_FILE ]
+12-27 10:27:32.935  1613  1815 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=65fd9d55-19e8-4a51-b1ea-4f2694b51e4c, tags={ com.android.providers.media.MediaServiceV2 } ]
+12-27 10:27:32.940  1613  1613 D WM-Processor: Processor 65fd9d55-19e8-4a51-b1ea-4f2694b51e4c executed; reschedule = false
+12-27 10:27:32.941  1613  1613 D WM-SystemJobService: 65fd9d55-19e8-4a51-b1ea-4f2694b51e4c executed on JobScheduler
+12-27 10:27:32.947  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:27:32.947  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:27:32.947  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:32.947  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:32.947  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:27:32.947  1083  1083 W MediaControlProfile: MCS service state fields left unhandled: 
+12-27 10:27:32.947  1083  1083 W MediaControlProfile:    > PLAYER_NAME
+12-27 10:27:32.947  1083  1083 W MediaControlProfile:    > PLAYING_ORDER_SUPPORTED
+12-27 10:27:32.964  1613  1815 D WM-GreedyScheduler: Cancelling work ID 65fd9d55-19e8-4a51-b1ea-4f2694b51e4c
+12-27 10:27:32.969   756  1266 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=7687934, actions=693, custom actions=[], active item id=0, error=null}
+12-27 10:27:32.976   756  1656 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=7687942, actions=693, custom actions=[], active item id=0, error=null}
+12-27 10:27:32.980   756  1656 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=7687947, actions=693, custom actions=[], active item id=0, error=null}
+12-27 10:27:32.980   756   958 D BackgroundInstallControlService: Package event received: 0
+12-27 10:27:32.984   756  1656 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=7687953, actions=693, custom actions=[], active item id=0, error=null}
+12-27 10:27:32.989   756  1805 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./4 (userId=0) playbackState=PlaybackState {state=NONE(0), position=0, buffered position=0, speed=0.0, updated=7687955, actions=693, custom actions=[], active item id=0, error=null}
+12-27 10:27:32.992  7493  7493 I MediaSessionImpl: Release 8f968c0 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 36] [media3.common, media3.session]
+12-27 10:27:32.994   756  1656 I MediaSessionStack: removeSession | record: app.bookera/androidx.media3.session.id./4 (userId=0)
+12-27 10:27:32.995   756  1656 D MediaSessionService: destroySessionLocked: record=app.bookera/androidx.media3.session.id./4 (userId=0)
+12-27 10:27:33.003  7493  7493 I MediaController: Release e08379f [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 36] [media3.common, media3.session]
+12-27 10:27:33.007   756  1805 W MediaSessionRecord: Ignoring call to destroyed session
+12-27 10:27:33.008  1083  1083 I PlayerSettingsManager: activePlayerChanged : no registered callback
+12-27 10:27:33.008  1083  1083 I PlayerSettingsManager: getPlayerRepeatMode: no active player
+12-27 10:27:33.008  1083  1083 I PlayerSettingsManager: getPlayerShuffleMode: no active player
+12-27 10:27:33.008  1083  1083 I PlayerSettingsManager: updateRemoteDevice: repeat (STATE_REPEAT_OFF -> STATE_REPEAT_OFF), shuffle (STATE_SHUFFLE_OFF -> STATE_SHUFFLE_OFF)
+12-27 10:27:33.008  1003  1309 D MediaDataManager: State updated outside of notification
+12-27 10:27:33.019   756  1656 W ForegroundServiceTypeLoggerModule: Logger should be tracking FGS types correctly for UID 10227 in package app.bookera
+12-27 10:27:33.030   756  1266 W MediaSessionRecord: Ignoring call to destroyed session
+12-27 10:27:33.043   756   958 D BackgroundInstallControlService: Package event received: 0
+12-27 10:27:33.044  1613  1815 D WM-GreedyScheduler: Ignoring {WorkSpec: e7bd85aa-1221-4c28-80aa-4d57312a6238}. Requires device idle.
+12-27 10:27:33.044  1613  1815 D WM-GreedyScheduler: Ignoring {WorkSpec: 33bd3729-6783-4895-b5ac-dd27c4e04b5f}. Requires device idle.
+12-27 10:27:33.044  1613  1815 D WM-GreedyScheduler: Ignoring {WorkSpec: 979642c1-16f4-4296-af58-c22715d4ed28}. Requires device idle.
+12-27 10:27:33.044  1613  1815 D WM-GreedyScheduler: Ignoring {WorkSpec: 0a780c21-f81a-464e-8c18-735f32dc7f9b}. Requires device idle.
+12-27 10:27:33.047   756   947 D MediaSessionService: setFgsIfNoSessionIsLinkedToNotification: record=app.bookera/androidx.media3.session.id./4 (userId=0)
+12-27 10:27:33.049   756   947 I MediaSessionService: setFgsInactiveLocked: pkg=app.bookera uid=10227 notification=4301
+12-27 10:27:33.069   756   794 W ProcessStats: Tracking association SourceState{8e41ac4 system/1000 BFgs #7185} whose proc state 4 is better than process ProcessState{760714c com.google.android.tts/10165 pkg=com.google.android.tts} proc state 14 (5 skipped)
+12-27 10:27:33.168  1003  1003 W ConstraintSet: id unknown seamless_vertical_guideline
+12-27 10:27:33.168  1003  1003 W ConstraintSet: id unknown action_button_guideline
+12-27 10:27:33.168  1003  1003 W ConstraintSet: id unknown icon
+12-27 10:27:33.168  1003  1003 W ConstraintSet: id unknown device_suggestion_container
+12-27 10:27:33.168  1003  1003 W ConstraintSet: id unknown media_session_vertical_barrier
+12-27 10:27:33.168  1003  1003 W ConstraintSet: id unknown media_seamless
+12-27 10:27:33.169  1003  1003 W ConstraintSet: id unknown media_action_barrier_start
+12-27 10:27:33.169  1003  1003 W ConstraintSet: id unknown media_action_barrier_end
+12-27 10:27:33.169  1003  1003 W ConstraintSet: id unknown media_action_barrier_top
+12-27 10:27:33.169  1003  1003 W ConstraintSet: id unknown remove_text
+12-27 10:27:33.170  1003  1003 W ConstraintSet: id unknown settings
+12-27 10:27:33.170  1003  1003 W ConstraintSet: id unknown dismiss
+12-27 10:27:33.170  1003  1003 W ConstraintSet: id unknown cancel
+12-27 10:27:33.191  1003 13664 I InfoMediaManager: dispatchDeviceListAdded()
+12-27 10:27:33.197  1003  1214 D MediaDataManager: session destroyed for 0|app.bookera|4301|null|10227
+12-27 10:27:33.202   756  1266 W MediaSessionRecord: Ignoring call to destroyed session
+12-27 10:27:33.219   756  6612 W MediaSessionRecord: Ignoring call to destroyed session
+12-27 10:27:33.246   756  6612 W MediaSessionRecord: Ignoring call to destroyed session
+12-27 10:27:33.246  1003  1003 W ConstraintSet: id unknown seamless_vertical_guideline
+12-27 10:27:33.246  1003  1003 W ConstraintSet: id unknown action_button_guideline
+12-27 10:27:33.246  1003  1003 W ConstraintSet: id unknown icon
+12-27 10:27:33.246  1003  1003 W ConstraintSet: id unknown device_suggestion_container
+12-27 10:27:33.246  1003  1003 W ConstraintSet: id unknown media_session_vertical_barrier
+12-27 10:27:33.246  1003  1003 W ConstraintSet: id unknown media_seamless
+12-27 10:27:33.246  1003  1003 W ConstraintSet: id unknown media_action_barrier_start
+12-27 10:27:33.246  1003  1003 W ConstraintSet: id unknown media_action_barrier_end
+12-27 10:27:33.246  1003  1003 W ConstraintSet: id unknown media_action_barrier_top
+12-27 10:27:33.247  1003  1003 W ConstraintSet: id unknown remove_text
+12-27 10:27:33.247  1003  1003 W ConstraintSet: id unknown settings
+12-27 10:27:33.247  1003  1003 W ConstraintSet: id unknown dismiss
+12-27 10:27:33.247  1003  1003 W ConstraintSet: id unknown cancel
+12-27 10:27:33.259   756  1266 W MediaSessionRecord: Ignoring call to destroyed session
+12-27 10:27:33.261  1003  1003 D NotificationMediaManager: Not dismissing 0|app.bookera|4301|null|10227 because it was removed by the system
+12-27 10:27:33.527  1338 13581 I NetworkScheduler.Stats: (REDACTED) Task %s/%s started execution. cause:%s exec_start_elapsed_seconds: %s
+12-27 10:27:33.564  1338 13581 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-27 10:27:33.691   756  1656 W MediaSessionRecord: Ignoring call to destroyed session
+12-27 10:27:33.706  1003  1009 W ndroid.systemui: Suspending all threads took: 13.996ms
+12-27 10:27:33.742 13777 13777 W libbinder.BackendUnifiedServiceManager: Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: media_session
+12-27 10:27:33.743  1003  1214 D MediaDeviceManager: Can not get LocalBluetoothLeBroadcast
+12-27 10:27:33.771   756  6612 W MediaSessionRecord: Ignoring call to destroyed session
+12-27 10:27:33.795  1083  1276 I bluetooth: system/gd/hci/le_address_manager.cc:581 GetNextPrivateAddressIntervalRange: client=LeAddressManager, nonwake=7m39s, wake=13m58s
+12-27 10:27:33.801   756  1656 W MediaSessionRecord: Ignoring call to destroyed session
+12-27 10:27:33.857  1083  1276 I bluetooth: system/gd/hci/le_address_manager.cc:782 OnCommandComplete: Received command complete with op_code LE_SET_RANDOM_ADDRESS(0x2005)
+12-27 10:27:33.857  1083  1276 I bluetooth: system/gd/hci/le_address_manager.cc:802 OnCommandComplete: update random address : xx:xx:xx:xx:b6:20
+12-27 10:27:33.857  1083  1276 I bluetooth: system/gd/hci/le_address_manager.cc:397 resume_registered_clients: Resuming registered clients
+12-27 10:27:33.857  1083  1276 I bluetooth: system/gd/hci/le_scanning_manager_impl.cc:623 stop_scan: Scanning already stopped, return!
+12-27 10:27:35.806   548  4354 D android.hardware.audio@7.1-impl.ranchu: threadLoop: entering standby, frames: 7969600
+12-27 10:27:35.806   548  4354 D android.hardware.audio@7.1-impl.ranchu: ~TinyalsaSink: joining consumeThread
+12-27 10:27:35.887   548 13687 D android.hardware.audio@7.1-impl.ranchu: consumeThread: exiting
+12-27 10:27:35.889   548  4354 D android.hardware.audio@7.1-impl.ranchu: ~TinyalsaSink: stopping PCM stream
+12-27 10:27:37.954  3741  3845 W JobInfo : Requested important-while-foreground flag for job555000040 is ignored and takes no effect
+12-27 10:27:37.999   756   839 W JobServiceContext: Sending onNetworkChanged for a job that isn't started. JobStatus{a23d3f9 androidx.work.systemjobscheduler:u0a170/555000040 #OptimisticActionWorker#@androidx.work.systemjobscheduler@com.google.android.apps.photos/androidx.work.impl.background.systemjob.SystemJobService u=0 s=10170 NET READY}
+12-27 10:27:38.051   756  1266 D ConnectivityService: requestNetwork for uid/pid:10170/3741 activeRequest: null callbackRequest: 279 [NetworkRequest [ REQUEST id=280, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10170 RequestorUid: 10170 RequestorPkg: com.google.android.apps.photos UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647 isUidTracked: false declaredMethods: AVAIL|LOST|NC
+12-27 10:27:38.081   756   903 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=280, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10170 RequestorUid: 10170 RequestorPkg: com.google.android.apps.photos UnderlyingNetworks: Null] ]
+12-27 10:27:38.081   756   903 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=280, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10170 RequestorUid: 10170 RequestorPkg: com.google.android.apps.photos UnderlyingNetworks: Null] ]
+12-27 10:27:38.081   756   903 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=280, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10170 RequestorUid: 10170 RequestorPkg: com.google.android.apps.photos UnderlyingNetworks: Null] ]
+12-27 10:27:38.081   756   903 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=280, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED&NOT_BANDWIDTH_CONSTRAINED Uid: 10170 RequestorUid: 10170 RequestorPkg: com.google.android.apps.photos UnderlyingNetworks: Null] ]
+12-27 10:27:38.088   756   911 D ConnectivityService: NetReassign [280 : null → 100] [c 10] [a 1] [i 20]
+12-27 10:27:38.143  1137  1282 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+12-27 10:27:38.145  1137  1282 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-27 10:27:43.026   756  1656 W JobScheduler: Job didn't exist in JobStore: a7a1801 #u0a170/1034 com.google.android.apps.photos/com.google.android.libraries.social.mediamonitor.MediaMonitorJobSchedulerService
+12-27 10:27:43.120   756   794 W ProcessStats: Tracking association SourceState{8e41ac4 system/1000 BFgs #7198} whose proc state 4 is better than process ProcessState{760714c com.google.android.tts/10165 pkg=com.google.android.tts} proc state 14 (5 skipped)
+12-27 10:27:43.204   756  1656 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-27 10:27:43.225   756  1656 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-27 10:27:43.495   756  1266 W JobInfo : Job 'com.google.android.apps.photos/com.google.android.libraries.social.async.BackgroundTaskJobService#1043' has a deadline with no functional constraints. The deadline won't improve job execution latency. Consider removing the deadline.
+12-27 10:27:43.641   756  1266 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-27 10:27:43.642   756  1266 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-27 10:27:43.696  3741 13754 I XmpUtil : XMP parse: only JPEG file is supported
+12-27 10:27:43.818   756  6612 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-27 10:27:43.819   756  6612 W UriGrantsManagerService: No permission grants found for com.google.android.apps.photos
+12-27 10:27:43.922   756  6612 W JobInfo : Job 'com.google.android.apps.photos/com.google.android.libraries.social.async.BackgroundTaskJobService#1043' has a deadline with no functional constraints. The deadline won't improve job execution latency. Consider removing the deadline.
+12-27 10:27:48.109  1137  1282 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+12-27 10:27:48.109  1137  1282 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-27 10:27:54.085   756   839 W JobScheduler.JobStatus: Exempted app com.google.android.as considered buggy
+12-27 10:27:54.085   756   839 W JobScheduler.JobStatus: Exempted app com.google.android.as considered buggy

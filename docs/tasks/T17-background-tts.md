@@ -5,7 +5,7 @@
 - size: M
 - loop-safe: no
 
-Status 2026-12-26: code, automatic checks and device checks done; the [human] Arabic voice check is open.
+Status 2026-12-27: code, automatic checks, device checks and real-book TTS/language-switch evidence done (T23c); the [human] Arabic voice listening check is open.
 
 ## Goal
 Read-aloud continues with the screen off, with notification and lock-screen controls.
@@ -183,3 +183,13 @@ Read-aloud continues with the screen off, with notification and lock-screen cont
   notification, wake lock or focus remained; library/app data untouched.
 - [human] open: Arabic voice reads with correct language switching. The agent cannot judge spoken
   audio; T17 stays `doing` until this check, with all code, automatic and device items done.
+
+## Real-book TTS evidence (2026-12-27, T23c QA)
+- Real Arabic text (Tribute TXT, chapter «ورحل مايكل هارت.. قديس الكتاب الرقمي!»): Arabic voice
+  `ar-xa-x-arz-local`, locale `ar`, synthesis `ara-` → `ar-xa-x-arz-seanet-embedded`, audio focus
+  `USAGE_MEDIA/CONTENT_TYPE_SPEECH`, foreground `SpeechMediaSessionService`, media session PLAYING
+  with book/chapter metadata, mini-player **AR** chip, clean stop (session and service removed).
+- Bilingual FB2: English chapter → Arabic chapter in one session; logcat `en-US` → `ar`,
+  mini-player chip **EN** → **AR**, clean stop.
+- Limitation: the emulator cannot be listened to; voice quality and pronunciation still need the
+  user's `[human]` check. Details and files: `docs/evidence/T23/arabic-qa.md` (`t23c-tts-*`).

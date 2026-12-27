@@ -1,0 +1,293 @@
+--------- beginning of system
+12-27 10:22:04.370  1003  1071 D ShellBackPreview: Finishing gesture with event action: 1
+12-27 10:22:04.370  1003  1071 D ShellBackPreview: onGestureFinished called while no gesture is started
+--------- beginning of main
+12-27 10:22:04.550  7493  7493 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): androidx.compose.ui.window.Api33Impl$$ExternalSyntheticLambda0@b145cd
+12-27 10:22:04.551   756  1633 D CoreBackPreview: Window{25c6467 u0 Pop-Up Window}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@19fc5b9, mPriority=1000000, mIsAnimationCallback=false, mOverrideBehavior=0}
+12-27 10:22:05.233   756   868 I ImeTracker: app.bookera:6b0676e0: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-27 10:22:05.237  3294  3294 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2057 
+12-27 10:22:05.241  3294  3294 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():100 repeatCheckTimes = 0, locked = false
+12-27 10:22:05.246   756  1633 I ImeTracker: system_server:99c2f439: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false
+12-27 10:22:05.246  3294  3294 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1318 onStartInput(EditorInfo{EditorInfo{packageName=app.bookera, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-27 10:22:05.253  3294  3294 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():100 repeatCheckTimes = 1, locked = false
+12-27 10:22:05.258   756  1813 W PackageConfigPersister: App-specific configuration not found for packageName: app.bookera and userId: 0
+12-27 10:22:05.265   756   780 I ImeTracker: system_server:99c2f439: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-27 10:22:05.389  7493  7493 D InsetsController: hide(ime())
+12-27 10:22:05.390  7493  7493 I ImeTracker: app.bookera:6b0676e0: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-27 10:22:06.641  2845 11415 I GoogleTTSServiceImpl: currentLocale = ar
+12-27 10:22:06.674   756  1813 I MediaFocusControl: requestAudioFocus() from uid/pid 10227/7493 AA=USAGE_MEDIA/CONTENT_TYPE_SPEECH clientId=android.media.AudioManager@c7c24c3app.bookera.data.speech.AndroidAudioFocusController$$ExternalSyntheticLambda0@553f759 callingPack=app.bookera req=1 flags=0x0 sdk=36
+12-27 10:22:06.676   756  1813 I AS.FadeOutManager: unfadeOutUid() uid:10227
+12-27 10:22:06.982  7493  7500 I app.bookera: Background young concurrent mark compact GC freed 9905KB AllocSpace bytes, 47(1612KB) LOS objects, 45% free, 13MB/25MB, paused 5.006ms,9.533ms total 162.012ms
+12-27 10:22:07.029  2845 11415 I GoogleTTSServiceImpl: onIsValidVoiceName(ar-xa-x-arz-local): SUCCESS
+12-27 10:22:07.041   756  1460 W libbinder.Binder: Binder transaction to android.hardware.input.IInputManager code 1598246212 took 1400ms. Data bytes: 168 Reply bytes: 4 Flags: 16
+12-27 10:22:07.041  7493  7493 I Choreographer: Skipped 83 frames!  The application may be doing too much work on its main thread.
+12-27 10:22:07.199  7493 10749 I HWUI    : Davey! duration=1537ms; Flags=0, FrameTimelineVsyncId=262690, IntendedVsync=7360615342795, Vsync=7361998676073, InputEventId=-202542358, HandleInputStart=7362012549695, AnimationStart=7362013379995, PerformTraversalsStart=7362112434495, DrawStart=7362113489295, FrameDeadline=7360632009461, FrameStartTime=7362011685195, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=7362124054595, SyncStart=7362125046895, IssueDrawCommandsStart=7362125230995, SwapBuffers=7362138428895, FrameCompleted=7362153958395, DequeueBufferDuration=43800, QueueBufferDuration=359700, GpuCompleted=7362153958395, SwapBuffersCompleted=7362143552895, DisplayPresentTime=0, CommandSubmissionCompleted=7362138428895, 
+12-27 10:22:07.317  7493  9867 I HWUI    : Davey! duration=1614ms; Flags=0, FrameTimelineVsyncId=262690, IntendedVsync=7360615342795, Vsync=7361998676073, InputEventId=0, HandleInputStart=7362012549695, AnimationStart=7362013379995, PerformTraversalsStart=7362112434495, DrawStart=7362125577095, FrameDeadline=7360632009461, FrameStartTime=7362011685195, FrameInterval=16666666, WorkloadTarget=16666666, SyncQueued=7362213194495, SyncStart=7362225202495, IssueDrawCommandsStart=7362226013795, SwapBuffers=7362228321595, FrameCompleted=7362241921595, DequeueBufferDuration=43600, QueueBufferDuration=371600, GpuCompleted=7362241691095, SwapBuffersCompleted=7362241921595, DisplayPresentTime=0, CommandSubmissionCompleted=7362228321595, 
+12-27 10:22:07.317  7493  7493 I MediaSessionImpl: Init cddb5c5 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 36]
+12-27 10:22:07.341  7493  7493 I MediaSessionCompat: Couldn't find a unique registered media button receiver in the given context.
+12-27 10:22:07.344   756  1460 I MediaSessionStack: addSession to bottom of stack | record: app.bookera/androidx.media3.session.id./3 (userId=0)
+12-27 10:22:07.367  1083  1083 I PlayerSettingsManager: activePlayerChanged : no registered callback
+12-27 10:22:07.367  1083  1083 I PlayerSettingsManager: getPlayerRepeatMode: no active player
+12-27 10:22:07.367  1083  1083 I PlayerSettingsManager: getPlayerShuffleMode: no active player
+12-27 10:22:07.367  1083  1083 I PlayerSettingsManager: updateRemoteDevice: repeat (STATE_REPEAT_OFF -> STATE_REPEAT_OFF), shuffle (STATE_SHUFFLE_OFF -> STATE_SHUFFLE_OFF)
+12-27 10:22:07.454  7493 10511 E ActivityThread: Failed to find provider info for androidx.car.app.connection
+12-27 10:22:07.563  2845  2853 W gle.android.tts: Reducing the number of considered missed Gc histogram windows from 211 to 100
+12-27 10:22:07.920  2845 10509 I GoogleTTSServiceImpl: Synthesis request for locale ara- and name ar-xa-x-arz-local
+12-27 10:22:07.922  2845 10509 I GoogleTTSServiceImpl: TTS dispatch: ar-xa-x-arz-seanet-embedded
+12-27 10:22:07.961   756  1460 I MediaSessionStack: onPlaybackStateChanged - Pushing session to top | record: app.bookera/androidx.media3.session.id./3 (userId=0)
+12-27 10:22:07.968  1137  1282 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+12-27 10:22:07.969  1137  1282 D SatelliteController: getCarrierRoamingNtnConnectType: Falling back to global carrier config connect type: 0
+12-27 10:22:07.973   756  1460 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./3 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=479, buffered position=479, speed=1.0, updated=7362922, actions=691, custom actions=[], active item id=0, error=null}
+12-27 10:22:07.974   756   947 D MediaSessionService: setFgsIfSessionIsLinkedToNotification: record=app.bookera/androidx.media3.session.id./3 (userId=0)
+12-27 10:22:07.990   756   958 D BackgroundInstallControlService: Package event received: 0
+12-27 10:22:08.023   756  1460 D MediaSessionService: onSessionActiveStateChanged: record=app.bookera/androidx.media3.session.id./3 (userId=0) active=true
+12-27 10:22:08.038   756  1460 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./3 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=560, buffered position=560, speed=1.0, updated=7363003, actions=691, custom actions=[], active item id=0, error=null}
+12-27 10:22:08.044  7493  7493 I MediaController: Init 2735828 [AndroidXMedia3/1.11.0] [emu64xa, sdk_gphone64_x86_64, Google, 36]
+12-27 10:22:08.056   756  1813 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./3 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=582, buffered position=583, speed=1.0, updated=7363026, actions=691, custom actions=[], active item id=0, error=null}
+12-27 10:22:08.163   756  1813 I ActivityManager: Background started FGS: Allowed [callingPackage: app.bookera; callingUid: 10227; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=app.bookera/.data.speech.SpeechMediaSessionService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-27 10:22:08.218  2845 10509 I tflite  : Replacing 158 out of 196 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 19 partitions for subgraph 0.
+12-27 10:22:08.301   756   958 D BackgroundInstallControlService: Package event received: 0
+12-27 10:22:08.555   756   958 D BackgroundInstallControlService: Package event received: 0
+12-27 10:22:08.555   756   756 V NotificationHistory: Attempted to add notif for locked/gone/disabled user 0
+12-27 10:22:08.570   756   794 W ProcessStats: Tracking association SourceState{8e41ac4 system/1000 BFgs #6956} whose proc state 4 is better than process ProcessState{760714c com.google.android.tts/10165 pkg=com.google.android.tts} proc state 14 (17 skipped)
+12-27 10:22:08.602  2253  2570 W AiAiEcho: LyftNotificationParser Ridesharing ETA not enabled
+12-27 10:22:08.604  2253  2570 I AiAiEcho: SmartspaceNotificationPredictor no parser can handle this notification or notification is invalid
+12-27 10:22:08.810  7493  7493 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+12-27 10:22:08.821   756  1460 D CoreBackPreview: Window{25c6467 u0 Pop-Up Window}: Setting back callback null
+12-27 10:22:08.860  7493  7522 D HWUI    : endAllActiveAnimators on 0x766f65084800 (UnprojectedRipple) with handle 0x766e050b3a20
+12-27 10:22:08.876   756  1633 I ImeTracker: system_server:8e495397: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false
+12-27 10:22:08.878   756  1633 E WindowManager: Unknown window type: 1002
+12-27 10:22:08.881   756   780 I ImeTracker: system_server:8e495397: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-27 10:22:08.935   756   780 V WindowManager: Unknown focus tokens, dropping reportFocusChanged
+12-27 10:22:09.053  1003  1214 D MediaResumeListener: Checking for service component for app.bookera
+12-27 10:22:09.124   756   868 I ImeTracker: app.bookera:c4bcc6f6: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-27 10:22:09.164  7493  7493 D InsetsController: hide(ime())
+12-27 10:22:09.168  3294  3294 I GoogleInputMethodService: GoogleInputMethodService.onFinishInput():2057 
+12-27 10:22:09.172  3294  3294 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():100 repeatCheckTimes = 0, locked = false
+12-27 10:22:09.175  3294  3294 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1318 onStartInput(EditorInfo{EditorInfo{packageName=app.bookera, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-27 10:22:09.175  7493  7493 I ImeTracker: app.bookera:c4bcc6f6: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-27 10:22:09.185   756  1460 I ImeTracker: system_server:ebe4e041: onRequestHide at ORIGIN_SERVER reason IME_REQUESTED_CHANGED_LISTENER fromUser false
+12-27 10:22:09.189  3294  3294 I Module  : DeviceLockedStatusModuleProvider$Module.updateDeviceLockedStatus():100 repeatCheckTimes = 1, locked = false
+12-27 10:22:09.193   756  1460 I MR2ServiceImpl: getDeviceSuggestionsWithManagerLocked | manager: 3
+12-27 10:22:09.198   756  1460 W MR2ServiceImpl: Router record not found for the target package: app.bookera
+12-27 10:22:09.200   756  1633 W PackageConfigPersister: App-specific configuration not found for packageName: app.bookera and userId: 0
+12-27 10:22:09.213   756   780 I ImeTracker: system_server:ebe4e041: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-27 10:22:09.219  3294  3294 W NotificationCenter: NotificationCenter$NotificationQueue.notifyPendingNotificationsOnExecutor():877 Heavy notify work detected on UI thread: [ltj->kub] takes 25ms
+12-27 10:22:09.248  1003  1214 I InfoMediaManager: dispatchDeviceListAdded()
+12-27 10:22:09.271  1003  1214 D MediaDeviceManager: Can not get LocalBluetoothLeBroadcast
+12-27 10:22:09.277  1003  1214 D MediaDeviceManager: Can not get LocalBluetoothLeBroadcast
+12-27 10:22:09.437   604   604 D NativePermissionController: checkPermission: missing 1 for 10165
+12-27 10:22:09.439   604   604 D NativePermissionController: checkPermission: missing 3 for 10165
+12-27 10:22:09.440   604   604 D NativePermissionController: checkPermission: missing 5 for 10165
+12-27 10:22:09.450  7493  7831 W app.bookera: JNI critical lock held for 39.591ms on Thread[15,tid=7831,Runnable,Thread*=0x766dd506a900,peer=0x2495458,"binder:7493_6"]
+12-27 10:22:09.455   604   604 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+12-27 10:22:09.461   604   604 D AudioFlinger: Client defaulted notificationFrames to 2048 for frameCount 4096
+12-27 10:22:09.461   604   604 I AF::PthrPatchRecord: creating track with enforcement level 0
+12-27 10:22:09.509  1003  1003 W ConstraintSet: Unknown attribute 0xc   0
+12-27 10:22:09.511  1003  1003 W ConstraintSet: Unknown attribute 0xc   0
+12-27 10:22:09.513  1003  1003 W ConstraintSet: Unknown attribute 0xc   0
+12-27 10:22:09.513  1003  1003 W ConstraintSet: Unknown attribute 0xc   0
+12-27 10:22:09.540  1003  1003 W ConstraintSet: id unknown seamless_vertical_guideline
+12-27 10:22:09.541  1003  1003 W ConstraintSet: id unknown action_button_guideline
+12-27 10:22:09.541  1003  1003 W ConstraintSet: id unknown icon
+12-27 10:22:09.543  1003  1003 W ConstraintSet: id unknown device_suggestion_container
+12-27 10:22:09.543  1003  1003 W ConstraintSet: id unknown media_session_vertical_barrier
+12-27 10:22:09.543  1003  1003 W ConstraintSet: id unknown media_seamless
+12-27 10:22:09.543  1003  1003 W ConstraintSet: id unknown media_action_barrier_start
+12-27 10:22:09.543  1003  1003 W ConstraintSet: id unknown media_action_barrier_end
+12-27 10:22:09.543  1003  1003 W ConstraintSet: id unknown media_action_barrier_top
+12-27 10:22:09.543  1003  1003 W ConstraintSet: id unknown remove_text
+12-27 10:22:09.543  1003  1003 W ConstraintSet: id unknown settings
+12-27 10:22:09.543  1003  1003 W ConstraintSet: id unknown dismiss
+12-27 10:22:09.543  1003  1003 W ConstraintSet: id unknown cancel
+12-27 10:22:09.547   756  1813 E AppOps  : attributionTag  not declared in manifest of com.google.android.tts
+12-27 10:22:09.554  1003  1003 W ConstraintSet: id unknown seamless_vertical_guideline
+12-27 10:22:09.554  1003  1003 W ConstraintSet: id unknown action_button_guideline
+12-27 10:22:09.554  1003  1003 W ConstraintSet: id unknown icon
+12-27 10:22:09.554  1003  1003 W ConstraintSet: id unknown device_suggestion_container
+12-27 10:22:09.554  1003  1003 W ConstraintSet: id unknown media_session_vertical_barrier
+12-27 10:22:09.554  1003  1003 W ConstraintSet: id unknown media_seamless
+12-27 10:22:09.554  1003  1003 W ConstraintSet: id unknown media_action_barrier_start
+12-27 10:22:09.554  1003  1003 W ConstraintSet: id unknown media_action_barrier_end
+12-27 10:22:09.554  1003  1003 W ConstraintSet: id unknown media_action_barrier_top
+12-27 10:22:09.554  1003  1003 W ConstraintSet: id unknown remove_text
+12-27 10:22:09.554  1003  1003 W ConstraintSet: id unknown settings
+12-27 10:22:09.554  1003  1003 W ConstraintSet: id unknown dismiss
+12-27 10:22:09.554  1003  1003 W ConstraintSet: id unknown cancel
+12-27 10:22:09.568  1003  1003 W ConstraintSet: id unknown seamless_vertical_guideline
+12-27 10:22:09.568  1003  1003 W ConstraintSet: id unknown action_button_guideline
+12-27 10:22:09.568  1003  1003 W ConstraintSet: id unknown icon
+12-27 10:22:09.568  1003  1003 W ConstraintSet: id unknown device_suggestion_container
+12-27 10:22:09.568  1003  1003 W ConstraintSet: id unknown media_session_vertical_barrier
+12-27 10:22:09.568  1003  1003 W ConstraintSet: id unknown media_seamless
+12-27 10:22:09.568  1003  1003 W ConstraintSet: id unknown media_action_barrier_start
+12-27 10:22:09.568  1003  1003 W ConstraintSet: id unknown media_action_barrier_end
+12-27 10:22:09.568  1003  1003 W ConstraintSet: id unknown media_action_barrier_top
+12-27 10:22:09.568  1003  1003 W ConstraintSet: id unknown remove_text
+12-27 10:22:09.568  1003  1003 W ConstraintSet: id unknown settings
+12-27 10:22:09.568  1003  1003 W ConstraintSet: id unknown dismiss
+12-27 10:22:09.568  1003  1003 W ConstraintSet: id unknown cancel
+12-27 10:22:09.589  1083  1083 I bluetooth: system/btif/avrcp/avrcp_service.cc:532 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-27 10:22:09.591   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(37)
+12-27 10:22:09.592   604   828 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:22:09.596   604   828 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:22:09.599   756  1460 I AS.AudioService: AudioHardening background playback would be muted for com.google.android.tts (10165), level: full
+12-27 10:22:09.604   604   714 D AF::Track: interceptBuffer: took 2238us to intercept 0 tracks
+12-27 10:22:09.617  1083  1083 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 0, expected at least= 7f
+12-27 10:22:09.629   604   828 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:22:09.635   604   828 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:22:09.640  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:22:09.641  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:22:09.641  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:22:09.641  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-27 10:22:09.647  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:22:09.648  1083  1083 W MediaControlGattService: Feature TRACK_POSITION support: true
+12-27 10:22:09.649  1083  1083 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-27 10:22:09.649  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:22:09.654  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:22:09.655  1083  1083 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED support: true
+12-27 10:22:09.655  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:22:09.655  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:22:09.657  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:22:09.657  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:22:09.659  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:22:09.659  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:22:09.660  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:22:09.660  1083  1083 W MediaControlProfile: MCS service state fields left unhandled: 
+12-27 10:22:09.660  1083  1083 W MediaControlProfile:    > PLAYER_NAME
+12-27 10:22:09.660  1083  1083 W MediaControlProfile:    > PLAYING_ORDER_SUPPORTED
+12-27 10:22:09.728   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(39)
+12-27 10:22:09.773  1003  1003 W ConstraintSet: id unknown seamless_vertical_guideline
+12-27 10:22:09.773  1003  1003 W ConstraintSet: id unknown action_button_guideline
+12-27 10:22:09.773  1003  1003 W ConstraintSet: id unknown icon
+12-27 10:22:09.773  1003  1003 W ConstraintSet: id unknown device_suggestion_container
+12-27 10:22:09.773  1003  1003 W ConstraintSet: id unknown media_session_vertical_barrier
+12-27 10:22:09.779  1003  1003 W ConstraintSet: id unknown media_seamless
+12-27 10:22:09.783  1003  1003 W ConstraintSet: id unknown media_action_barrier_start
+12-27 10:22:09.783  1003  1003 W ConstraintSet: id unknown media_action_barrier_end
+12-27 10:22:09.783  1003  1003 W ConstraintSet: id unknown media_action_barrier_top
+12-27 10:22:09.784  1003  1003 W ConstraintSet: id unknown remove_text
+12-27 10:22:09.784  1003  1003 W ConstraintSet: id unknown settings
+12-27 10:22:09.784  1003  1003 W ConstraintSet: id unknown dismiss
+12-27 10:22:09.784  1003  1003 W ConstraintSet: id unknown cancel
+12-27 10:22:09.947   756   911 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-27 10:22:09.950   756   911 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-27 10:22:09.950   756   911 D InetDiagMessage: Destroyed live tcp sockets for uids={10170} in 5ms
+12-27 10:22:09.951   756   911 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+12-27 10:22:09.952   756   911 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+12-27 10:22:09.952   756   911 D InetDiagMessage: Destroyed live tcp sockets for uids={20170} in 2ms
+12-27 10:22:10.043  1003  1003 D LocalImageResolver: Couldn't use ImageDecoder for drawable, falling back to non-resized load.
+12-27 10:22:10.261 13461 13461 W libbinder.BackendUnifiedServiceManager: Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: SurfaceFlingerAIDL
+12-27 10:22:10.263 13461 13461 W libbinder.BpBinder: Linking to death on android.gui.ISurfaceComposer but there are no threads (yet?) listening to incoming transactions. See ProcessState::startThreadPool and ProcessState::setThreadPoolMaxThreadCount. Generally you should setup the binder threadpool before other initialization steps.
+12-27 10:22:10.266 13461 13461 W libbinder.ProcessState: Extra binder thread started, but 0 threads requested. Do not use *startThreadPool when zero threads are requested.
+12-27 10:22:10.451  1003  1003 W ConstraintSet: id unknown seamless_vertical_guideline
+12-27 10:22:10.451  1003  1003 W ConstraintSet: id unknown action_button_guideline
+12-27 10:22:10.451  1003  1003 W ConstraintSet: id unknown icon
+12-27 10:22:10.451  1003  1003 W ConstraintSet: id unknown device_suggestion_container
+12-27 10:22:10.451  1003  1003 W ConstraintSet: id unknown media_session_vertical_barrier
+12-27 10:22:10.451  1003  1003 W ConstraintSet: id unknown media_seamless
+12-27 10:22:10.451  1003  1003 W ConstraintSet: id unknown media_action_barrier_start
+12-27 10:22:10.451  1003  1003 W ConstraintSet: id unknown media_action_barrier_end
+12-27 10:22:10.451  1003  1003 W ConstraintSet: id unknown media_action_barrier_top
+12-27 10:22:10.451  1003  1003 W ConstraintSet: id unknown remove_text
+12-27 10:22:10.451  1003  1003 W ConstraintSet: id unknown settings
+12-27 10:22:10.451  1003  1003 W ConstraintSet: id unknown dismiss
+12-27 10:22:10.451  1003  1003 W ConstraintSet: id unknown cancel
+12-27 10:22:10.468  2845 10509 I GoogleTTSServiceImpl: Synthesis request for locale ara- and name ar-xa-x-arz-local
+12-27 10:22:10.472  2845 10509 I GoogleTTSServiceImpl: TTS dispatch: ar-xa-x-arz-seanet-embedded
+12-27 10:22:10.495  2845 10509 I tflite  : Replacing 158 out of 196 node(s) with delegate (TfLiteXNNPackDelegate) node, yielding 19 partitions for subgraph 0.
+12-27 10:22:10.498   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(30)
+12-27 10:22:10.824   756  1813 I ActivityManager: Broadcasting: Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }
+12-27 10:22:10.849   756  1813 I ActivityManager: Enqueued broadcast Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x400000 }: 0
+12-27 10:22:10.853  1613  1613 I MediaServiceV2: Creating work for intent Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x1400010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaServiceV2 }
+12-27 10:22:10.854  1613  1613 I MediaServiceV2: Work enqueued for intent: Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///... flg=0x1400010 cmp=com.google.android.providers.media.module/com.android.providers.media.MediaServiceV2 }
+12-27 10:22:10.862   756   777 I ActivityManager: Broadcast completed: result=0
+12-27 10:22:10.939  1613  1624 W FuseDaemon: Suspending all threads took: 9.041ms
+12-27 10:22:11.066   756  1460 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./3 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=3592, buffered position=3592, speed=1.0, updated=7366035, actions=691, custom actions=[], active item id=0, error=null}
+12-27 10:22:11.119  2845 10510 D AudioTrack: stop(24): called with 37313 frames delivered
+12-27 10:22:11.128   756  1460 E AppOps  : attributionTag  not declared in manifest of com.google.android.tts
+12-27 10:22:11.150  1083  1083 I bluetooth: system/btif/avrcp/avrcp_service.cc:532 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-27 10:22:11.164  1083  1083 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 0, expected at least= 7f
+12-27 10:22:11.165  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:22:11.181  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:22:11.181  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:22:11.181  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-27 10:22:11.183  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:22:11.183  1083  1083 W MediaControlGattService: Feature TRACK_POSITION support: true
+12-27 10:22:11.185  1338  1338 I TrustedTime: TrustedTimeMaintenanceTaskService destroyed [CONTEXT service_id=326 ]
+12-27 10:22:11.188  1083  1083 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-27 10:22:11.203  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:22:11.203  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:22:11.209  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:22:11.209  1083  1083 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED support: true
+12-27 10:22:11.209  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:22:11.209  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:22:11.237  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:22:11.239   604   604 D NativePermissionController: checkPermission: missing 1 for 10165
+12-27 10:22:11.239   604   604 D NativePermissionController: checkPermission: missing 3 for 10165
+12-27 10:22:11.239   604   604 D NativePermissionController: checkPermission: missing 5 for 10165
+12-27 10:22:11.240   604   604 W AudioFlinger: createTrack_l(): mismatch between requested flags (00000008) and output flags (00000002)
+12-27 10:22:11.243   604   604 D AudioFlinger: Client defaulted notificationFrames to 2048 for frameCount 4096
+12-27 10:22:11.244   604   604 I AF::PthrPatchRecord: creating track with enforcement level 0
+12-27 10:22:11.253  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:22:11.253  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:22:11.253  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:22:11.254  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:22:11.254  1083  1083 W MediaControlProfile: MCS service state fields left unhandled: 
+12-27 10:22:11.254  1083  1083 W MediaControlProfile:    > PLAYER_NAME
+12-27 10:22:11.255  1083  1083 W MediaControlProfile:    > PLAYING_ORDER_SUPPORTED
+12-27 10:22:11.272  1613  1908 W JobInfo : Requested important-while-foreground flag for job512 is ignored and takes no effect
+12-27 10:22:11.272  1613  1908 D WM-SystemJobScheduler: Scheduling work ID d020179e-d865-49ed-8934-fce353a6f48dJob ID 512
+12-27 10:22:11.354   756  1633 E AppOps  : attributionTag  not declared in manifest of com.google.android.tts
+12-27 10:22:11.370   604   604 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:22:11.370  1083  1083 I bluetooth: system/btif/avrcp/avrcp_service.cc:532 SendMediaUpdate: track_changed=false :  play_state=true :  queue=false
+12-27 10:22:11.371   604   633 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:22:11.371  1083  1083 E MediaControlProfile: onCurrentPlayerStateUpdated: base actions not supported, player actions= 0, expected at least= 7f
+12-27 10:22:11.371  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:22:11.371  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:22:11.372  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED support: true
+12-27 10:22:11.372  1083  1083 W MediaControlGattService: Feature PLAYBACK_SPEED_NOTIFY support: true
+12-27 10:22:11.404   604   604 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:22:11.408   604   604 D NativePermissionController: checkPermission: missing 13 for 10165
+12-27 10:22:11.409   604   714 D AF::Track: interceptBuffer: took 1454us to intercept 0 tracks
+12-27 10:22:11.414   756  1633 I AS.AudioService: AudioHardening background playback would be muted for com.google.android.tts (10165), level: full
+12-27 10:22:11.437  1613  1908 D WM-GreedyScheduler: Ignoring {WorkSpec: e7bd85aa-1221-4c28-80aa-4d57312a6238}. Requires device idle.
+12-27 10:22:11.437  1613  1908 D WM-GreedyScheduler: Ignoring {WorkSpec: 33bd3729-6783-4895-b5ac-dd27c4e04b5f}. Requires device idle.
+12-27 10:22:11.437  1613  1908 D WM-GreedyScheduler: Ignoring {WorkSpec: 979642c1-16f4-4296-af58-c22715d4ed28}. Requires device idle.
+12-27 10:22:11.437  1613  1908 D WM-GreedyScheduler: Ignoring {WorkSpec: 0a780c21-f81a-464e-8c18-735f32dc7f9b}. Requires device idle.
+12-27 10:22:11.438  1613  1908 D WM-GreedyScheduler: Starting work for d020179e-d865-49ed-8934-fce353a6f48d
+12-27 10:22:11.440  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:22:11.441  1083  1083 W MediaControlGattService: Feature TRACK_POSITION support: true
+12-27 10:22:11.441  1083  1083 W MediaControlGattService: Feature TRACK_POSITION_NOTIFY support: true
+12-27 10:22:11.441  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:22:11.448   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(25)
+12-27 10:22:11.453  1613  1613 D WM-SystemJobService: onStartJob for WorkGenerationalId(workSpecId=d020179e-d865-49ed-8934-fce353a6f48d, generation=0)
+12-27 10:22:11.453  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:22:11.453  1083  1083 W MediaControlGattService: Feature MEDIA_CONTROL_POINT_OPCODES_SUPPORTED support: true
+12-27 10:22:11.454  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:22:11.454  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:22:11.472  1083  1083 I BluetoothAdapterProperties: getBondedDevices: length=0
+12-27 10:22:11.472  1083  1083 W MediaControlGattService: Feature MEDIA_STATE support: true
+12-27 10:22:11.472  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:22:11.472  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:22:11.472  1083  1083 W MediaControlGattService: Feature SEEKING_SPEED support: true
+12-27 10:22:11.472  1083  1083 W MediaControlProfile: MCS service state fields left unhandled: 
+12-27 10:22:11.472  1083  1083 W MediaControlProfile:    > PLAYER_NAME
+12-27 10:22:11.472  1083  1083 W MediaControlProfile:    > PLAYING_ORDER_SUPPORTED
+12-27 10:22:11.481  1613  1908 D WM-Processor: Processor: processing WorkGenerationalId(workSpecId=d020179e-d865-49ed-8934-fce353a6f48d, generation=0)
+12-27 10:22:11.484  1613  1908 D WM-Processor: Work WorkGenerationalId(workSpecId=d020179e-d865-49ed-8934-fce353a6f48d, generation=0) is already enqueued for processing
+12-27 10:22:11.564  7493 13470 W app.bookera: JNI critical lock held for 30.654ms on Thread[36,tid=13470,Runnable,Thread*=0x766dd50b8c90,peer=0x2cb7020,"binder:7493_C"]
+12-27 10:22:11.594  1613  1613 D WM-WorkerWrapper: Starting work for com.android.providers.media.MediaServiceV2
+12-27 10:22:11.595  1613 13472 I MediaServiceV2: Work initiated for action [ android.intent.action.MEDIA_SCANNER_SCAN_FILE ]
+12-27 10:22:11.622  1613 13472 I MediaServiceV2: Work ended for action [ android.intent.action.MEDIA_SCANNER_SCAN_FILE ]
+12-27 10:22:11.636  1613  1909 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=d020179e-d865-49ed-8934-fce353a6f48d, tags={ com.android.providers.media.MediaServiceV2 } ]
+12-27 10:22:11.651   756  1633 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./3 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=84, buffered position=84, speed=1.0, updated=7366620, actions=691, custom actions=[], active item id=1, error=null}
+12-27 10:22:11.658  1613  1613 D WM-Processor: Processor d020179e-d865-49ed-8934-fce353a6f48d executed; reschedule = false
+12-27 10:22:11.658  1613  1613 D WM-SystemJobService: d020179e-d865-49ed-8934-fce353a6f48d executed on JobScheduler
+12-27 10:22:11.659   756  1633 D MediaSessionService: onSessionPlaybackStateChanged: record=app.bookera/androidx.media3.session.id./3 (userId=0) playbackState=PlaybackState {state=PLAYING(3), position=93, buffered position=93, speed=1.0, updated=7366628, actions=691, custom actions=[], active item id=1, error=null}
+12-27 10:22:11.714  1613  1908 D WM-GreedyScheduler: Cancelling work ID d020179e-d865-49ed-8934-fce353a6f48d
+12-27 10:22:11.720   604   714 D AudioFlinger: mixer(0x7fd060f34790) throttle end: throttle time(1)
+12-27 10:22:11.736  1613  1908 D WM-GreedyScheduler: Ignoring {WorkSpec: e7bd85aa-1221-4c28-80aa-4d57312a6238}. Requires device idle.
+12-27 10:22:11.736  1613  1908 D WM-GreedyScheduler: Ignoring {WorkSpec: 33bd3729-6783-4895-b5ac-dd27c4e04b5f}. Requires device idle.
+12-27 10:22:11.736  1613  1908 D WM-GreedyScheduler: Ignoring {WorkSpec: 979642c1-16f4-4296-af58-c22715d4ed28}. Requires device idle.
+12-27 10:22:11.736  1613  1908 D WM-GreedyScheduler: Ignoring {WorkSpec: 0a780c21-f81a-464e-8c18-735f32dc7f9b}. Requires device idle.
