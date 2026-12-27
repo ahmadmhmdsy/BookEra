@@ -452,7 +452,9 @@
     <string name="about_version_detail">Version %1$s (Build %2$d)</string>
     <string name="about_tagline">A calm, private, offline reader for books and documents.</string>
     <string name="about_pledge_title">Privacy &amp; Offline Pledge</string>
-    <string name="about_pledge_body">BookEra is completely free with no ads, no user accounts, no analytics, and no network access. Read-aloud uses only voices installed on your device. Your books stay in their original folders on your device.</string>
+    <string name="about_pledge_body">BookEra collects nothing. It has no ads, accounts, analytics or update check, and it does not ask Android for internet permission, so it cannot send anything anywhere. Read-aloud uses only voices installed on your device.\n\nYour books stay in their own folders. BookEra never keeps a hidden library of copies and never uploads them. When you open a book from another app, BookEra may keep a temporary private copy while the book is open.</string>
+    <string name="about_privacy_contact">Contact: %1$s</string>
+    <string name="about_privacy_contact_url" translatable="false">https://github.com/ahmadhmhmdsy/BookEra/issues</string>
     <string name="about_license_title">Open Source License (GNU GPLv3)</string>
     <string name="about_license_notice">BookEra is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.\n\nThis program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.</string>
     <string name="about_license_unavailable">The full GNU GPLv3 license text could not be loaded from the app\'s assets.</string>
@@ -460,11 +462,21 @@
     <string name="about_gpl_dialog_title">GNU General Public License v3</string>
     <string name="about_gpl_loading">Loading license text…</string>
     <string name="about_gpl_close">Close</string>
+    <string name="about_license_loading">Loading license text…</string>
+    <string name="about_license_close">Close</string>
+    <string name="about_license_text_unavailable">This license text could not be loaded from the app\'s assets.</string>
+    <string name="about_license_texts_title">License Texts</string>
+    <string name="about_license_texts_description">Full texts of the third-party licenses:</string>
+    <string name="about_all_libraries_button">View all libraries</string>
+    <string name="about_all_libraries_dialog_title">All open-source libraries</string>
+    <string name="about_fonts_title">Bundled Fonts</string>
     <string name="about_libraries_title">Open-Source Libraries</string>
     <string name="about_libraries_description">BookEra is built offline using these open-source libraries:</string>
     <string name="about_license_apache2">Apache License 2.0</string>
     <string name="about_license_bsd3">BSD 3-Clause License</string>
     <string name="about_license_gpl2_classpath">GNU GPLv2 with Classpath Exception</string>
+    <string name="about_license_mit">MIT License</string>
+    <string name="about_license_ofl1_1">SIL Open Font License 1.1</string>
 
     <!-- Settings > Developer (Debug only) -->
     <string name="settings_developer_section">Developer</string>

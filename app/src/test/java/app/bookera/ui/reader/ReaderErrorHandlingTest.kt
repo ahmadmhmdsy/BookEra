@@ -503,4 +503,68 @@ class ReaderErrorHandlingTest {
             .assertTextContains("Version 3, 29 June 2007", substring = true)
         composeRule.onNodeWithTag("about_gpl_close_button").performClick()
     }
+
+    @Test
+    fun `AboutScreen shows privacy contact, bundled fonts and every third-party license dialog`() {
+        composeRule.setContent {
+            BookEraTheme {
+                AboutScreen(onNavigateBack = {})
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("about_privacy_contact")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertTextContains("Contact: https://github.com/ahmadhmhmdsy/BookEra/issues")
+        composeRule.onNodeWithTag("about_fonts_section").performScrollTo()
+        composeRule.onNodeWithText("OpenDyslexic").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Source Serif 4").performScrollTo().assertIsDisplayed()
+
+        listOf(
+            "about_license_apache2_button" to "Apache License",
+            "about_license_bsd3_button" to "Neither the name of the copyright holder",
+            "about_license_mit_button" to "MIT License",
+            "about_license_ofl1_1_button" to "SIL OPEN FONT LICENSE",
+            "about_license_gpl2_button" to "Classpath Exception"
+        ).forEach { (buttonTag, expectedText) ->
+            composeRule.onNodeWithTag(buttonTag).performScrollTo().performClick()
+            composeRule.waitUntil(30_000L) {
+                composeRule.onAllNodes(hasTestTag("about_license_full_text"))
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithTag("about_license_dialog").assertIsDisplayed()
+            composeRule.onNodeWithTag("about_license_full_text")
+                .assertTextContains(expectedText, substring = true)
+            composeRule.onNodeWithTag("about_license_close_button").performClick()
+            composeRule.waitUntil(10_000L) {
+                composeRule.onAllNodes(hasTestTag("about_license_dialog"))
+                    .fetchSemanticsNodes().isEmpty()
+            }
+        }
+    }
+
+    @Test
+    fun `AboutScreen shows the complete third-party library list dialog`() {
+        composeRule.setContent {
+            BookEraTheme {
+                AboutScreen(onNavigateBack = {})
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("about_all_libraries_button").performScrollTo().performClick()
+        composeRule.waitUntil(30_000L) {
+            composeRule.onAllNodes(hasTestTag("about_all_libraries_text"))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("about_all_libraries_dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("about_all_libraries_text")
+            .assertTextContains("androidx.media3:media3-exoplayer:1.11.0", substring = true)
+            .assertTextContains("org.jsoup:jsoup:1.23.2", substring = true)
+            .assertTextContains("com.android.tools:desugar_jdk_libs:2.1.5", substring = true)
+        composeRule.onNodeWithTag("about_all_libraries_close_button").performClick()
+        composeRule.waitUntil(10_000L) {
+            composeRule.onAllNodes(hasTestTag("about_all_libraries_dialog"))
+                .fetchSemanticsNodes().isEmpty()
+        }
+    }
 }

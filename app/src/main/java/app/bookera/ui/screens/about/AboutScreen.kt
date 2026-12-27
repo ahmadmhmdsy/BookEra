@@ -1,9 +1,12 @@
 package app.bookera.ui.screens.about
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -51,9 +54,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.bookera.ui.components.CopyCrashReportButton
 import app.bookera.ui.theme.JetBrainsMonoFontFamily
@@ -127,6 +135,11 @@ internal val aboutLibraries = listOf(
         licenseRes = R.string.about_license_apache2
     ),
     OpenSourceLibraryEntry(
+        name = "AndroidX Media3",
+        coordinate = "androidx.media3:media3-common / media3-exoplayer / media3-session · 1.11.0",
+        licenseRes = R.string.about_license_apache2
+    ),
+    OpenSourceLibraryEntry(
         name = "PdfiumAndroid",
         coordinate = "io.legere:pdfiumandroid · 2.0.3",
         licenseRes = R.string.about_license_apache2
@@ -142,13 +155,133 @@ internal val aboutLibraries = listOf(
         licenseRes = R.string.about_license_bsd3
     ),
     OpenSourceLibraryEntry(
+        name = "jsoup",
+        coordinate = "org.jsoup:jsoup · 1.23.2",
+        licenseRes = R.string.about_license_mit
+    ),
+    OpenSourceLibraryEntry(
+        name = "DataStore external protobuf",
+        coordinate = "androidx.datastore:datastore-preferences-external-protobuf · 1.1.7",
+        licenseRes = R.string.about_license_bsd3
+    ),
+    OpenSourceLibraryEntry(
         name = "Desugar JDK Libraries",
         coordinate = "com.android.tools:desugar_jdk_libs · 2.1.5",
         licenseRes = R.string.about_license_gpl2_classpath
     )
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+internal data class BundledFontEntry(
+    val name: String,
+    val version: String,
+    val copyright: String,
+    val licenseRes: Int
+)
+
+internal val aboutFonts = listOf(
+    BundledFontEntry(
+        name = "IBM Plex Sans Arabic",
+        version = "1.101",
+        copyright = "Copyright 2019 IBM Corp. All rights reserved.",
+        licenseRes = R.string.about_license_ofl1_1
+    ),
+    BundledFontEntry(
+        name = "JetBrains Mono",
+        version = "2.211",
+        copyright = "Copyright 2020 The JetBrains Mono Project Authors",
+        licenseRes = R.string.about_license_ofl1_1
+    ),
+    BundledFontEntry(
+        name = "Literata",
+        version = "3.103",
+        copyright = "Copyright 2017 The Literata Project Authors",
+        licenseRes = R.string.about_license_ofl1_1
+    ),
+    BundledFontEntry(
+        name = "Noto Naskh Arabic",
+        version = "2.021",
+        copyright = "Copyright 2022 The Noto Project Authors",
+        licenseRes = R.string.about_license_ofl1_1
+    ),
+    BundledFontEntry(
+        name = "OpenDyslexic",
+        version = "0.990 (upstream SIL OFL build)",
+        copyright = "Copyright © 2019 Abbie Gonzalez, with Reserved Font Name OpenDyslexic",
+        licenseRes = R.string.about_license_ofl1_1
+    ),
+    BundledFontEntry(
+        name = "Plus Jakarta Sans",
+        version = "2.071",
+        copyright = "Copyright 2020 The Plus Jakarta Sans Project Authors",
+        licenseRes = R.string.about_license_ofl1_1
+    ),
+    BundledFontEntry(
+        name = "Source Serif 4",
+        version = "4.004",
+        copyright = "© 2014-2021 Adobe Systems Incorporated, with Reserved Font Name ‘Source’",
+        licenseRes = R.string.about_license_ofl1_1
+    )
+)
+
+private data class AboutDocumentDialog(
+    val titleRes: Int,
+    val assetPath: String,
+    val dialogTag: String,
+    val textTag: String,
+    val closeTag: String,
+    val loadingRes: Int,
+    val closeRes: Int,
+    val unavailableRes: Int
+)
+
+private val gplDialogRequest = AboutDocumentDialog(
+    titleRes = R.string.about_gpl_dialog_title,
+    assetPath = "gpl-3.0.txt",
+    dialogTag = "about_gpl_dialog",
+    textTag = "about_gpl_full_text",
+    closeTag = "about_gpl_close_button",
+    loadingRes = R.string.about_gpl_loading,
+    closeRes = R.string.about_gpl_close,
+    unavailableRes = R.string.about_license_unavailable
+)
+
+private val allLibrariesDialogRequest = AboutDocumentDialog(
+    titleRes = R.string.about_all_libraries_dialog_title,
+    assetPath = "third-party-libraries.txt",
+    dialogTag = "about_all_libraries_dialog",
+    textTag = "about_all_libraries_text",
+    closeTag = "about_all_libraries_close_button",
+    loadingRes = R.string.about_license_loading,
+    closeRes = R.string.about_license_close,
+    unavailableRes = R.string.about_license_text_unavailable
+)
+
+private data class LicenceTextSpec(
+    val titleRes: Int,
+    val assetPath: String,
+    val buttonTag: String
+)
+
+private val licenceTexts = listOf(
+    LicenceTextSpec(R.string.about_license_apache2, "licenses/apache-2.0.txt", "about_license_apache2_button"),
+    LicenceTextSpec(R.string.about_license_bsd3, "licenses/bsd-3-clause.txt", "about_license_bsd3_button"),
+    LicenceTextSpec(R.string.about_license_mit, "licenses/mit.txt", "about_license_mit_button"),
+    LicenceTextSpec(R.string.about_license_ofl1_1, "licenses/ofl-1.1.txt", "about_license_ofl1_1_button"),
+    LicenceTextSpec(R.string.about_license_gpl2_classpath, "licenses/gpl-2.0-classpath.txt", "about_license_gpl2_button")
+)
+
+private fun licenceDialogRequest(spec: LicenceTextSpec) = AboutDocumentDialog(
+    titleRes = spec.titleRes,
+    assetPath = spec.assetPath,
+    dialogTag = "about_license_dialog",
+    textTag = "about_license_full_text",
+    closeTag = "about_license_close_button",
+    loadingRes = R.string.about_license_loading,
+    closeRes = R.string.about_license_close,
+    unavailableRes = R.string.about_license_text_unavailable
+)
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AboutScreen(
     onNavigateBack: () -> Unit,
@@ -157,30 +290,37 @@ fun AboutScreen(
 ) {
     val tokens = LocalAppThemeTokens.current
     val context = LocalContext.current
-    val licenseUnavailable = stringResource(R.string.about_license_unavailable)
-    var showGplDialog by remember { mutableStateOf(false) }
+    val resources = LocalResources.current
+    val uriHandler = LocalUriHandler.current
     val crashReport by produceState<String?>(null) { value = readCrashReport() }
-    var gplText by remember { mutableStateOf<String?>(null) }
+    var documentDialog by remember { mutableStateOf<AboutDocumentDialog?>(null) }
+    var documentText by remember { mutableStateOf<String?>(null) }
+    val openDocument: (AboutDocumentDialog) -> Unit = { request ->
+        documentText = null
+        documentDialog = request
+    }
 
-    LaunchedEffect(showGplDialog) {
-        if (showGplDialog && gplText == null) {
-            gplText = withContext(Dispatchers.IO) {
+    LaunchedEffect(documentDialog) {
+        val request = documentDialog
+        documentText = null
+        if (request != null) {
+            documentText = withContext(Dispatchers.IO) {
                 try {
-                    context.assets.open("gpl-3.0.txt")
+                    context.assets.open(request.assetPath)
                         .bufferedReader(Charsets.UTF_8)
                         .use { it.readText() }
                 } catch (_: IOException) {
-                    licenseUnavailable
+                    resources.getString(request.unavailableRes)
                 }
             }
         }
     }
 
-    if (showGplDialog) {
+    documentDialog?.let { request ->
         AlertDialog(
-            onDismissRequest = { showGplDialog = false },
-            modifier = Modifier.testTag("about_gpl_dialog"),
-            title = { Text(stringResource(R.string.about_gpl_dialog_title)) },
+            onDismissRequest = { documentDialog = null },
+            modifier = Modifier.testTag(request.dialogTag),
+            title = { Text(stringResource(request.titleRes)) },
             text = {
                 Box(
                     modifier = Modifier
@@ -188,7 +328,7 @@ fun AboutScreen(
                         .heightIn(min = 160.dp, max = 420.dp)
                         .verticalScroll(rememberScrollState())
                 ) {
-                    val text = gplText
+                    val text = documentText
                     if (text == null) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -200,7 +340,7 @@ fun AboutScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
-                                text = stringResource(R.string.about_gpl_loading),
+                                text = stringResource(request.loadingRes),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = tokens.onSurfaceVariant
                             )
@@ -211,19 +351,19 @@ fun AboutScreen(
                             style = MaterialTheme.typography.bodySmall,
                             fontFamily = JetBrainsMonoFontFamily,
                             color = tokens.onSurface,
-                            modifier = Modifier.testTag("about_gpl_full_text")
+                            modifier = Modifier.testTag(request.textTag)
                         )
                     }
                 }
             },
             confirmButton = {
                 TextButton(
-                    onClick = { showGplDialog = false },
+                    onClick = { documentDialog = null },
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
-                        .testTag("about_gpl_close_button")
+                        .testTag(request.closeTag)
                 ) {
-                    Text(stringResource(R.string.about_gpl_close))
+                    Text(stringResource(request.closeRes))
                 }
             }
         )
@@ -358,6 +498,21 @@ fun AboutScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = tokens.onSurfaceVariant
                         )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        val privacyContactUrl = stringResource(R.string.about_privacy_contact_url)
+                        Text(
+                            text = stringResource(R.string.about_privacy_contact, privacyContactUrl),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = tokens.primary,
+                            textDecoration = TextDecoration.Underline,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(role = Role.Button) {
+                                    runCatching { uriHandler.openUri(privacyContactUrl) }
+                                }
+                                .padding(vertical = 4.dp)
+                                .testTag("about_privacy_contact")
+                        )
                     }
                 }
 
@@ -432,7 +587,7 @@ fun AboutScreen(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         OutlinedButton(
-                            onClick = { showGplDialog = true },
+                            onClick = { openDocument(gplDialogRequest) },
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("about_view_gpl_button")
@@ -506,6 +661,105 @@ fun AboutScreen(
                                     style = MaterialTheme.typography.labelMedium,
                                     color = tokens.primary
                                 )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedButton(
+                            onClick = { openDocument(allLibrariesDialogRequest) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("about_all_libraries_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                                tint = tokens.primary
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.about_all_libraries_button),
+                                color = tokens.primary
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                        HorizontalDivider(color = tokens.outline.copy(alpha = 0.3f))
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Column(
+                            modifier = Modifier.testTag("about_fonts_section"),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.about_fonts_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = tokens.onSurface
+                            )
+                            aboutFonts.forEachIndexed { index, font ->
+                                if (index > 0) {
+                                    HorizontalDivider(
+                                        color = tokens.outline.copy(alpha = 0.3f),
+                                        modifier = Modifier.padding(vertical = 4.dp)
+                                    )
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = font.name,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = tokens.onSurface
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.about_version, font.version),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontFamily = JetBrainsMonoFontFamily,
+                                        color = tokens.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = font.copyright,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = tokens.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = stringResource(font.licenseRes),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = tokens.primary
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                        HorizontalDivider(color = tokens.outline.copy(alpha = 0.3f))
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Column(
+                            modifier = Modifier.testTag("about_license_texts_section"),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.about_license_texts_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = tokens.onSurface
+                            )
+                            Text(
+                                text = stringResource(R.string.about_license_texts_description),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = tokens.onSurfaceVariant
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalArrangement = Arrangement.spacedBy(0.dp)
+                            ) {
+                                licenceTexts.forEach { spec ->
+                                    TextButton(
+                                        onClick = { openDocument(licenceDialogRequest(spec)) },
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .testTag(spec.buttonTag)
+                                    ) {
+                                        Text(
+                                            text = stringResource(spec.titleRes),
+                                            color = tokens.primary
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

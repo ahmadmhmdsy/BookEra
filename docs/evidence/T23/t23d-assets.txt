@@ -1,0 +1,34 @@
+T23d asset manifest (2026-12-27)
+
+OpenDyslexic source: https://github.com/antijingoist/opendyslexic compiled/OpenDyslexic-Regular.otf
+Upstream mirror: https://forge.hackers.town/antijingoist/opendyslexic
+License: SIL Open Font License 1.1 (name table and upstream OFL.txt); version 0.990 (upstream SIL OFL build)
+Bundled as app/src/main/res/font/opendyslexic.otf; old opendyslexic.ttf removed.
+
+SHA-256:
+  32f5840fb2bf844bdabafe372591ddfb9286e98117f5b21950aaf54ea856919a  app/src/main/res/font/opendyslexic.otf  (175872 bytes)
+  13d40c2029260a1c2ca64c403fc202b960047fb079354aabfe631c0ce473bd8f  app/src/main/res/drawable/ic_launcher_foreground.xml  (3516 bytes)
+  12e4ac05bc784a9911dc2cacd48adcb7e1640e1f30f2fa7e9cb3489a84649bc5  app/src/main/res/drawable/ic_launcher_monochrome.xml  (1180 bytes)
+  ada31da9e23f4520f3753e71ca23799a107431473daa3774b6cecac26847260c  app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml  (344 bytes)
+  ada31da9e23f4520f3753e71ca23799a107431473daa3774b6cecac26847260c  app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml  (344 bytes)
+  cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  app/src/main/assets/licenses/apache-2.0.txt  (11358 bytes)
+  3cf06aba3588c41c514f6946bb2d757b413ff6491647d474800f55edca75dcb4  app/src/main/assets/licenses/bsd-3-clause.txt  (1459 bytes)
+  b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5  app/src/main/assets/licenses/mit.txt  (1078 bytes)
+  b450e19857a2659b0ba1784335bd77617bc9ea6f71eae741b18ca67dfeb59dc0  app/src/main/assets/licenses/ofl-1.1.txt  (5103 bytes)
+  e2abf882eec1b89ecb4b960e93b49ebfeeb712c98b70ebba5f99fabee02986e0  app/src/main/assets/licenses/gpl-2.0-classpath.txt  (19005 bytes)
+  22dede433868234888af14c023bba8982f588bf7ea7486b4df1aa9ef0cb2f418  app/src/main/assets/third-party-libraries.txt  (18519 bytes)
+
+Legacy mipmap PNGs (regenerated from the vector art):
+  app/src/main/res/mipmap-mdpi/ic_launcher.png: 48x48 RGBA
+  app/src/main/res/mipmap-mdpi/ic_launcher_round.png: 48x48 RGBA
+  app/src/main/res/mipmap-hdpi/ic_launcher.png: 72x72 RGBA
+  app/src/main/res/mipmap-hdpi/ic_launcher_round.png: 72x72 RGBA
+  app/src/main/res/mipmap-xhdpi/ic_launcher.png: 96x96 RGBA
+  app/src/main/res/mipmap-xhdpi/ic_launcher_round.png: 96x96 RGBA
+  app/src/main/res/mipmap-xxhdpi/ic_launcher.png: 144x144 RGBA
+  app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png: 144x144 RGBA
+  app/src/main/res/mipmap-xxxhdpi/ic_launcher.png: 192x192 RGBA
+  app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png: 192x192 RGBA
+
+Third-party library rows in app/src/main/assets/third-party-libraries.txt:
+  212 data rows

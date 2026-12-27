@@ -69,15 +69,15 @@ internal object ReadiumFonts {
     }
 
     private fun bundledEntry(context: Context, font: ReaderFont): ReadiumFontEntry {
-        val (resId, fileName) = bundledResource(font)
-        val relativePath = "$FONT_FAMILIES_DIR/$fileName"
+        val resource = bundledResource(font)
+        val relativePath = "$FONT_FAMILIES_DIR/${resource.fileName}"
         return ReadiumFontEntry(
             family = familyName(font),
             relativePath = relativePath,
             url = PACKAGE_HOST + relativePath,
-            mediaType = MediaType.TTF,
+            mediaType = resource.mediaType,
             readBytes = {
-                runCatching { context.resources.openRawResource(resId).use { it.readBytes() } }.getOrNull()
+                runCatching { context.resources.openRawResource(resource.resId).use { it.readBytes() } }.getOrNull()
             }
         )
     }
@@ -106,15 +106,22 @@ internal object ReadiumFonts {
         )
     }
 
+    private data class BundledFontResource(
+        val resId: Int,
+        val fileName: String,
+        val mediaType: MediaType
+    )
+
     @OptIn(ExperimentalReadiumApi::class)
-    private fun bundledResource(font: ReaderFont): Pair<Int, String> = when (font) {
-        ReaderFont.LITERATA -> R.font.literata to "literata.ttf"
-        ReaderFont.SOURCE_SERIF_4 -> R.font.source_serif_4 to "source_serif_4.ttf"
-        ReaderFont.PLUS_JAKARTA_SANS -> R.font.plus_jakarta_sans to "plus_jakarta_sans.ttf"
-        ReaderFont.JETBRAINS_MONO -> R.font.jetbrains_mono to "jetbrains_mono.ttf"
-        ReaderFont.OPEN_DYSLEXIC -> R.font.opendyslexic to "opendyslexic.ttf"
-        ReaderFont.NOTO_NASKH_ARABIC -> R.font.noto_naskh_arabic to "noto_naskh_arabic.ttf"
-        ReaderFont.IBM_PLEX_SANS_ARABIC -> R.font.ibm_plex_sans_arabic to "ibm_plex_sans_arabic.ttf"
+    private fun bundledResource(font: ReaderFont): BundledFontResource = when (font) {
+        ReaderFont.LITERATA -> BundledFontResource(R.font.literata, "literata.ttf", MediaType.TTF)
+        ReaderFont.SOURCE_SERIF_4 -> BundledFontResource(R.font.source_serif_4, "source_serif_4.ttf", MediaType.TTF)
+        ReaderFont.PLUS_JAKARTA_SANS -> BundledFontResource(R.font.plus_jakarta_sans, "plus_jakarta_sans.ttf", MediaType.TTF)
+        ReaderFont.JETBRAINS_MONO -> BundledFontResource(R.font.jetbrains_mono, "jetbrains_mono.ttf", MediaType.TTF)
+        // Upstream OpenDyslexic is distributed as OTF; Readium needs the matching media type.
+        ReaderFont.OPEN_DYSLEXIC -> BundledFontResource(R.font.opendyslexic, "opendyslexic.otf", MediaType.OTF)
+        ReaderFont.NOTO_NASKH_ARABIC -> BundledFontResource(R.font.noto_naskh_arabic, "noto_naskh_arabic.ttf", MediaType.TTF)
+        ReaderFont.IBM_PLEX_SANS_ARABIC -> BundledFontResource(R.font.ibm_plex_sans_arabic, "ibm_plex_sans_arabic.ttf", MediaType.TTF)
     }
 
     fun manifestLinks(entries: List<ReadiumFontEntry>): List<Link> =

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">BookEra</string>
+    <string name="app_name">بوك إيرا</string>
 
     <!-- Navigation & Drawer -->
     <string name="nav_open_drawer">فتح قائمة التنقل</string>
@@ -451,12 +451,13 @@
     <string name="backup_error_unsupported_schema">إصدار مخطط النسخة الاحتياطية (%1$d) غير مدعوم. يُرجى تحديث BookEra.</string>
 
     <!-- About Screen -->
-    <string name="about_title">حول BookEra</string>
+    <string name="about_title">حول بوك إيرا</string>
     <string name="about_version">الإصدار %1$s</string>
     <string name="about_version_detail">الإصدار %1$s (البناء %2$d)</string>
     <string name="about_tagline">قارئ هادئ وخاص يعمل دون اتصال للكتب والمستندات.</string>
     <string name="about_pledge_title">الخصوصية والعمل دون اتصال</string>
-    <string name="about_pledge_body">تطبيق BookEra مجاني بالكامل بلا إعلانات، بلا حسابات، بلا تحليلات، وبلا أي اتصال بالشبكة. ولا تستخدم القراءة الصوتية إلا الأصوات المثبتة على جهازك. تبقى كتبك في مجلداتها الأصلية على جهازك.</string>
+    <string name="about_pledge_body">لا يجمع BookEra أي بيانات. لا إعلانات ولا حسابات ولا تحليلات ولا فحص للتحديثات، ولا يطلب إذن الإنترنت من أندرويد، فلا يمكنه إرسال أي شيء إلى أي مكان. وتعتمد القراءة الصوتية على الأصوات المثبتة على جهازك فقط.\n\nتبقى كتبك في مجلداتها. ولا يحتفظ BookEra بمكتبة مخفية من النسخ ولا يرفعها إلى أي مكان. وعند فتح كتاب من تطبيق آخر قد يحتفظ BookEra بنسخة خاصة مؤقتة منه ما دام الكتاب مفتوحًا.</string>
+    <string name="about_privacy_contact">للتواصل: %1$s</string>
     <string name="about_license_title">رخصة البرمجيات الحرة (GNU GPLv3)</string>
     <string name="about_license_notice">BookEra برنامج حر: يمكنك إعادة توزيعه و/أو تعديله وفق شروط رخصة جنو العمومية (GNU General Public License) كما نشرتها مؤسسة البرمجيات الحرة، سواء الإصدار الثالث من الرخصة أو أي إصدار أحدث.\n\nيُوزع هذا البرنامج على أمل أن يكون مفيداً، ولكن دون أي ضمانات، ولا حتى الضمان الضمني لقابلية التسويق أو الملاءمة لغرض معين.</string>
     <string name="about_license_unavailable">تعذر تحميل نص رخصة GNU GPLv3 الكامل من ملفات التطبيق.</string>
@@ -464,11 +465,21 @@
     <string name="about_gpl_dialog_title">رخصة جنو العمومية الإصدار 3</string>
     <string name="about_gpl_loading">جارٍ تحميل نص الرخصة…</string>
     <string name="about_gpl_close">إغلاق</string>
+    <string name="about_license_loading">جارٍ تحميل نص الرخصة…</string>
+    <string name="about_license_close">إغلاق</string>
+    <string name="about_license_text_unavailable">تعذر تحميل نص الرخصة من ملفات التطبيق.</string>
+    <string name="about_license_texts_title">نصوص الرخص</string>
+    <string name="about_license_texts_description">النصوص الكاملة لرخص الأطراف الثالثة:</string>
+    <string name="about_all_libraries_button">عرض كل المكتبات</string>
+    <string name="about_all_libraries_dialog_title">كل المكتبات مفتوحة المصدر</string>
+    <string name="about_fonts_title">الخطوط المرفقة</string>
     <string name="about_libraries_title">المكتبات مفتوحة المصدر</string>
     <string name="about_libraries_description">يعتمد BookEra دون اتصال على المكتبات مفتوحة المصدر التالية:</string>
     <string name="about_license_apache2">رخصة Apache 2.0</string>
     <string name="about_license_bsd3">رخصة BSD 3-Clause</string>
     <string name="about_license_gpl2_classpath">رخصة GNU GPLv2 مع استثناء Classpath</string>
+    <string name="about_license_mit">رخصة MIT</string>
+    <string name="about_license_ofl1_1">رخصة SIL Open Font License 1.1</string>
 
     <!-- Settings > Developer (Debug only) -->
     <string name="settings_developer_section">المطور</string>
