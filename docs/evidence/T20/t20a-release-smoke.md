@@ -1,9 +1,10 @@
 # T20a release smoke — shrunk release APK on emulator-5554 (2026-12-27)
 
-Result: **PASS** for every check the agent can run locally. The T20a release gate stays **open**
-for the owner's signing key, the three GitHub secrets, a signed release build and the CI runs
-(see "Reproducibility and CI" and "Still open"). The APK used here is signed with the standard
-debug key only so it can be installed over the debug build; it is **not** a distributable release.
+Result: **PASS** for every check the agent can run locally. CI (release dry run, Android checks
+and the two-build Linux compare) is green on `5d5519b`; the T20a release gate stays **open**
+only for the owner's signing key, the three GitHub secrets and a signed release build (see
+"Reproducibility and CI" and "Still open"). The APK used here is signed with the standard debug
+key only so it can be installed over the debug build; it is **not** a distributable release.
 
 ## Artifact and environment
 
@@ -90,10 +91,32 @@ No FATAL EXCEPTION or ANR in `app.bookera` showed up in logcat across the sessio
 
 ## Reproducibility and CI
 
-- Push of this task's commit triggers `.github/workflows/release-compare.yml` (two clean Linux
-  release builds compared by `scripts/compare-apks.py`) and `.github/workflows/release.yml`
-  (build job with the permission gate on the pull request). Results are recorded in the
-  follow-up evidence commit and in the T20 entry of `docs/blueprint/tasks.md`.
+- **Release build comparison:** run
+  [52093011543](https://github.com/ahmadhmhmdsy/BookEra/actions/runs/52093011543) on `5d5519b`
+  **success** — two clean Linux builds are `IDENTICAL`, APK sha256
+  `fa07e9101acd5c843efcba298798031bb12373f246e6a53a12fc63f1b079ec1d`, 569 entries, four native
+  libraries in four ABIs, artifact archives 14,596,665 bytes. The earlier T20a run
+  [52091137373](https://github.com/ahmadhmhmdsy/BookEra/actions/runs/52091137373) on `e04aef8`
+  was also `IDENTICAL` (`dc1fc9e2…`, 569 entries). Details and the per-commit hash note:
+  [t20a-release-compare.md](t20a-release-compare.md).
+- **Release workflow dry run:** run
+  [52093011519](https://github.com/ahmadhmhmdsy/BookEra/actions/runs/52093011519) on `5d5519b`
+  **success** — `testDebugUnitTest lintDebug assembleRelease --no-build-cache`:
+  `BUILD SUCCESSFUL in 10m 13s`, 92 tasks; the release permission allowlist gate passed; the
+  `unsigned` artifact (21,121,150 bytes) carries the unsigned APK, `mapping.txt` and release
+  notes. The publish job is skipped on pull requests and on `workflow_dispatch`. Android checks
+  run [52093011510](https://github.com/ahmadhmhmdsy/BookEra/actions/runs/52093011510) on the same
+  commit also passed.
+- **First push and flake:** run
+  [52091137419](https://github.com/ahmadhmhmdsy/BookEra/actions/runs/52091137419) failed in
+  `testDebugUnitTest` on a 15 s wall-clock timeout in `ReadiumReaderViewModelTest`, while the
+  Android checks run [52091137368](https://github.com/ahmadhmhmdsy/BookEra/actions/runs/52091137368)
+  passed the same tests. The Release job runs the suite beside R8; `awaitState` now waits 60 s
+  (test logic unchanged), and `release.yml` gained `workflow_dispatch` for a dry run without
+  signing or publishing (`docs/releasing.md`).
+- The release APK embeds `META-INF/version-control-info.textproto` (git revision), so the APK
+  hash changes with every commit even when release inputs do not; reproducibility is the
+  within-commit match above, not a cross-commit hash.
 - Prior evidence: the pre-R8 Linux compare (run 51052734717, T35) was byte-identical. A second
   local Windows build was not compared; T35 already notes that Windows/F-Droid servers are not
   compared (T36 checks that before publishing).
