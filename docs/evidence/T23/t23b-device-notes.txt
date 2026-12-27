@@ -1,0 +1,37 @@
+T23b device notes — 2026-12-27
+================================
+Device: emulator-5554 (Small_Phone, Android 16, 720x1280 @ 320 dpi), debug build installed with
+`device.ps1 -Install -Launch` over the existing install (app data kept).
+
+Stability / foreground: the emulator was shared with another app that came to the foreground
+during the first capture attempts. Captures taken while the other app was in front were discarded
+(t23b-reader-084406/084407, t23b-reader2-084532) and retaken after confirming BookEra in front.
+Every kept XML dump has package=app.bookera (see t23b-device-ui-audit.txt).
+
+[device] label audit at font_scale 1.0
+- Library ("All books", 4 books): 12 clickable/long-clickable nodes, 0 missing labels.
+  t23b-library-084327.png, t23b-library-084328.xml; repeat t23b-library2-084512.png, t23b-library2-084513.xml.
+  Icon-only controls expose child descriptions: Open navigation menu, Search library,
+  More actions, Book actions (x4). Duplicates filter and book rows expose their text.
+- Reader (english TXT, opened by tapping the row; chrome revealed with a centre tap):
+  6 clickable/long-clickable nodes, 0 missing labels. t23b-reader-chrome-0848.png, t23b-reader-chrome-0848.xml
+  (page: "Page 2 of 3" + visible text; Toggle page bookmark; Navigate back; Reader actions;
+  Previous; Next). Page-only capture: t23b-reader3-0847.png, t23b-reader3-0847.xml.
+- Command summary: open book row, screenshot, `uiautomator dump`, pull XML; audit script in
+  t23b-device-ui-audit.txt. Icons' content descriptions live on child nodes in the Compose dump,
+  so the audit checks self and descendants.
+
+[device] 200% font-scale spot check (additional; font_scale 2.0 -> restored 1.0)
+- Library t23b-library-font200-085305.png, t23b-library-font200-085305.xml: title "All books", duplicates filter, book rows,
+  chips and progress render without clipping. 8/8 clickable nodes labelled. Minor cosmetic note:
+  the 58 dp cover placeholder wraps "EPUB" onto two lines ("EP"/"UB"); visible, not clipped.
+- Reader t23b-reader-chrome-font200-085417.png, t23b-reader-chrome-font200-085417.xml: "english" top bar, two-line chapter title,
+  7% and "Page 5 of 13 in chapter" all visible; 5/5 clickable nodes labelled. No clipped text.
+- Restored with `settings put system font_scale 1.0`; verified `settings get system font_scale`
+  returned 1.0 in the finally block of both runs.
+
+Not covered by device: [human] TalkBack walk-through (open book -> turn page -> highlight);
+Arabic QA (T23c); TTS mini-player stacking at 2x is covered by Robolectric only.
+Pre-existing observation (not introduced by T23b): the translucent reader bottom bar lets the
+next page's text ghost faintly behind the chrome; visible in T11's read-aloud-en-075842.png
+(2026-12-21) as well. Controls remain readable and contrast tokens are unchanged.

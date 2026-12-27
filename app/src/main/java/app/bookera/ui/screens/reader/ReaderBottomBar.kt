@@ -78,7 +78,7 @@ internal fun ReaderBottomNavBar(
                     text = readyState.unitTitle?.takeIf { it.isNotBlank() } ?: bookTitle,
                     style = MaterialTheme.typography.labelLarge,
                     color = tokens.onSurface,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .weight(1f)

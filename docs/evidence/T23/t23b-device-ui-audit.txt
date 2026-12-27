@@ -1,0 +1,37 @@
+T23b device UI dump audit (emulator-5554, Small_Phone, Android 16, font_scale 1.0)
+For each screen: every node with clickable=true or long-clickable=true, and whether it exposes
+a text or content-description label on itself or a descendant (Compose icon labels live on child nodes).
+
+== library (docs\evidence\T23\t23b-library2-084513.xml), package=app.bookera
+  ok #1 android.view.View bounds=[32,188][378,284] -> childText="Show duplicates (1)"
+  ok #2 android.view.View bounds=[32,328][688,552] -> childText="TXT"; childText="english"
+  ok #3 android.view.View bounds=[584,392][680,488] -> childDesc="Book actions"
+  ok #4 android.view.View bounds=[32,576][688,814] -> childText="EPUB"; childText="عينة EPUB عربية"
+  ok #5 android.view.View bounds=[584,647][680,743] -> childDesc="Book actions"
+  ok #6 android.view.View bounds=[32,838][688,1062] -> childText="TXT"; childText="arabic-windows1256"
+  ok #7 android.view.View bounds=[584,902][680,998] -> childDesc="Book actions"
+  ok #8 android.view.View bounds=[32,1086][688,1232] -> childText="TXT"; childText="arabic"
+  ok #9 android.view.View bounds=[584,1150][680,1232] -> childDesc="Book actions"
+  ok #10 android.view.View bounds=[8,64][104,160] -> childDesc="Open navigation menu"
+  ok #11 android.view.View bounds=[520,64][616,160] -> childDesc="Search library"
+  ok #12 android.view.View bounds=[616,64][712,160] -> childDesc="More actions"
+  clickable/long-clickable nodes: 12; missing labels: 0
+
+== reader (docs\evidence\T23\t23b-reader-chrome-0848.xml), package=app.bookera
+  ok #1 android.view.View bounds=[0,176][720,949] -> desc="Page 2 of 3. In quiet coastal libraries, shelves of well-worn paperbacks stand beside hand-bound journals. Readers trace margins with patient attention, turning pages in unhurried silence while afternoon light shifts across wooden tables. Typography shapes how long we stay inside a sentence. Generous line spacing, balanced margins, and steady contrast reduce eye strain across hundreds of pages without calling attention to themselves. An offline reader respects ownership:"
+  ok #2 android.widget.Button bounds=[608,176][720,288] -> desc="Toggle page bookmark"
+  ok #3 android.view.View bounds=[8,64][104,160] -> childDesc="Navigate back"
+  ok #4 android.view.View bounds=[616,64][712,160] -> childDesc="Reader actions"
+  ok #5 android.view.View bounds=[32,1116][128,1212] -> childDesc="Previous"
+  ok #6 android.view.View bounds=[592,1116][688,1212] -> childDesc="Next"
+  clickable/long-clickable nodes: 6; missing labels: 0
+
+== 2x font-scale spot check (font_scale 2.0, restored to 1.0 afterwards)
+- library (docs\evidence\T23\t23b-library-font200-085305.xml): package=app.bookera, nodes=61,
+  clickable/long-clickable nodes=8, missing labels=0. Screenshot: t23b-library-font200-085305.png
+  (title "All books", "Show duplicates (1)", rows and metadata fully visible; "EPUB" cover
+  placeholder wraps to EP/UB — cosmetic, not clipped).
+- reader (docs\evidence\T23\t23b-reader-chrome-font200-085417.xml): package=app.bookera, nodes=38,
+  clickable/long-clickable nodes=5, missing labels=0. Screenshot:
+  t23b-reader-chrome-font200-085417.png (title, two-line chapter title, 7% and
+  "Page 5 of 13 in chapter" all visible, no clipped text).

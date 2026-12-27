@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -32,6 +33,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.bookera.R
 import app.bookera.domain.model.BookAnnotation
@@ -75,6 +80,7 @@ fun ReflowContinuousScrollViewer(
         0
     }
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialIndex)
+    var viewportWidthPx by remember { mutableIntStateOf(0) }
     var isProgrammaticScroll by remember { mutableStateOf(false) }
     var hasCompletedInitialSync by remember(paginatedUnit?.unitId) { mutableStateOf(false) }
     val latestCurrentPage by rememberUpdatedState(currentPageInUnit)
@@ -86,6 +92,8 @@ fun ReflowContinuousScrollViewer(
     val latestOnToggleBars by rememberUpdatedState(onToggleBars)
     val latestHighlights by rememberUpdatedState(highlights)
     val latestSelection by rememberUpdatedState(activeSelection)
+    val controlsDescription = stringResource(R.string.reader_a11y_show_controls)
+    val selectTextDescription = stringResource(R.string.reader_a11y_select_text)
 
     LaunchedEffect(paginatedUnit?.unitId, currentPageInUnit) {
         if (pages.isNotEmpty() && currentPageInUnit in pages.indices) {
@@ -122,6 +130,7 @@ fun ReflowContinuousScrollViewer(
             .background(colorTokens.background)
             .onSizeChanged { size ->
                 if (size.width > 0 && size.height > 0) {
+                    viewportWidthPx = size.width
                     onViewportChanged(
                         size.width,
                         size.height,
@@ -156,6 +165,11 @@ fun ReflowContinuousScrollViewer(
                 val heightDp = with(density) {
                     (contentBottomPx - topOriginPx + 24f).coerceAtLeast(48f).toDp()
                 }
+                val pageDescription = rememberReflowPageDescription(
+                    page = page,
+                    pageNumber = page.pageIndex + 1,
+                    pageCount = pages.size
+                )
                 ReflowPageCanvas(
                     page = page,
                     colorTokens = colorTokens,
@@ -284,6 +298,29 @@ fun ReflowContinuousScrollViewer(
                                     }
                                 }
                             )
+                        }
+                        .semantics {
+                            contentDescription = pageDescription
+                            onClick(label = controlsDescription) {
+                                if (latestSelection != null) {
+                                    latestOnClearSelection()
+                                } else {
+                                    latestOnToggleBars()
+                                }
+                                true
+                            }
+                            onLongClick(label = selectTextDescription) {
+                                // TalkBack has no pointer coordinates: choose the word nearest the
+                                // middle of this page's visible content.
+                                val charOffset = ReflowSelectionHelper.findUnitOffsetAt(
+                                    page = page,
+                                    tapX = viewportWidthPx / 2f,
+                                    tapY = topOriginPx + (contentBottomPx - topOriginPx) / 2f,
+                                    maxVerticalDistancePx = Float.MAX_VALUE
+                                ) ?: return@onLongClick false
+                                latestOnLongPressCharOffset(charOffset)
+                                true
+                            }
                         }
                 )
             }

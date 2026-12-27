@@ -62,6 +62,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -383,6 +386,11 @@ fun ReaderScreen(
                         )
                     }
                 }
+                // TalkBack order: top bar (0) → page (2) → selection toolbar (3) → bottom chrome (4).
+                .semantics {
+                    isTraversalGroup = true
+                    traversalIndex = 2f
+                }
         ) {
             when (val content = uiState.contentState) {
                 ReaderContentState.Loading -> {
@@ -555,6 +563,10 @@ fun ReaderScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .onSizeChanged { if (fitsBelowSearchRow) searchRowBottomPx = it.height }
+                    .semantics {
+                        isTraversalGroup = true
+                        traversalIndex = 0f
+                    }
             ) {
                 ReaderTopBar(
                     viewModel = viewModel,
@@ -657,6 +669,10 @@ fun ReaderScreen(
                         )
                     }
                     .onSizeChanged { selectionToolbarHeightPx = it.height }
+                    .semantics {
+                        isTraversalGroup = true
+                        traversalIndex = 3f
+                    }
             )
         }
 
@@ -665,7 +681,12 @@ fun ReaderScreen(
 
         // Bottom area: Read Aloud chip + 10s history Back chip + Bottom bar overlay
         Column(
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .semantics {
+                    isTraversalGroup = true
+                    traversalIndex = 4f
+                },
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             val isMiniPlayerVisible = uiState.speechSessionState.isActive || uiState.speechState.isSpeaking
@@ -760,6 +781,10 @@ fun ReaderScreen(
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
                 .padding(top = 72.dp)
+                .semantics {
+                    isTraversalGroup = true
+                    traversalIndex = 5f
+                }
         ) {
             val brightnessText = if (uiState.activeManualBrightness < 0.02f) {
                 val dimPercent = ((-uiState.activeManualBrightness + 0.02f) / 0.77f * 100f)

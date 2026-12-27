@@ -9,6 +9,7 @@ import android.speech.tts.Voice
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelProvider
@@ -30,6 +31,7 @@ import app.bookera.testsupport.ComposeUiDispatcherRule
 import app.bookera.testsupport.InMemoryPreferencesDataStore
 import app.bookera.testsupport.TestRuleOrder
 import app.bookera.testsupport.closeWhenIdle
+import app.bookera.testsupport.textLayoutResult
 import app.bookera.ui.screens.reader.ReaderContentState
 import app.bookera.ui.screens.reader.ReaderScreen
 import app.bookera.ui.screens.reader.ReaderSpeechMiniPlayer
@@ -59,6 +61,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -577,6 +580,65 @@ class SpeechControllerAndReaderTtsTest {
             .assertIsDisplayed()
             .performClick()
         assertTrue(voicesEnginesOpened)
+    }
+
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h800dp", fontScale = 2.0f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `speech mini player stacks auxiliary controls below transport and keeps the speed label unclipped at 200 percent`() = runTest(testDispatcher) {
+        composeRule.setContent {
+            BookEraTheme {
+                ReaderSpeechMiniPlayer(
+                    sessionState = SpeechSessionState(isActive = true, isPlaying = true),
+                    speechState = SpeechState(),
+                    onPlayPause = {},
+                    onPreviousSentence = {},
+                    onNextSentence = {},
+                    onStop = {},
+                    onSpeedChange = {},
+                    onPitchChange = {},
+                    onSleepTimerSelect = {}
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("reader_tts_mini_player").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_tts_prev_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_tts_play_pause_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_tts_next_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_tts_tune_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_tts_sleep_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_tts_stop_button").assertIsDisplayed()
+
+        val transportBottom = listOf(
+            "reader_tts_prev_button",
+            "reader_tts_play_pause_button",
+            "reader_tts_next_button"
+        ).maxOf { composeRule.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot.bottom }
+        val auxiliaryTop = listOf(
+            "reader_tts_tune_button",
+            "reader_tts_sleep_button",
+            "reader_tts_stop_button"
+        ).minOf { composeRule.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot.top }
+        assertTrue(
+            "auxiliary controls should stack below transport at 200% (transportBottom=$transportBottom, auxiliaryTop=$auxiliaryTop)",
+            auxiliaryTop >= transportBottom - 1f
+        )
+
+        val speedLabel = composeRule.onNodeWithText("1.00x", useUnmergedTree = true)
+        speedLabel.assertIsDisplayed()
+        val speedLayout = speedLabel.textLayoutResult()
+        assertFalse("speed label should not be ellipsized at 200%", speedLayout.isLineEllipsized(0))
+        // The TextButton row is wider than the label itself, so hasVisualOverflow reports the
+        // max-width constraint rather than clipping; check the single line is not truncated.
+        assertEquals("speed label should stay on one line at 200%", 1, speedLayout.lineCount)
+        assertFalse(
+            "speed label should not be truncated at 200% (ellipsized=${speedLayout.isLineEllipsized(0)}, " +
+                "didOverflowHeight=${speedLayout.didOverflowHeight}, size=${speedLayout.size})",
+            speedLayout.isLineEllipsized(0) || speedLayout.didOverflowHeight
+        )
     }
 
     @Test

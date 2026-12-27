@@ -25,7 +25,15 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.bookera.R
 import app.bookera.domain.model.BookAnnotation
 import app.bookera.reader.reflow.BookSpanTarget
 import app.bookera.reader.reflow.PaginatedUnit
@@ -86,6 +94,16 @@ fun ReflowPagedCanvasViewer(
     val latestCurrentPage by rememberUpdatedState(currentPageInUnit)
     val latestHighlights by rememberUpdatedState(highlights)
     val latestSelection by rememberUpdatedState(activeSelection)
+
+    val pageDescription = rememberReflowPageDescription(
+        page = currentPage,
+        pageNumber = currentPageInUnit + 1,
+        pageCount = pages.size
+    )
+    val controlsDescription = stringResource(R.string.reader_a11y_show_controls)
+    val selectTextDescription = stringResource(R.string.reader_a11y_select_text)
+    val nextPageLabel = stringResource(R.string.reader_a11y_next_page)
+    val previousPageLabel = stringResource(R.string.reader_a11y_previous_page)
 
     var lastCrossPageTurnAt by remember { mutableLongStateOf(0L) }
 
@@ -243,6 +261,52 @@ fun ReflowPagedCanvasViewer(
                         }
                     }
                 )
+            }
+            .semantics {
+                if (currentPage != null) {
+                    contentDescription = pageDescription
+                }
+                onClick(label = controlsDescription) {
+                    if (latestSelection != null) {
+                        latestOnClearSelection()
+                    } else {
+                        latestOnTapZone(TapZone.CENTER)
+                    }
+                    true
+                }
+                onLongClick(label = selectTextDescription) {
+                    val activePage = latestCurrentPageObj ?: return@onLongClick false
+                    // TalkBack's double-tap-and-hold has no pointer coordinates: select the word
+                    // nearest the centre of the visible page.
+                    val charOffset = ReflowSelectionHelper.findUnitOffsetAt(
+                        page = activePage,
+                        tapX = viewportWidthPx / 2f,
+                        tapY = viewportHeightPx / 2f,
+                        maxVerticalDistancePx = Float.MAX_VALUE
+                    ) ?: return@onLongClick false
+                    latestOnLongPressCharOffset(charOffset)
+                    true
+                }
+                if (pages.isNotEmpty()) {
+                    customActions = listOf(
+                        CustomAccessibilityAction(nextPageLabel) {
+                            if (latestCurrentPage < latestPageCount - 1) {
+                                latestOnNextPage()
+                                true
+                            } else {
+                                false
+                            }
+                        },
+                        CustomAccessibilityAction(previousPageLabel) {
+                            if (latestCurrentPage > 0) {
+                                latestOnPrevPage()
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                    )
+                }
             }
             .testTag("reader_reflow_paged_canvas")
     ) {

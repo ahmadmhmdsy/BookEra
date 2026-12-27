@@ -29,6 +29,7 @@
     <string name="library_refresh">Refresh library</string>
     <string name="library_search">Search library</string>
     <string name="library_search_hint">Search title, author, or file name…</string>
+    <string name="library_search_hint_compact">Search books…</string>
     <string name="library_search_clear">Clear search</string>
     <string name="library_sort">Sort books</string>
     <string name="library_more_actions">More actions</string>
@@ -200,6 +201,12 @@
     <string name="reader_next">Next</string>
     <string name="reader_page_counter">Page %1$d of %2$d</string>
     <string name="reader_page_in_chapter">Page %1$d of %2$d in chapter</string>
+    <string name="reader_a11y_page_with_text">Page %1$d of %2$d. %3$s</string>
+    <string name="reader_a11y_page_number">Page %1$d of %2$d</string>
+    <string name="reader_a11y_show_controls">Show or hide reading controls</string>
+    <string name="reader_a11y_select_text">Select text</string>
+    <string name="reader_a11y_next_page">Next page</string>
+    <string name="reader_a11y_previous_page">Previous page</string>
     <string name="reader_chapter_counter">Section %1$d of %2$d</string>
     <string name="reader_total_percent">%1$d%%</string>
     <string name="reader_page_render_fallback">Preview image unavailable for page %1$d of %2$d.</string>

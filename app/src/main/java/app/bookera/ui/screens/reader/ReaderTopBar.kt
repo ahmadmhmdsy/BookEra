@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,12 +56,29 @@ internal fun ReaderTopBar(
     val readyState = uiState.contentState as? ReaderContentState.Ready
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         val compactBar = maxWidth < 480.dp
+        val density = LocalDensity.current
+        val largeFont = density.fontScale >= 1.5f
+        val titleLineHeight = with(density) { MaterialTheme.typography.titleMedium.lineHeight.toDp() }
+        val subtitleLineHeight = with(density) { MaterialTheme.typography.bodySmall.lineHeight.toDp() }
+        val hasSubtitle = !compactBar && !readyState?.unitTitle.isNullOrBlank()
+        // Compact shows up to three title lines at 200% (two at normal scale); wide shows title +
+        // unit subtitle. Grow the bar with the system font scale so no line is clipped.
+        val compactTitleLines = if (largeFont) 3 else 2
+        val wideTitleLines = if (largeFont) 2 else 1
+        val contentHeight = if (compactBar) {
+            titleLineHeight * compactTitleLines
+        } else {
+            titleLineHeight * wideTitleLines + if (hasSubtitle) subtitleLineHeight else 0.dp
+        }
+        val expandedHeight = (contentHeight + 16.dp)
+            .coerceAtLeast(TopAppBarDefaults.TopAppBarExpandedHeight)
         TopAppBar(
             modifier = Modifier
                 .testTag("reader_top_bar")
                 .onGloballyPositioned { coordinates ->
                     onBottomChanged(coordinates.boundsInRoot().bottom.roundToInt())
                 },
+            expandedHeight = expandedHeight,
             title = {
                 if (compactBar) {
                     // The unit title already appears in the bottom bar, so the
@@ -69,7 +87,7 @@ internal fun ReaderTopBar(
                         text = uiState.bookTitle.ifBlank { stringResource(R.string.reader_title) },
                         style = MaterialTheme.typography.titleMedium,
                         color = tokens.onTopBarContainer,
-                        maxLines = 2,
+                        maxLines = compactTitleLines,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.testTag("reader_top_bar_title")
                     )
@@ -79,7 +97,7 @@ internal fun ReaderTopBar(
                             text = uiState.bookTitle.ifBlank { stringResource(R.string.reader_title) },
                             style = MaterialTheme.typography.titleMedium,
                             color = tokens.onTopBarContainer,
-                            maxLines = 1,
+                            maxLines = wideTitleLines,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.testTag("reader_top_bar_title")
                         )
@@ -88,7 +106,7 @@ internal fun ReaderTopBar(
                             Text(
                                 text = unitTitle,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = tokens.onTopBarContainer.copy(alpha = 0.8f),
+                                color = tokens.onTopBarContainerMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.testTag("reader_top_bar_subtitle")
@@ -318,7 +336,7 @@ internal fun ReaderTopBar(
                                 imageVector = Icons.AutoMirrored.Outlined.VolumeUp,
                                 contentDescription = stringResource(R.string.reader_read_aloud_start),
                                 tint = if (uiState.speechSessionState.isActive) {
-                                    tokens.primary
+                                    tokens.topBarAccent
                                 } else {
                                     tokens.onTopBarContainer
                                 }

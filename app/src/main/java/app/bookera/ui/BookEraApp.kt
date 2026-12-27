@@ -598,7 +598,7 @@ private fun BookEraDrawerSheet(
                 Text(
                     text = stringResource(R.string.drawer_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = tokens.onTopBarContainer.copy(alpha = 0.85f)
+                    color = tokens.onTopBarContainerMuted
                 )
             }
         }

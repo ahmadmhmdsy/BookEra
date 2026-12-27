@@ -445,7 +445,7 @@ private fun ReadiumTopBar(
                     Text(
                         text = chapterTitle,
                         style = MaterialTheme.typography.labelSmall,
-                        color = tokens.onTopBarContainer.copy(alpha = 0.75f),
+                        color = tokens.onTopBarContainerMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.testTag("reader_top_bar_subtitle")

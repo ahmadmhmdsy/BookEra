@@ -668,7 +668,7 @@ A signed, shrunk, benchmarked APK published on GitHub Releases.
 - [human] The user approves publishing
 
 ## T23 — Release readiness (polish and safety)
-- status: todo
+- status: doing
 - milestone: v1.0
 - depends: T13, T14, T17
 - fit: ai-studio=no (local); dsh=yes
@@ -676,6 +676,7 @@ A signed, shrunk, benchmarked APK published on GitHub Releases.
 - split: T23b accessibility; T23c Arabic QA fixes; T23d privacy statement + icon
 - loop-safe: no
 - done-in:
+- progress: 2026-12-27 (dsh): T23b accessibility done for code, automatic and device checks. Content descriptions audited on the running emulator: library 12/12 clickable/long-clickable nodes labelled, reader 6/6, 0 missing (docs/evidence/T23/t23b-device-notes.txt, t23b-device-ui-audit.txt); TalkBack order on library and reader chrome (traversal groups + indices, selection toolbar included); 200% font scale covered by Robolectric tests plus an emulator spot check (library and reader, no clipped text, `font_scale` restored to 1.0); WCAG AA contrast asserted for all five reader modes, both shell themes, top-bar tokens and format badges. verify PASS (docs/evidence/T23/t23b-verify-20261227-084310.txt — 307 tests, 0 failures, 1 allowlisted skip; lint 0 errors, 107 warnings). Open: [human] TalkBack walk-through, T23c Arabic QA, T23d privacy/icon/Arabic name/licences; T23 stays doing.
 
 T23a (offline crash report) moved to T34 on 2026-12-22.
 
