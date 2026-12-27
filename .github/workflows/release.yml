@@ -8,6 +8,8 @@ on:
   # A pull request that changes this file tries the build without signing or publishing.
   pull_request:
     paths: [".github/workflows/release.yml"]
+  # The same build and checks can be run on demand, without signing or publishing.
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:

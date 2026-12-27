@@ -3,6 +3,8 @@
 Pushing a version tag does everything: `.github/workflows/release.yml` tests the app, builds the
 shrunk release APK, checks its permission list, signs it, and publishes it on GitHub Releases with
 a SHA-256 file and the notes from `CHANGELOG.md`. Versions below 1.0 are marked as pre-releases.
+The same build, tests and permission checks run as a dry run on pull requests that change the
+workflow, and on demand with `gh workflow run release.yml`; a dry run neither signs nor publishes.
 
 The release build is shrunk by R8. `app/proguard-rules.pro` keeps the native-library boundary
 (PdfiumAndroid/native methods) and Readium's WebView bridge, and the R8 mapping file is uploaded
