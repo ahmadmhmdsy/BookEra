@@ -1,8 +1,32 @@
 # Releasing BookEra
 
 Pushing a version tag does everything: `.github/workflows/release.yml` tests the app, builds the
-APK, checks that it has no internet permission, signs it, and publishes it on GitHub Releases with
+shrunk release APK, checks its permission list, signs it, and publishes it on GitHub Releases with
 a SHA-256 file and the notes from `CHANGELOG.md`. Versions below 1.0 are marked as pre-releases.
+
+The release build is shrunk by R8. `app/proguard-rules.pro` keeps the native-library boundary
+(PdfiumAndroid/native methods) and Readium's WebView bridge, and the R8 mapping file is uploaded
+with the build artifact so crash reports can be retraced. The build job also enforces the
+permission list: no internet permission and nothing beyond the six permissions BookEra uses
+(all-files access, legacy read access, foreground service, media-playback foreground service,
+notifications and wake lock) plus AndroidX's internal signature permission.
+`.github/workflows/release-compare.yml` rebuilds the unsigned release APK twice and compares the
+bytes; it runs on pull requests that change the release build and can be started by hand.
+
+### Retracing a crash report
+
+The R8 mapping file is never committed. Each Release run uploads it in the `unsigned` artifact
+next to the APK and the notes. To turn the obfuscated names in a crash report back into class,
+method and line names, download `mapping.txt` from the **same** Release run that produced the
+installed APK and run the SDK's retrace tool:
+
+```powershell
+& "$env:ANDROID_HOME\cmdline-tools\latest\bin\retrace.bat" -verbose mapping.txt crash-trace.txt
+```
+
+The crash report in About and the mapping from a different version will not match; keep the
+mapping file for every published release alongside its APK. The mapping file lists internal
+class and method names, so it is for maintainers, not for attaching to public issues.
 
 ## Once: the signing key
 

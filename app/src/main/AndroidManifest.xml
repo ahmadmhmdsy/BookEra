@@ -13,6 +13,12 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Pulled in by Media3 ExoPlayer (through the Readium navigator). BookEra never streams or
+         fetches remote media, so the permission is not used and is removed from the merged manifest. -->
+    <uses-permission
+        android:name="android.permission.ACCESS_NETWORK_STATE"
+        tools:node="remove" />
+
     <queries>
         <intent>
             <action android:name="android.intent.action.TRANSLATE" />

@@ -1,0 +1,104 @@
+# T20a release build and device checks (2026-12-27)
+
+## Build
+BUILD SUCCESSFUL in 9m 56s; 52 actionable tasks: 44 executed, 7 from cache, 1 up-to-date
+unsigned APK: 23640474 bytes; sha256 5DB7B17B055728184FA3816DAD95B0D7079098F928B8A0849E3A9EC62C828031
+mapping: 91312248 bytes
+
+## Permissions (aapt2 dump permissions)
+package: app.bookera
+uses-permission: name='android.permission.MANAGE_EXTERNAL_STORAGE'
+uses-permission: name='android.permission.READ_EXTERNAL_STORAGE' maxSdkVersion='32'
+uses-permission: name='android.permission.FOREGROUND_SERVICE'
+uses-permission: name='android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+uses-permission: name='android.permission.WAKE_LOCK'
+permission: app.bookera.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='app.bookera.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+
+## Native libs / assets kept after R8 and resource shrinking
+lib/arm64-v8a/libandroidx.graphics.path.so
+lib/arm64-v8a/libdatastore_shared_counter.so
+lib/arm64-v8a/libpdfium.so
+lib/arm64-v8a/libpdfiumandroid.so
+lib/armeabi-v7a/libandroidx.graphics.path.so
+lib/armeabi-v7a/libdatastore_shared_counter.so
+lib/armeabi-v7a/libpdfium.so
+lib/armeabi-v7a/libpdfiumandroid.so
+lib/x86/libandroidx.graphics.path.so
+lib/x86/libdatastore_shared_counter.so
+lib/x86/libpdfium.so
+lib/x86/libpdfiumandroid.so
+lib/x86_64/libandroidx.graphics.path.so
+lib/x86_64/libdatastore_shared_counter.so
+lib/x86_64/libpdfium.so
+lib/x86_64/libpdfiumandroid.so
+assets/licenses/apache-2.0.txt
+assets/licenses/bsd-3-clause.txt
+assets/licenses/gpl-2.0-classpath.txt
+assets/licenses/mit.txt
+assets/licenses/ofl-1.1.txt
+assets/readium/fonts/OpenDyslexic-Regular.otf
+
+## QA signing (debug key, QA only; not the release key)
+QA APK sha256 75ADF1268CB40C038FF2FA35393C24A7B564524F84CDBC035DDC79CAB4348F1E
+cert sha256: c4a103636f460152cf1353b3afca99bf9b41740c75412b6db28d07546bc86094 (same as debug build; not printed from keystore)
+
+## Upgrade over debug build (adb install -r, no uninstall, no data clear)
+versionCode=2 minSdk=26 targetSdk=36
+versionName=0.5.0
+flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ]
+privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PARTIALLY_DIRECT_BOOT_AWARE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+lastUpdateTime=2026-12-27 12:25:28
+pkgFlags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ]
+privatePkgFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PARTIALLY_DIRECT_BOOT_AWARE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+android.permission.MANAGE_EXTERNAL_STORAGE: granted=false, flags=[ USER_SET]
+
+## Fatal / ANR check (whole release QA session logcat)
+No FATAL EXCEPTION, no ANR in app.bookera, no AndroidRuntime Process: app.bookera in logcat.
+
+## Screenshots and UI dumps in this folder
+- t20a-after-upgrade-library-122552.png
+- t20a-before-library-120817.png
+- t20a-before-library-120817.xml
+- t20a-before-library2-122519.png
+- t20a-before-readium-122419.png
+- t20a-release-about-123942.png
+- t20a-release-backup-import-ui.xml
+- t20a-release-cbz-123548.png
+- t20a-release-docx-123427.png
+- t20a-release-epub-arabic-122842.png
+- t20a-release-epub-builtin-123021.png
+- t20a-release-epub-readium-123057.png
+- t20a-release-epub-readium-tribute-122722.png
+- t20a-release-fb2-122646.png
+- t20a-release-licence-dialog-124039.png
+- t20a-release-pdf-123508.png
+- t20a-release-readaloud-123652.png
+- t20a-release-readaloud-notification-123754.png
+- t20a-release-readaloud-notification-ui.xml
+- t20a-release-readaloud-reader-ui.xml
+- t20a-release-readaloud-stopped-ui.xml
+- t20a-release-readium-notes-123220.png
+- t20a-release-readium-search-123151.png
+- t20a-release-readium-toc-123207.png
+- t20a-release-settings-backup-124900.png
+- t20a-release-txt-ar-123346.png
+- t20a-release-txt-en-123311.png
+- t20a-release-txt-en-readaloud-123629.png
+
+## Backup export and import (release QA, R8)
+- Settings -> Backup & Restore -> Export backup opened the system save picker (com.android.documentsui PickActivity).
+- Saved /sdcard/Download/BookEra-backup-2026-12-27.zip (5,771 bytes) and pulled a copy to the test machine.
+- ZIP entries: backup.json, settings.json.
+- backup.json: schemaVersion 1, appVersionName 0.5.0, appVersionCode 2, 16 books, 26 reading-progress rows, 8 annotations, 8 reader routes, 2 page views, 0 collections.
+- settings.json: 30 settings keys (reader font/size/margins, theme, language, TTS rate/pitch, storage tier, sort order, etc.).
+- Import & merge backup: picked the same ZIP; preview showed "Exported 2026-12-27 - BookEra 0.5.0 (schema v1)", "Books: 16 - Progress: 26 - Annotations: 8 - Collections: 0 - Fonts: 0", and the merge-by-file-hash note. Confirmed "Merge & restore"; dialog closed back to Settings; no FATAL/ANR in logcat.
+- UI dump of the preview: t20a-release-backup-import-ui.xml.
+
+## Package timestamps after QA release install
+versionCode=2 minSdk=26 targetSdk=36
+versionName=0.5.0
+lastUpdateTime=2026-12-27 12:25:28
+firstInstallTime=2026-12-23 08:15:16
+(firstInstallTime predates the upgrade; lastUpdateTime is the QA release install. No DEBUGGABLE flag.)

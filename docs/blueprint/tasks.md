@@ -642,11 +642,11 @@ Comic archives in RAR format open like CBZ.
 - [device] A CBR sample opens with natural page order
 
 ## T20 — Release
-- status: todo
+- status: doing
 - milestone: v1.0
 - depends: T20a and T20b on T23; T20c on T24
 - split: T20a shrinking, signing setup, permissions; T20b benchmark, 16 KB, upgrade test, store texts; T20c publish on GitHub
-- progress: 2026-12-23 (claude-code): the automatic GitHub release was set up early at the user's request (`.github/workflows/release.yml`, steps for the owner in `docs/releasing.md`). A `v*` tag builds, signs and publishes the APK. Still open: the user's signing key and the three GitHub secrets; no tag has been pushed. README, changelog and screenshots written.
+- progress: 2026-12-23 (claude-code): the automatic GitHub release was set up early at the user's request (`.github/workflows/release.yml`, steps for the owner in `docs/releasing.md`). A `v*` tag builds, signs and publishes the APK. Still open: the user's signing key and the three GitHub secrets; no tag has been pushed. README, changelog and screenshots written. 2026-12-27 (dsh): T20a release hardening implemented and checked locally. R8 code + resource shrinking with explicit Pdfium JNI and Readium WebView keep rules: unsigned release APK 41,137,929 → 23,640,474 bytes (42.5% smaller), mapping 91,312,248 bytes; `aapt2 dump permissions` has only the six app permissions (with `READ_EXTERNAL_STORAGE` maxSdk 32) plus the AndroidX signature permission, no INTERNET/ACCESS_NETWORK_STATE; the `release.yml` build job now fails on any permission outside that allowlist and uploads `mapping.txt`; `release-compare.yml` reruns on release-build PRs. QA copy (debug-signed, not distributable) installed over debug with data kept; every format, Readium decorations/search/contents/notes, background read-aloud notification, About/GPLv3, Settings, scan and backup export/import worked; no FATAL/ANR. verify PASS (docs/evidence/T20/t20a-verify-20261227-124803.txt — 314 tests, 0 failures, 0 errors, 1 allowlisted skip; lint 0 errors, 102 warnings); evidence in docs/evidence/T20/t20a-release-smoke.md. Still open for T20a: owner signing key + two backups + three GitHub secrets + signed release build; T20b and T20c not started; CI two-build compare result recorded in the follow-up commit.
 - fit: ai-studio=no (signing, benchmarks); dsh=yes
 - size: M
 - loop-safe: no

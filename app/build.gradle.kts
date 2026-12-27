@@ -22,9 +22,11 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      // Release signing is added in task T20 (keystore kept outside the repo).
+      // Signing happens outside Gradle: the release workflow builds this unsigned APK and the
+      // isolated publish job signs it with the owner's key (see docs/releasing.md).
     }
     debug {
       // Local builds sign debug APKs with the standard Android debug key (~/.android/debug.keystore).
