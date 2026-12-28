@@ -19,7 +19,7 @@ Requirements: Android Studio (for the SDK and its bundled JDK), one emulator (AV
 with USB debugging.
 
 ```powershell
-cd E:\antigravity_projects\book_era
+cd path\to\BookEra
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\doctor.ps1      # check the toolchain (read-only)
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-app.ps1     # emulator if needed + build + install + launch
 ```
