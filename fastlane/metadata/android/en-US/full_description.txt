@@ -1,0 +1,37 @@
+BookEra (بوك إيرا) is a free, open-source ebook and document reader for Android, made for people who read in Arabic, English, or both. Your books stay on your device: BookEra has no ads, no accounts and no analytics, and it does not ask Android for internet permission, so it cannot send anything anywhere.
+
+READ YOUR OWN FILES
+
+- EPUB: reflowable books and, through the Readium engine, complex and fixed-layout books
+- PDF: pages, table of contents, passwords, text selection, highlights and search
+- TXT, FB2, DOCX and CBZ comics
+- Library search, covers, collections, reading status, sorting and duplicate detection
+- Two storage modes: full storage access, or only the folders you choose
+
+READING
+
+- Day, night, sepia, twilight and console reading modes
+- Adjustable font, size, weight, line spacing and margins; import your own fonts
+- Pages or continuous scrolling
+- Highlights in five colours, notes and bookmarks, including in PDFs
+- Search inside a book; Arabic search ignores tashkeel and treats alef forms alike
+- Read aloud with the voices installed on your device, including switching between Arabic and English, with a sleep timer
+
+ARABIC AND ENGLISH
+
+- Fully mirrored right-to-left interface and page turning
+- Arabic-capable fonts and right-to-left reading
+
+PRIVATE BY DESIGN
+
+- No internet permission, no ads, no trackers, no update checks
+- Books stay in their own folders; BookEra never keeps a hidden library of copies and never uploads them
+- Read-aloud uses only on-device voices
+- Backup and restore progress, highlights, notes, collections and settings in one ZIP file
+
+FREE SOFTWARE
+
+BookEra is licensed under the GNU General Public License v3.0. Source code, issues and release notes:
+https://github.com/ahmadhmhmdsy/BookEra
+
+Requires Android 8.0 or later.

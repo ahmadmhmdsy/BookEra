@@ -15,6 +15,18 @@ notifications and wake lock) plus AndroidX's internal signature permission.
 `.github/workflows/release-compare.yml` rebuilds the unsigned release APK twice and compares the
 bytes; it runs on pull requests that change the release build and can be started by hand.
 
+### Benchmark build, store metadata and 16 KB pages
+
+`app/build.gradle.kts` has a non-shipping `benchmark` build type (release-like R8 shrinking, debug
+signing, `applicationIdSuffix = ".benchmark"`): it lets a 10,000-book library be scanned in its own
+app data without touching the real install. Never publish an APK built from it. The T20b numbers,
+method and the 16 KB page-size gap are in `docs/evidence/T20/t20b-benchmark.md` and
+`docs/evidence/T20/t20b-16kb-pagesize-check.md`. Store texts and phone screenshots for
+F-Droid/fastlane live in `fastlane/metadata/android/en-US/` and `fastlane/metadata/android/ar/`
+(checked in `docs/evidence/T20/t20b-fastlane-check.md`). The 64-bit native libraries are 16 KB
+aligned and the APK passes `zipalign -c -P 16`, but a run on a 16 KB page-size image or device is
+still needed before release — the installed emulator images use 4 KB pages.
+
 ### Retracing a crash report
 
 The R8 mapping file is never committed. Each Release run uploads it in the `unsigned` artifact

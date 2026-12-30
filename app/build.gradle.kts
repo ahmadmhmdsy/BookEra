@@ -31,6 +31,17 @@ android {
     debug {
       // Local builds sign debug APKs with the standard Android debug key (~/.android/debug.keystore).
     }
+    // T20b: a local measuring build for the 10,000-book benchmark. Same shrinking and resources
+    // as `release`, but signed with the debug key and with its own application id, so a large
+    // generated library never touches the real app's data. Never publish an APK built from this
+    // variant.
+    create("benchmark") {
+      initWith(getByName("release"))
+      applicationIdSuffix = ".benchmark"
+      versionNameSuffix = "-benchmark"
+      signingConfig = signingConfigs.getByName("debug")
+      matchingFallbacks += listOf("release")
+    }
   }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_11

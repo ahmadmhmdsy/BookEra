@@ -1,0 +1,619 @@
+Activity Resolver Table:
+  Full MIME Types:
+      application/epub+zip:
+        12229ac app.bookera/.MainActivity filter ec8a60a
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+        12229ac app.bookera/.MainActivity filter 3c1ee7b
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+      application/pdf:
+        12229ac app.bookera/.MainActivity filter ec8a60a
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+        12229ac app.bookera/.MainActivity filter 3c1ee7b
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+      application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+        12229ac app.bookera/.MainActivity filter ec8a60a
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+        12229ac app.bookera/.MainActivity filter 3c1ee7b
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+      audio/*:
+        e5e3498 app.bookera/androidx.media3.session.BluetoothValidationActivity filter 7b2e4f1
+          Action: "android.intent.action.VIEW"
+          Scheme: "content"
+          Authority: "media": -1
+          Path: "PatternMatcher{PREFIX: /internal/audio/media/}"
+          StaticType: "audio"
+          mPriority=0, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      text/plain:
+        12229ac app.bookera/.MainActivity filter ec8a60a
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+        12229ac app.bookera/.MainActivity filter 3c1ee7b
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+      application/octet-stream:
+        12229ac app.bookera/.MainActivity filter ec8a60a
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+        12229ac app.bookera/.MainActivity filter 3c1ee7b
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+      application/vnd.comicbook+zip:
+        12229ac app.bookera/.MainActivity filter ec8a60a
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+        12229ac app.bookera/.MainActivity filter 3c1ee7b
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+      application/x-fictionbook+xml:
+        12229ac app.bookera/.MainActivity filter ec8a60a
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+        12229ac app.bookera/.MainActivity filter 3c1ee7b
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+
+  Base MIME Types:
+      text:
+        12229ac app.bookera/.MainActivity filter ec8a60a
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+        12229ac app.bookera/.MainActivity filter 3c1ee7b
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+      application:
+        12229ac app.bookera/.MainActivity filter ec8a60a
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+        12229ac app.bookera/.MainActivity filter ec8a60a
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+        12229ac app.bookera/.MainActivity filter ec8a60a
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+        12229ac app.bookera/.MainActivity filter ec8a60a
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+        12229ac app.bookera/.MainActivity filter ec8a60a
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+        12229ac app.bookera/.MainActivity filter ec8a60a
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+        12229ac app.bookera/.MainActivity filter 3c1ee7b
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+        12229ac app.bookera/.MainActivity filter 3c1ee7b
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+        12229ac app.bookera/.MainActivity filter 3c1ee7b
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+        12229ac app.bookera/.MainActivity filter 3c1ee7b
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+        12229ac app.bookera/.MainActivity filter 3c1ee7b
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+        12229ac app.bookera/.MainActivity filter 3c1ee7b
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+
+  Wild MIME Types:
+      audio:
+        e5e3498 app.bookera/androidx.media3.session.BluetoothValidationActivity filter 7b2e4f1
+          Action: "android.intent.action.VIEW"
+          Scheme: "content"
+          Authority: "media": -1
+          Path: "PatternMatcher{PREFIX: /internal/audio/media/}"
+          StaticType: "audio"
+          mPriority=0, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+
+  Schemes:
+      file:
+        12229ac app.bookera/.MainActivity filter ec8a60a
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+      content:
+        12229ac app.bookera/.MainActivity filter ec8a60a
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+        e5e3498 app.bookera/androidx.media3.session.BluetoothValidationActivity filter 7b2e4f1
+          Action: "android.intent.action.VIEW"
+          Scheme: "content"
+          Authority: "media": -1
+          Path: "PatternMatcher{PREFIX: /internal/audio/media/}"
+          StaticType: "audio"
+          mPriority=0, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+
+  Non-Data Actions:
+      android.intent.action.MAIN:
+        12229ac app.bookera/.MainActivity filter b465675
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+
+  MIME Typed Actions:
+      android.intent.action.SEND:
+        12229ac app.bookera/.MainActivity filter 3c1ee7b
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+      android.intent.action.VIEW:
+        12229ac app.bookera/.MainActivity filter ec8a60a
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "application/pdf"
+          StaticType: "application/epub+zip"
+          StaticType: "text/plain"
+          StaticType: "application/x-fictionbook+xml"
+          StaticType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          StaticType: "application/vnd.comicbook+zip"
+          StaticType: "application/octet-stream"
+        e5e3498 app.bookera/androidx.media3.session.BluetoothValidationActivity filter 7b2e4f1
+          Action: "android.intent.action.VIEW"
+          Scheme: "content"
+          Authority: "media": -1
+          Path: "PatternMatcher{PREFIX: /internal/audio/media/}"
+          StaticType: "audio"
+          mPriority=0, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+
+Receiver Resolver Table:
+  Non-Data Actions:
+      androidx.profileinstaller.action.SAVE_PROFILE:
+        c5318d6 app.bookera/androidx.profileinstaller.ProfileInstallReceiver filter 47fdf2d
+          Action: "androidx.profileinstaller.action.SAVE_PROFILE"
+      androidx.profileinstaller.action.INSTALL_PROFILE:
+        c5318d6 app.bookera/androidx.profileinstaller.ProfileInstallReceiver filter c76f757
+          Action: "androidx.profileinstaller.action.INSTALL_PROFILE"
+      androidx.profileinstaller.action.SKIP_FILE:
+        c5318d6 app.bookera/androidx.profileinstaller.ProfileInstallReceiver filter 24e0244
+          Action: "androidx.profileinstaller.action.SKIP_FILE"
+      androidx.profileinstaller.action.BENCHMARK_OPERATION:
+        c5318d6 app.bookera/androidx.profileinstaller.ProfileInstallReceiver filter a3fec62
+          Action: "androidx.profileinstaller.action.BENCHMARK_OPERATION"
+
+Service Resolver Table:
+  Non-Data Actions:
+      androidx.media3.session.MediaSessionService:
+        d09b1f3 app.bookera/.data.speech.SpeechMediaSessionService filter 64afeb0
+          Action: "androidx.media3.session.MediaSessionService"
+
+Domain verification status:
+
+Permissions:
+  Permission [app.bookera.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION] (42be790):
+    sourcePackage=app.bookera
+    uid=10227 gids=[] type=0 prot=signature
+    perm=PermissionInfo{2335604 app.bookera.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION}
+    flags=0x0
+
+Registered ContentProviders:
+  app.bookera/androidx.core.content.FileProvider:
+    Provider{f2907ed app.bookera/androidx.core.content.FileProvider}
+  app.bookera/androidx.startup.InitializationProvider:
+    Provider{330c622 app.bookera/androidx.startup.InitializationProvider}
+
+ContentProvider Authorities:
+  [app.bookera.androidx-startup]:
+    Provider{330c622 app.bookera/androidx.startup.InitializationProvider}
+      applicationInfo=ApplicationInfo{9fa889 app.bookera}
+  [app.bookera.fileprovider]:
+    Provider{f2907ed app.bookera/androidx.core.content.FileProvider}
+      applicationInfo=ApplicationInfo{c4ab08e app.bookera}
+
+Key Set Manager:
+  [app.bookera]
+      Signing KeySets: 65
+
+Packages:
+  Package [app.bookera] (c1cf4f2):
+    appId=10227
+    pkg=Package{89b35e9 app.bookera}
+    codePath=/data/app/~~QZWXbpCjlNLooN8T0WMzrw==/app.bookera-6W0f8q0_8_jpiv-vDV9b0Q==
+    resourcePath=/data/app/~~QZWXbpCjlNLooN8T0WMzrw==/app.bookera-6W0f8q0_8_jpiv-vDV9b0Q==
+    legacyNativeLibraryDir=/data/app/~~QZWXbpCjlNLooN8T0WMzrw==/app.bookera-6W0f8q0_8_jpiv-vDV9b0Q==/lib
+    extractNativeLibs=false
+    primaryCpuAbi=x86_64
+    secondaryCpuAbi=null
+    cpuAbiOverride=null
+    versionCode=2 minSdk=26 targetSdk=36
+    minExtensionVersions=[]
+    versionName=0.5.0
+    hiddenApiEnforcementPolicy=2
+    usesNonSdkApi=false
+    splits=[base]
+    apkSigningVersion=4
+    flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PARTIALLY_DIRECT_BOOT_AWARE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    forceQueryable=false
+    pageSizeCompat=0
+    queriesIntents=[Intent { act=android.intent.action.TRANSLATE }, Intent { act=android.intent.action.PROCESS_TEXT dat=content://*/... typ=text/plain }, Intent { act=android.intent.action.SEND dat=content://*/... typ=text/plain }, Intent { act=android.speech.tts.engine.INSTALL_TTS_DATA }, Intent { act=android.intent.action.TTS_SERVICE }]
+    scannedAsStoppedSystemApp=false
+    supportsScreens=[small, medium, large, xlarge, resizeable, anyDensity]
+    usesOptionalLibraries:
+      androidx.window.extensions
+      androidx.window.sidecar
+    usesLibraryFiles:
+      /system_ext/framework/androidx.window.extensions.jar
+      /system_ext/framework/androidx.window.sidecar.jar
+    timeStamp=2026-12-27 12:25:28
+    lastUpdateTime=2026-12-27 12:25:28
+    installerPackageName=null
+    installerPackageUid=-1
+    initiatingPackageName=com.android.shell
+    originatingPackageName=null
+    packageSource=1
+    loadingProgress=100%
+    loadingCompletedTime=1970-01-01 03:00:00
+    appMetadataFilePath=null
+    appMetadataSource=0
+    signatures=PackageSignatures{af21b75 version:4, signatures:[3b84a998], past signatures:[]}
+    installPermissionsFixed=false
+    pkgFlags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ]
+    privatePkgFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PARTIALLY_DIRECT_BOOT_AWARE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    apexModuleName=null
+    declared permissions:
+      app.bookera.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: prot=signature
+    requested permissions:
+      android.permission.POST_NOTIFICATIONS
+      android.permission.MANAGE_EXTERNAL_STORAGE
+      android.permission.FOREGROUND_SERVICE
+      app.bookera.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+      android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK
+      android.permission.WAKE_LOCK
+    install permissions:
+      android.permission.MANAGE_EXTERNAL_STORAGE: granted=false, flags=[ USER_SET]
+      android.permission.FOREGROUND_SERVICE: granted=true
+      app.bookera.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: granted=true
+      android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK: granted=true
+      android.permission.WAKE_LOCK: granted=true
+    User 0: ceDataInode=352612 deDataInode=74225 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+      installReason=0
+      dataDir=/data/user/0/app.bookera
+      firstInstallTime=2026-12-23 08:15:16
+      uninstallReason=0
+      overlay paths:
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+        /data/resource-cache/com.android.systemui-neutral-Zguq.frro
+        /data/resource-cache/com.android.systemui-accent-8swE.frro
+        /data/resource-cache/com.android.systemui-dynamic-LgG6.frro
+      legacy overlay paths:
+        /product/overlay/NavigationBarModeGestural/NavigationBarModeGesturalOverlay.apk
+      runtime permissions:
+        android.permission.POST_NOTIFICATIONS: granted=false, flags=[ USER_SET|USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+      enabledComponents:
+        androidx.appcompat.app.AppLocalesMetadataHolderService
+
+Queries:
+  system apps queryable: false
+  queries via forceQueryable:
+  queries via package name:
+  queries via component:
+    com.google.android.as:
+      app.bookera
+    com.google.android.settings.intelligence:
+      app.bookera
+    com.google.android.apps.docs:
+      app.bookera
+    com.google.android.apps.maps:
+      app.bookera
+    com.google.android.apps.photos:
+      app.bookera
+    com.google.android.gm:
+      app.bookera
+    com.google.android.apps.accessibility.voiceaccess:
+      app.bookera
+    com.google.android.youtube:
+      app.bookera
+    com.google.android.apps.youtube.music:
+      app.bookera
+    app.bookera:
+      com.google.android.bluetooth
+      com.google.android.apps.messaging
+      com.google.android.googlequicksearchbox
+      com.android.chrome
+      com.google.android.apps.docs
+      com.google.android.gm
+  queryable via interaction:
+    User 0:
+      [android,com.android.emulator.multidisplay,com.android.inputdevices,com.android.server.telecom,com.android.dynsystem,com.android.keychain,com.android.DeviceAsWebcam,com.android.providers.settings,com.android.localtransport,com.android.location.fused,com.android.settings]:
+        app.bookera
+      com.google.android.documentsui:
+        app.bookera
+      [com.android.providers.downloads,com.android.providers.downloads.ui,com.android.soundpicker,com.android.mtp,com.android.providers.media]:
+        app.bookera
+      com.google.android.as:
+        app.bookera
+      com.google.android.gms:
+        app.bookera
+      com.google.android.inputmethod.latin:
+        app.bookera
+      com.google.android.webview:
+        app.bookera
+      com.google.android.apps.nexuslauncher:
+        app.bookera
+      com.android.systemui:
+        app.bookera
+      app.bookera:
+        com.google.android.webview
+      app.bookera:
+        [com.android.providers.downloads,com.android.providers.downloads.ui,com.android.soundpicker,com.android.mtp,com.android.providers.media]
+  queryable via uses-library:
+
+Dexopt state:
+  [app.bookera]
+    path: /data/app/~~QZWXbpCjlNLooN8T0WMzrw==/app.bookera-6W0f8q0_8_jpiv-vDV9b0Q==/base.apk
+      x86_64: [status=run-from-apk] [reason=unknown] [primary-abi]
+        [location is error]

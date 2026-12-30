@@ -52,7 +52,7 @@ There is no public release yet. When the first one is ready, the APK will be on 
 | Format | Status |
 |---|---|
 | TXT, FB2, DOCX | Supported |
-| EPUB | Supported for ordinary books; complex and fixed layouts are planned |
+| EPUB | Supported, including complex and fixed layouts |
 | PDF | Pages, table of contents, passwords, text selection, highlights and search |
 | CBZ comics | Supported |
 | MOBI, AZW3, DjVu, DOC, RTF, ODT, CHM, CBR | Planned after version 1.0 |

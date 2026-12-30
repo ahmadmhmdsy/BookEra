@@ -1,0 +1,9 @@
+First public test build of BookEra, an offline reader for books and documents. No ads, no accounts, no internet permission.
+
+- Reads EPUB, PDF, FB2, DOCX, TXT and CBZ.
+- Highlights in 5 colours with notes, bookmarks and in-book search.
+- Read-aloud with on-device voices.
+- Arabic and English interface with right-to-left page turning.
+- Backup of progress, highlights and settings to a ZIP file.
+
+Known limits: very complex EPUB layouts, scanned PDFs and CBR files.
