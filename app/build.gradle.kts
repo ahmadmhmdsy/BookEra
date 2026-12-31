@@ -56,6 +56,8 @@ android {
     unitTests {
       isIncludeAndroidResources = true
       all {
+        // Print the whole error in the build log: without it a failure on GitHub shows only a line number.
+        it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
         val androidAllPath = "org/robolectric/android-all-instrumented/16-robolectric-13921718-i7"
         val m2Repo = File(System.getProperty("user.home"), ".m2/repository")
         val m2RobolectricDir = File(m2Repo, androidAllPath)

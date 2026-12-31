@@ -30,6 +30,11 @@ The same code gives the same test result every time, on Windows and on Linux.
 - Tests shared one settings file, and Windows refuses to rename over a file that is open. They now use `InMemoryPreferencesDataStore`.
 - `BookEraAppRestoreTest` pressed "next" before the chapter had been split into pages for the real screen. It now waits for the page count.
 
+## Found later in the Release workflow (2026-12-31)
+- `PdfReaderTest`, locked book: an app bug, not a slow machine. When a password was checked within one frame the password card stayed on screen with the wrong password in it, and the next attempt was typed after it. The card now empties the field with each attempt (`ReaderPasswordCardTest`).
+- `BackupManagerTest` reported an error left by an earlier test. It and six other tests still closed the database in `@After`; they now use `CloseAppDataRule`. The error text was not in the log, so this cause is the likely one, not a proven one.
+- The Release workflow ran the tests beside R8, which made both faults far more likely. It now runs them first. Test failures print their full error and the Release workflow keeps its reports.
+
 ## Rules for new UI tests
 - Use `androidx.compose.ui.test.junit4.v2.createComposeRule`.
 - Take rule orders from `TestRuleOrder`; close databases in `CloseAppDataRule`, never in `@After`.

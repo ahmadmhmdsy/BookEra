@@ -24,6 +24,9 @@ import app.bookera.domain.model.AnnotationColorKey
 import app.bookera.domain.model.AnnotationKind
 import app.bookera.domain.model.ReadingStatus
 import app.bookera.domain.model.StorageAccessTier
+import app.bookera.testsupport.CloseAppDataRule
+import app.bookera.testsupport.TestRuleOrder
+import app.bookera.testsupport.closeWhenIdle
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -33,7 +36,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -52,8 +54,11 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class BookDiscoveryTest {
 
-    @get:Rule
+    @get:Rule(order = TestRuleOrder.TEMP_FILES)
     val tempFolder = TemporaryFolder()
+
+    @get:Rule(order = TestRuleOrder.CLOSE_APP_DATA)
+    val closeAppDataRule = CloseAppDataRule { closeWhenIdle(listOf(database)) }
 
     private lateinit var context: Context
     private lateinit var database: BookEraDatabase
@@ -64,11 +69,6 @@ class BookDiscoveryTest {
         database = Room.inMemoryDatabaseBuilder(context, BookEraDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-    }
-
-    @After
-    fun tearDown() {
-        database.close()
     }
 
     @Test

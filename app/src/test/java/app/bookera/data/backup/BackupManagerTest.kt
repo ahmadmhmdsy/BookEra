@@ -37,6 +37,9 @@ import app.bookera.domain.model.ReaderColorMode
 import app.bookera.domain.model.ReadingStatus
 import app.bookera.domain.model.ShellThemePreset
 import app.bookera.domain.model.StorageAccessTier
+import app.bookera.testsupport.CloseAppDataRule
+import app.bookera.testsupport.TestRuleOrder
+import app.bookera.testsupport.closeWhenIdle
 import java.io.File
 import java.io.IOException
 import java.util.zip.ZipEntry
@@ -50,7 +53,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -69,8 +71,11 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class BackupManagerTest {
 
-    @get:Rule
+    @get:Rule(order = TestRuleOrder.TEMP_FILES)
     val tempFolder = TemporaryFolder()
+
+    @get:Rule(order = TestRuleOrder.CLOSE_APP_DATA)
+    val closeAppDataRule = CloseAppDataRule { closeWhenIdle(dbs) }
 
     private lateinit var context: Context
     private val dbs = mutableListOf<BookEraDatabase>()
@@ -79,11 +84,6 @@ class BackupManagerTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
-    }
-
-    @After
-    fun tearDown() {
-        dbs.forEach { runCatching { it.close() } }
     }
 
     private fun newDb(): BookEraDatabase =

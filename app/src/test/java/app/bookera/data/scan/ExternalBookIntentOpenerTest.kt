@@ -6,13 +6,16 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.bookera.core.contracts.BookFormat
 import app.bookera.data.local.BookEraDatabase
+import app.bookera.testsupport.CloseAppDataRule
+import app.bookera.testsupport.TestRuleOrder
+import app.bookera.testsupport.closeWhenIdle
 import java.io.ByteArrayInputStream
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -22,6 +25,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class ExternalBookIntentOpenerTest {
+
+    @get:Rule(order = TestRuleOrder.CLOSE_APP_DATA)
+    val closeAppDataRule = CloseAppDataRule { closeWhenIdle(listOf(database)) }
 
     private lateinit var context: Context
     private lateinit var database: BookEraDatabase
@@ -37,11 +43,6 @@ class ExternalBookIntentOpenerTest {
         Shadows.shadowOf(context.contentResolver).registerInputStreamSupplier(contentUri) {
             ByteArrayInputStream(bytes)
         }
-    }
-
-    @After
-    fun tearDown() {
-        database.close()
     }
 
     @Test

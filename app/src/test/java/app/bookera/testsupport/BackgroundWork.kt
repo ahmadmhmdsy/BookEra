@@ -62,6 +62,15 @@ fun CloseAppDataRule.closeWhenIdle(container: AppContainer) {
     }
 }
 
+/** Closes databases the test built itself once their queries have ended. */
+fun CloseAppDataRule.closeWhenIdle(databases: List<BookEraDatabase>) {
+    try {
+        awaitRoomIdle(::idleMainLooper)
+    } finally {
+        databases.forEach { it.close() }
+    }
+}
+
 /** Ends every ViewModel, then closes every container, even when one of them fails. */
 fun CloseAppDataRule.closeWhenIdle(viewModelStores: List<ViewModelStore>, containers: List<AppContainer>) {
     val failures = viewModelStores.map { runCatching { it.clearAndAwait(::idleMainLooper) } } +

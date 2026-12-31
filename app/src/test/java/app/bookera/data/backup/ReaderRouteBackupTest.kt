@@ -9,12 +9,14 @@ import app.bookera.data.fonts.CustomFontImporter
 import app.bookera.data.local.BookEraDatabase
 import app.bookera.data.local.entity.ReaderRouteEntity
 import app.bookera.data.repository.SettingsRepository
+import app.bookera.testsupport.CloseAppDataRule
+import app.bookera.testsupport.TestRuleOrder
+import app.bookera.testsupport.closeWhenIdle
 import java.io.File
 import java.util.zip.ZipFile
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -31,8 +33,11 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class ReaderRouteBackupTest {
 
-    @get:Rule
+    @get:Rule(order = TestRuleOrder.TEMP_FILES)
     val tempFolder = TemporaryFolder()
+
+    @get:Rule(order = TestRuleOrder.CLOSE_APP_DATA)
+    val closeAppDataRule = CloseAppDataRule { closeWhenIdle(dbs) }
 
     private lateinit var context: Context
     private val dbs = mutableListOf<BookEraDatabase>()
@@ -40,11 +45,6 @@ class ReaderRouteBackupTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
-    }
-
-    @After
-    fun tearDown() {
-        dbs.forEach { runCatching { it.close() } }
     }
 
     private fun newDb(): BookEraDatabase =

@@ -48,7 +48,15 @@ internal fun ReaderPasswordCard(
     val tokens = LocalAppThemeTokens.current
     // Plain remember on purpose: saved instance state could write the password to disk.
     var password by remember { mutableStateOf("") }
-    val submit = { if (password.isNotEmpty()) onSubmit(password) }
+    // Empty the field with each attempt. A small file is checked so fast that this card may never leave
+    // the screen, and the next attempt would then be typed after the wrong password.
+    val submit = {
+        val entered = password
+        if (entered.isNotEmpty()) {
+            password = ""
+            onSubmit(entered)
+        }
+    }
 
     Surface(
         shape = RoundedCornerShape(18.dp),

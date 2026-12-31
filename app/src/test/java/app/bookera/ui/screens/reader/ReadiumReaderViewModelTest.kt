@@ -120,8 +120,8 @@ class ReadiumReaderViewModelTest {
         idleMainLooper()
     }
 
-    // The Release workflow runs this suite beside R8 in the same Gradle invocation; a loaded
-    // runner can pause a Robolectric test for several seconds, so keep a generous wall-clock margin.
+    // A loaded machine can pause a Robolectric test for several seconds, so keep a generous
+    // wall-clock margin.
     private fun awaitState(
         timeoutMs: Long = 60_000L,
         predicate: (ReadiumReaderUiState) -> Boolean

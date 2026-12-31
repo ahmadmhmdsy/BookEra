@@ -22,14 +22,17 @@ import app.bookera.domain.model.AnnotationColorKey
 import app.bookera.domain.model.AnnotationKind
 import app.bookera.domain.model.LibrarySortOption
 import app.bookera.domain.model.ReadingStatus
+import app.bookera.testsupport.CloseAppDataRule
+import app.bookera.testsupport.TestRuleOrder
+import app.bookera.testsupport.closeWhenIdle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -38,6 +41,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class BookEraDaoTest {
+
+    @get:Rule(order = TestRuleOrder.CLOSE_APP_DATA)
+    val closeAppDataRule = CloseAppDataRule { closeWhenIdle(listOf(database)) }
 
     private lateinit var database: BookEraDatabase
     private lateinit var bookDao: BookDao
@@ -57,11 +63,6 @@ class BookEraDaoTest {
         annotationDao = database.annotationDao()
         collectionDao = database.collectionDao()
         watchedFolderDao = database.watchedFolderDao()
-    }
-
-    @After
-    fun tearDown() {
-        database.close()
     }
 
     @Test

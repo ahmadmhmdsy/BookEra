@@ -38,8 +38,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      # The tests run before the release build, not beside it: R8 takes most of the machine, and tests
+      # that wait for background work then time out.
+      - run: bash ./gradlew testDebugUnitTest lintDebug --no-build-cache --console=plain
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
       # No build cache, so the APK can be compared with one built elsewhere from the same source.
-      - run: bash ./gradlew testDebugUnitTest lintDebug assembleRelease --no-build-cache --console=plain
+      - run: bash ./gradlew assembleRelease --no-build-cache --console=plain
       - name: The release APK must request only the permissions BookEra uses
         run: |
           tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
