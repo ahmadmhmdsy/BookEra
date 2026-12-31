@@ -454,7 +454,7 @@
     <string name="about_pledge_title">Privacy &amp; Offline Pledge</string>
     <string name="about_pledge_body">BookEra collects nothing. It has no ads, accounts, analytics or update check, and it does not ask Android for internet permission, so it cannot send anything anywhere. Read-aloud uses only voices installed on your device.\n\nYour books stay in their own folders. BookEra never keeps a hidden library of copies and never uploads them. When you open a book from another app, BookEra may keep a temporary private copy while the book is open.</string>
     <string name="about_privacy_contact">Contact: %1$s</string>
-    <string name="about_privacy_contact_url" translatable="false">https://github.com/ahmadhmhmdsy/BookEra/issues</string>
+    <string name="about_privacy_contact_url" translatable="false">https://github.com/ahmadmhmdsy/BookEra/issues</string>
     <string name="about_license_title">Open Source License (GNU GPLv3)</string>
     <string name="about_license_notice">BookEra is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.\n\nThis program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.</string>
     <string name="about_license_unavailable">The full GNU GPLv3 license text could not be loaded from the app\'s assets.</string>

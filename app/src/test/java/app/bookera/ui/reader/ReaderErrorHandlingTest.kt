@@ -515,7 +515,7 @@ class ReaderErrorHandlingTest {
         composeRule.onNodeWithTag("about_privacy_contact")
             .performScrollTo()
             .assertIsDisplayed()
-            .assertTextContains("Contact: https://github.com/ahmadhmhmdsy/BookEra/issues")
+            .assertTextContains("Contact: https://github.com/ahmadmhmdsy/BookEra/issues")
         composeRule.onNodeWithTag("about_fonts_section").performScrollTo()
         composeRule.onNodeWithText("OpenDyslexic").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Source Serif 4").performScrollTo().assertIsDisplayed()

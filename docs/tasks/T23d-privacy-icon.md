@@ -23,9 +23,9 @@ complete list of library and font licences in About.
 ## Decisions used in this implementation (proposed; user sign-off open)
 | Item | Chosen value | Why |
 |---|---|---|
-| Arabic app name | `بوك إيرا` (English stays `BookEra`) | The name written in the T23 requirement. Needs the user's confirmation. |
+| Arabic app name | `عصر الكتاب` (English stays `BookEra`) | Chosen by the user on 2026-12-31. It replaces `بوك إيرا`, which the entries below from 2026-12-27 still show. |
 | Launcher icon | Vector redraw of the current open book + gold ribbon on teal, plus a monochrome layer | Keeps the identity already on the home screen while removing the AI-generated bitmap and adding themed-icon support. Needs the user's visual sign-off. |
-| Contact | GitHub Issues: https://github.com/ahmadhmhmdsy/BookEra/issues | Public, already linked from the README, no personal email published. |
+| Contact | GitHub Issues: https://github.com/ahmadmhmdsy/BookEra/issues | Public, already linked from the README, no personal email published. |
 | OpenDyslexic | Replace the bundled Bitstream/CC-BY 2.001 file with the current upstream SIL OFL 1.1 build (`OpenDyslexic-Regular.otf`, upstream GitHub repo) | Resolves the licence T35 flagged; keeps the reading option. |
 | Privacy text | Below (EN + AR), used in About, README.md and README.ar.md | Matches the behaviour T23c tested, including the temporary private cache for books opened from another app. |
 
@@ -41,7 +41,7 @@ English:
 > uploads them. When you open a book from another app, BookEra may keep a temporary private copy
 > while the book is open.
 >
-> Contact: https://github.com/ahmadhmhmdsy/BookEra/issues
+> Contact: https://github.com/ahmadmhmdsy/BookEra/issues
 
 Arabic:
 
@@ -52,7 +52,7 @@ Arabic:
 > تبقى كتبك في مجلداتها. ولا يحتفظ BookEra بمكتبة مخفية من النسخ ولا يرفعها إلى أي مكان. وعند فتح كتاب من
 > تطبيق آخر قد يحتفظ BookEra بنسخة خاصة مؤقتة منه ما دام الكتاب مفتوحًا.
 >
-> للتواصل: https://github.com/ahmadhmhmdsy/BookEra/issues
+> للتواصل: https://github.com/ahmadmhmdsy/BookEra/issues
 
 Note for the user: the blueprint requirement says "files never copied"; the app has always kept a
 temporary private cache copy for a book opened from another app (documented in the README since

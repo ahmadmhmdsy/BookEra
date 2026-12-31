@@ -688,7 +688,7 @@ Everything a public v1 needs besides features.
 - Accessibility: content descriptions on all icon buttons, TalkBack order on library and reader chrome, 200% font scale without clipping, WCAG AA contrast for text in all 5 reader modes and both shell themes.
 - Arabic QA: fix the issues found in a reading session with 2–3 real Arabic books (RTL paging, tashkeel clipping, justification, search, TTS language switching); list them in docs/evidence/T23/arabic-qa.md first.
 - Privacy statement in About (both languages): no data collected, no network access, files never copied, and read-aloud uses only on-device voices; the same text in README.
-- Final launcher icon (adaptive, monochrome for themed icons) replacing the AI Studio-generated image; app name "BookEra" / "بوك إيرا" (confirm Arabic name with the user).
+- Final launcher icon (adaptive, monochrome for themed icons) replacing the AI Studio-generated image; app name "BookEra" / "عصر الكتاب" (chosen by the user on 2026-12-31).
 - Complete the list of library and font licences in About.
 
 ### Acceptance

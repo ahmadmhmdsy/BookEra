@@ -173,15 +173,15 @@ class AboutLicenseTest {
     @Test
     @Config(sdk = [36], qualifiers = "ar")
     fun `Arabic resources use the Arabic app name and localized privacy contact`() {
-        assertEquals("بوك إيرا", context.getString(R.string.app_name))
-        assertEquals("حول بوك إيرا", context.getString(R.string.about_title))
+        assertEquals("عصر الكتاب", context.getString(R.string.app_name))
+        assertEquals("حول عصر الكتاب", context.getString(R.string.about_title))
         val contact = context.getString(
             R.string.about_privacy_contact,
             context.getString(R.string.about_privacy_contact_url)
         )
-        assertEquals("للتواصل: https://github.com/ahmadhmhmdsy/BookEra/issues", contact)
+        assertEquals("للتواصل: https://github.com/ahmadmhmdsy/BookEra/issues", contact)
         assertTrue(
-            context.getString(R.string.about_pledge_body).contains("لا يجمع BookEra أي بيانات")
+            context.getString(R.string.about_pledge_body).contains("لا يجمع تطبيق عصر الكتاب أي بيانات")
         )
     }
 }

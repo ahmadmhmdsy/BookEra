@@ -15,7 +15,7 @@ Open source, no ads, no accounts, no internet permission.**
 
 </div>
 
-BookEra (بوك إيرا in Arabic) is an ebook and document reader for Android, built for people who
+BookEra (عصر الكتاب in Arabic) is an ebook and document reader for Android, built for people who
 read in Arabic, English, or both. Your books stay on your device, and the app cannot go online.
 
 <p align="center">
@@ -27,10 +27,10 @@ read in Arabic, English, or both. Your books stay on your device, and the app ca
 
 ## Download
 
-There is no public release yet. When the first one is ready, the APK will be on the
-[Releases page](https://github.com/ahmadmhmdsy/BookEra/releases). To be told about it, choose
-**Watch → Custom → Releases** at the top of this page. Until then you can
-[build the app yourself](#build-from-source).
+APK files are published on the [Releases page](https://github.com/ahmadmhmdsy/BookEra/releases).
+The first one, 1.0.0-rc1, is a test version and is marked **Pre-release**; the page is empty until it
+is out. To be told about new versions, choose **Watch → Custom → Releases** at the top of this page.
+You can also [build the app yourself](#build-from-source).
 
 ## Features
 
@@ -67,7 +67,7 @@ Your books stay in their own folders. BookEra never keeps a hidden library of co
 uploads them. When you open a book from another app, BookEra may keep a temporary private copy
 while the book is open.
 
-Contact: [GitHub Issues](https://github.com/ahmadhmhmdsy/BookEra/issues).
+Contact: [GitHub Issues](https://github.com/ahmadmhmdsy/BookEra/issues).
 
 ## Questions
 

@@ -1,4 +1,4 @@
-BookEra (بوك إيرا) is a free, open-source ebook and document reader for Android, made for people who read in Arabic, English, or both. Your books stay on your device: BookEra has no ads, no accounts and no analytics, and it does not ask Android for internet permission, so it cannot send anything anywhere.
+BookEra (عصر الكتاب) is a free, open-source ebook and document reader for Android, made for people who read in Arabic, English, or both. Your books stay on your device: BookEra has no ads, no accounts and no analytics, and it does not ask Android for internet permission, so it cannot send anything anywhere.
 
 READ YOUR OWN FILES
 
@@ -32,6 +32,6 @@ PRIVATE BY DESIGN
 FREE SOFTWARE
 
 BookEra is licensed under the GNU General Public License v3.0. Source code, issues and release notes:
-https://github.com/ahmadhmhmdsy/BookEra
+https://github.com/ahmadmhmdsy/BookEra
 
 Requires Android 8.0 or later.

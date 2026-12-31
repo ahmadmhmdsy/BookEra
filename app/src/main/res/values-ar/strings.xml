@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">بوك إيرا</string>
+    <string name="app_name">عصر الكتاب</string>
 
     <!-- Navigation & Drawer -->
     <string name="nav_open_drawer">فتح قائمة التنقل</string>
@@ -43,7 +43,7 @@
     <string name="library_scanning_progress">جارٍ فحص المكتبة (%1$d/%2$d)…</string>
     <string name="library_scanning_discovering">جارٍ البحث عن الكتب…</string>
     <string name="library_empty_title">مكتبتك فارغة</string>
-    <string name="library_empty_body">ستظهر هنا الكتب والمستندات التي تفتحها على جهازك. لا ينسخ BookEra ملفاتك ولا يتصل بالإنترنت إطلاقاً، ويحتفظ فقط بصور الأغلفة المصغرة محلياً.</string>
+    <string name="library_empty_body">ستظهر هنا الكتب والمستندات التي تفتحها على جهازك. لا ينسخ تطبيق عصر الكتاب ملفاتك ولا يتصل بالإنترنت إطلاقاً، ويحتفظ فقط بصور الأغلفة المصغرة محلياً.</string>
     <string name="library_empty_formats_hint">الصيغ المدعومة: EPUB وPDF وTXT وFB2 وDOCX وCBZ (بالإضافة إلى MOBI وAZW3 وDJVU وDOC وRTF وODT وCHM وCBR قريباً)</string>
     <string name="library_empty_scoped_hint">استخدم إضافة مجلد أو فتح ملفات لإضافة كتب من جهازك.</string>
     <string name="library_book_coming_soon">قريباً</string>
@@ -82,12 +82,12 @@
     <string name="book_action_details">التفاصيل</string>
     <string name="book_action_move_to_trash">نقل إلى المهملات</string>
     <string name="book_action_restore">استعادة</string>
-    <string name="book_moved_to_trash_message">تم إخفاء الكتاب في BookEra. يبقى الملف الأصلي محفوظاً على جهازك.</string>
+    <string name="book_moved_to_trash_message">تم إخفاء الكتاب في تطبيق عصر الكتاب. يبقى الملف الأصلي محفوظاً على جهازك.</string>
     <string name="book_restored_message">تمت استعادة الكتاب إلى المكتبة</string>
     <string name="book_share_failed">تعذّرت مشاركة هذا الملف</string>
     <string name="external_open_failed">تعذّر فتح هذا الملف</string>
     <string name="book_path_copied">تم نسخ مسار الملف</string>
-    <string name="trash_safety_notice">سلة المهملات تخفي الكتب داخل BookEra فقط؛ ولا تحذف ملفاتك من الجهاز أبداً.</string>
+    <string name="trash_safety_notice">سلة المهملات تخفي الكتب داخل تطبيق عصر الكتاب فقط؛ ولا تحذف ملفاتك من الجهاز أبداً.</string>
 
     <!-- Collections -->
     <string name="collection_create">إنشاء مجموعة</string>
@@ -167,8 +167,8 @@
     <string name="storage_action_use_scoped">استخدام الوصول المحدد</string>
 
     <string name="all_files_explanation_title">الوصول إلى جميع الملفات</string>
-    <string name="all_files_explanation_lead">اسمح لتطبيق BookEra باكتشاف كتبك ومستنداتك تلقائياً في وحدة التخزين دون الحاجة لاختيار كل مجلد يدوياً.</string>
-    <string name="all_files_explanation_point_offline">خصوصية كاملة دون اتصال: لا يملك BookEra صلاحية الإنترنت ولا ينسخ ملفاتك أو يرفعها أبداً.</string>
+    <string name="all_files_explanation_lead">اسمح لتطبيق عصر الكتاب باكتشاف كتبك ومستنداتك تلقائياً في وحدة التخزين دون الحاجة لاختيار كل مجلد يدوياً.</string>
+    <string name="all_files_explanation_point_offline">خصوصية كاملة دون اتصال: لا يملك تطبيق عصر الكتاب صلاحية الإنترنت ولا ينسخ ملفاتك أو يرفعها أبداً.</string>
     <string name="all_files_explanation_point_skip">تصفية ذكية: يتخطى التطبيق تلقائياً مجلدات Android/data وAndroid/obb والمجلدات المخفية وأي مجلدات تستبعدها.</string>
     <string name="all_files_explanation_point_reversible">قابل للتغيير دائماً: يمكنك التبديل إلى وضع المجلدات والملفات المحددة في أي وقت من الإعدادات.</string>
     <string name="all_files_explanation_continue">المتابعة إلى إعدادات النظام</string>
@@ -180,7 +180,7 @@
     <string name="reader_title">القارئ</string>
     <string name="reader_placeholder_body">مسار قارئ المستندات جاهز للملف %1$s (%2$s).</string>
     <string name="reader_coming_soon_title">قارئ %1$s قادم قريباً</string>
-    <string name="reader_coming_soon_body">تمت فهرسة ملف %1$s في BookEra مع حفظ حالته وبصمته. سيتوفر دعم قراءة %1$s بالكامل قريباً.</string>
+    <string name="reader_coming_soon_body">تمت فهرسة ملف %1$s في تطبيق عصر الكتاب مع حفظ حالته وبصمته. سيتوفر دعم قراءة %1$s بالكامل قريباً.</string>
     <string name="reader_loading">جارٍ فتح الكتاب…</string>
     <string name="reader_error_title">تعذّر فتح الكتاب</string>
     <string name="reader_error_missing_book">لم يتم العثور على هذا الكتاب في مكتبتك.</string>
@@ -189,7 +189,7 @@
     <string name="reader_error_disappeared_title">لم يعد ملف الكتاب متوفراً</string>
     <string name="reader_error_disappeared_body">تم نقل ملف الكتاب أو حذفه أثناء القراءة. عد إلى المكتبة وأعد الفحص إذا كنت قد نقلته لمجلد آخر.</string>
     <string name="reader_error_corrupted_title">ملف تالف أو غير قابل للقراءة</string>
-    <string name="reader_error_corrupted_body">يبدو أن هذا الملف تالف أو لا يطابق بنية مستند صالحة. احتفظ BookEra بسجل الكتاب في مكتبتك.</string>
+    <string name="reader_error_corrupted_body">يبدو أن هذا الملف تالف أو لا يطابق بنية مستند صالحة. احتفظ تطبيق عصر الكتاب بسجل الكتاب في مكتبتك.</string>
     <string name="reader_error_too_large_body">الملف كبير جداً بحيث لا يمكن فتحه</string>
     <string name="reader_back_to_library">العودة إلى المكتبة</string>
     <string name="reader_retry">إعادة المحاولة</string>
@@ -247,7 +247,7 @@
     <string name="reader_thumbnail_strip_desc">مصغّرة الصفحة %1$d</string>
     <string name="reader_page_grid">كل الصفحات</string>
     <string name="reader_password_title">هذا الكتاب مقفل</string>
-    <string name="reader_password_body">أدخل كلمة مرور الكتاب لفتحه. لا يحفظ BookEra كلمة المرور.</string>
+    <string name="reader_password_body">أدخل كلمة مرور الكتاب لفتحه. لا يحفظ تطبيق عصر الكتاب كلمة المرور.</string>
     <string name="reader_password_label">كلمة المرور</string>
     <string name="reader_password_wrong">كلمة المرور غير صحيحة. حاول مرة أخرى.</string>
     <string name="reader_password_open">فتح</string>
@@ -347,7 +347,7 @@
 
     <!-- Voices & engines directory (T31 Phase 1) -->
     <string name="voices_engines_title">الأصوات والمحركات</string>
-    <string name="voices_engines_intro">تستخدم القراءة الصوتية محرك تحويل النص إلى كلام المحدد في إعدادات Android. لا ينزّل BookEra المحركات أو الأصوات.</string>
+    <string name="voices_engines_intro">تستخدم القراءة الصوتية محرك تحويل النص إلى كلام المحدد في إعدادات Android. لا ينزّل تطبيق عصر الكتاب المحركات أو الأصوات.</string>
     <string name="voices_engines_open_system_settings">فتح إعدادات تحويل النص إلى كلام في النظام</string>
     <string name="voices_engines_install_voice_data">تثبيت بيانات الصوت</string>
     <string name="voices_engines_open_settings_failed">تعذّر فتح إعدادات النظام على هذا الجهاز.</string>
@@ -375,7 +375,7 @@
     <string name="voices_engines_badge_network">يحتاج إلى شبكة</string>
     <string name="voices_engines_unknown_language">لغة غير معروفة</string>
     <string name="voices_engines_third_party_title">أصوات ومحركات أخرى</string>
-    <string name="voices_engines_third_party_note">خيارات خارجية للمقارنة. لا ينزّل BookEra هذه التطبيقات أو يثبّتها أو يوصي بها، ولا يزعم أنها أفضل من Google Text-to-Speech. راجع ترخيص كل تطبيق وممارساته في الخصوصية واستخدامه للشبكة قبل التثبيت.</string>
+    <string name="voices_engines_third_party_note">خيارات خارجية للمقارنة. لا ينزّل تطبيق عصر الكتاب هذه التطبيقات أو يثبّتها أو يوصي بها، ولا يزعم أنها أفضل من Google Text-to-Speech. راجع ترخيص كل تطبيق وممارساته في الخصوصية واستخدامه للشبكة قبل التثبيت.</string>
     <string name="voices_engines_links_note">لا تُفتح الروابط إلا عند الضغط عليها، في متصفحك أو في تطبيق يتعامل مع الروابط.</string>
     <string name="voices_engines_google_name">Google Text-to-Speech</string>
     <string name="voices_engines_google_meta">Google · احتكاري · أساسي على أجهزة Android كثيرة</string>
@@ -395,7 +395,7 @@
     <!-- Settings Screen -->
     <string name="settings_title">الإعدادات</string>
     <string name="settings_language_section">اللغة</string>
-    <string name="settings_language_description">اختر لغة واجهة BookEra دون تغيير لغة النظام بالكامل.</string>
+    <string name="settings_language_description">اختر لغة واجهة تطبيق عصر الكتاب دون تغيير لغة النظام بالكامل.</string>
     <string name="settings_language_system">لغة النظام</string>
     <string name="settings_language_english">English</string>
     <string name="settings_language_arabic">العربية</string>
@@ -436,7 +436,7 @@
     <string name="backup_export_success">تم تصدير النسخة الاحتياطية (%1$d كتاب، %2$d تعليق، %3$d مجموعة)</string>
     <string name="backup_export_error">فشل تصدير النسخة الاحتياطية: %1$s</string>
     <string name="backup_preview_title">استعادة النسخة الاحتياطية</string>
-    <string name="backup_preview_meta">تاريخ التصدير %1$s · BookEra %2$s (مخطط v%3$d)</string>
+    <string name="backup_preview_meta">تاريخ التصدير %1$s · عصر الكتاب %2$s (مخطط v%3$d)</string>
     <string name="backup_preview_counts">الكتب: %1$d · التقدم: %2$d · التعليقات: %3$d · المجموعات: %4$d · الخطوط: %5$d</string>
     <string name="backup_preview_settings_yes">يتضمن تفضيلات القارئ والمكتبة (settings.json)</string>
     <string name="backup_preview_settings_no">لا يتضمن ملف settings.json</string>
@@ -448,18 +448,18 @@
     <string name="backup_import_part_fonts">الخطوط</string>
     <string name="backup_import_part_settings">الإعدادات</string>
     <string name="backup_import_part_other">بعض العناصر</string>
-    <string name="backup_error_unsupported_schema">إصدار مخطط النسخة الاحتياطية (%1$d) غير مدعوم. يُرجى تحديث BookEra.</string>
+    <string name="backup_error_unsupported_schema">إصدار مخطط النسخة الاحتياطية (%1$d) غير مدعوم. يُرجى تحديث تطبيق عصر الكتاب.</string>
 
     <!-- About Screen -->
-    <string name="about_title">حول بوك إيرا</string>
+    <string name="about_title">حول عصر الكتاب</string>
     <string name="about_version">الإصدار %1$s</string>
     <string name="about_version_detail">الإصدار %1$s (البناء %2$d)</string>
     <string name="about_tagline">قارئ هادئ وخاص يعمل دون اتصال للكتب والمستندات.</string>
     <string name="about_pledge_title">الخصوصية والعمل دون اتصال</string>
-    <string name="about_pledge_body">لا يجمع BookEra أي بيانات. لا إعلانات ولا حسابات ولا تحليلات ولا فحص للتحديثات، ولا يطلب إذن الإنترنت من أندرويد، فلا يمكنه إرسال أي شيء إلى أي مكان. وتعتمد القراءة الصوتية على الأصوات المثبتة على جهازك فقط.\n\nتبقى كتبك في مجلداتها. ولا يحتفظ BookEra بمكتبة مخفية من النسخ ولا يرفعها إلى أي مكان. وعند فتح كتاب من تطبيق آخر قد يحتفظ BookEra بنسخة خاصة مؤقتة منه ما دام الكتاب مفتوحًا.</string>
+    <string name="about_pledge_body">لا يجمع تطبيق عصر الكتاب أي بيانات. لا إعلانات ولا حسابات ولا تحليلات ولا فحص للتحديثات، ولا يطلب إذن الإنترنت من أندرويد، فلا يمكنه إرسال أي شيء إلى أي مكان. وتعتمد القراءة الصوتية على الأصوات المثبتة على جهازك فقط.\n\nتبقى كتبك في مجلداتها. ولا يحتفظ تطبيق عصر الكتاب بمكتبة مخفية من النسخ ولا يرفعها إلى أي مكان. وعند فتح كتاب من تطبيق آخر قد يحتفظ تطبيق عصر الكتاب بنسخة خاصة مؤقتة منه ما دام الكتاب مفتوحًا.</string>
     <string name="about_privacy_contact">للتواصل: %1$s</string>
     <string name="about_license_title">رخصة البرمجيات الحرة (GNU GPLv3)</string>
-    <string name="about_license_notice">BookEra برنامج حر: يمكنك إعادة توزيعه و/أو تعديله وفق شروط رخصة جنو العمومية (GNU General Public License) كما نشرتها مؤسسة البرمجيات الحرة، سواء الإصدار الثالث من الرخصة أو أي إصدار أحدث.\n\nيُوزع هذا البرنامج على أمل أن يكون مفيداً، ولكن دون أي ضمانات، ولا حتى الضمان الضمني لقابلية التسويق أو الملاءمة لغرض معين.</string>
+    <string name="about_license_notice">عصر الكتاب (BookEra) برنامج حر: يمكنك إعادة توزيعه و/أو تعديله وفق شروط رخصة جنو العمومية (GNU General Public License) كما نشرتها مؤسسة البرمجيات الحرة، سواء الإصدار الثالث من الرخصة أو أي إصدار أحدث.\n\nيُوزع هذا البرنامج على أمل أن يكون مفيداً، ولكن دون أي ضمانات، ولا حتى الضمان الضمني لقابلية التسويق أو الملاءمة لغرض معين.</string>
     <string name="about_license_unavailable">تعذر تحميل نص رخصة GNU GPLv3 الكامل من ملفات التطبيق.</string>
     <string name="about_view_gpl_button">قراءة نص رخصة GNU GPLv3 كاملاً</string>
     <string name="about_gpl_dialog_title">رخصة جنو العمومية الإصدار 3</string>
@@ -474,7 +474,7 @@
     <string name="about_all_libraries_dialog_title">كل المكتبات مفتوحة المصدر</string>
     <string name="about_fonts_title">الخطوط المرفقة</string>
     <string name="about_libraries_title">المكتبات مفتوحة المصدر</string>
-    <string name="about_libraries_description">يعتمد BookEra دون اتصال على المكتبات مفتوحة المصدر التالية:</string>
+    <string name="about_libraries_description">يعتمد تطبيق عصر الكتاب دون اتصال على المكتبات مفتوحة المصدر التالية:</string>
     <string name="about_license_apache2">رخصة Apache 2.0</string>
     <string name="about_license_bsd3">رخصة BSD 3-Clause</string>
     <string name="about_license_gpl2_classpath">رخصة GNU GPLv2 مع استثناء Classpath</string>
@@ -500,7 +500,7 @@
     <string name="developer_media_fgs_started">تم تشغيل خدمة التشغيل الصوتي الأمامية</string>
     <string name="developer_media_fgs_channel_name">تجربة التشغيل الصوتي</string>
     <string name="developer_media_fgs_channel_desc">إشعار تجريبي لخدمة التشغيل الصوتي الأمامية</string>
-    <string name="developer_media_fgs_notif_title">اختبار التشغيل الصوتي في BookEra</string>
+    <string name="developer_media_fgs_notif_title">اختبار التشغيل الصوتي في تطبيق عصر الكتاب</string>
     <string name="developer_media_fgs_notif_body">الخدمة الأمامية (mediaPlayback) قيد التشغيل</string>
     <string name="developer_media_fgs_stop_action">إيقاف</string>
 
@@ -532,11 +532,11 @@
     <string name="diagnostics_section_logs">سجل الأحداث (آخر %1$d سطراً)</string>
     <string name="diagnostics_none">لا يوجد</string>
     <string name="crash_report_title">تقرير العطل</string>
-    <string name="crash_report_body">أُغلق BookEra بشكل غير متوقع. يحتوي التقرير على الخطأ وإصدار التطبيق وطراز الجهاز وإصدار Android. لا يحتوي على أسماء ملفات أو نصوص كتب، ويبقى على هذا الجهاز ما لم تشاركه.</string>
+    <string name="crash_report_body">أُغلق تطبيق عصر الكتاب بشكل غير متوقع. يحتوي التقرير على الخطأ وإصدار التطبيق وطراز الجهاز وإصدار Android. لا يحتوي على أسماء ملفات أو نصوص كتب، ويبقى على هذا الجهاز ما لم تشاركه.</string>
     <string name="crash_report_none">لم يُسجَّل أي عطل.</string>
     <string name="crash_report_copy">نسخ تقرير العطل</string>
     <string name="crash_report_copied">تم نسخ تقرير العطل</string>
-    <string name="reader_external_link_title">فتح الرابط خارج BookEra؟</string>
+    <string name="reader_external_link_title">فتح الرابط خارج تطبيق عصر الكتاب؟</string>
     <string name="reader_external_link_body">يُفتح هذا الرابط في تطبيق آخر:</string>
     <string name="reader_external_link_open">فتح</string>
     <string name="reader_external_link_cancel">إلغاء</string>
