@@ -49,12 +49,14 @@ internal class ReaderProgressSaver(
         val locator = session.buildCurrentLocator(ready) ?: return
         hasPendingProgressSave = false
         if (locator == lastSavedLocator) return
+        // Set before the write: the next page turn cancels this coroutine but not the write itself. Set
+        // afterwards, a return to the place saved before would look already saved and be lost.
+        lastSavedLocator = locator
         libraryRepository.saveReadingProgress(
             fileHash = book.fileHash,
             locator = locator,
             totalProgression = locator.totalProgression
         )
-        lastSavedLocator = locator
     }
 
     fun cancel() {

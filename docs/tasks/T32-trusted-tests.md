@@ -32,6 +32,7 @@ The same code gives the same test result every time, on Windows and on Linux.
 
 ## Found later in the Release workflow (2026-12-31)
 - `PdfReaderTest`, locked book: an app bug, not a slow machine. When a password was checked within one frame the password card stayed on screen with the wrong password in it, and the next attempt was typed after it. The card now empties the field with each attempt (`ReaderPasswordCardTest`).
+- `PageViewReaderTest`, split spreads: also an app bug. Turning back to the last saved page while a newer page was still being written left the newer page saved, so the book reopened at the wrong place. `ReaderProgressSaver` now records the position before it writes it (`ReaderProgressSaverTest`).
 - `BackupManagerTest` reported an error left by an earlier test. It and six other tests still closed the database in `@After`; they now use `CloseAppDataRule`. The error text was not in the log, so this cause is the likely one, not a proven one.
 - The Release workflow ran the tests beside R8, which made both faults far more likely. It now runs them first. Test failures print their full error and the Release workflow keeps its reports.
 
