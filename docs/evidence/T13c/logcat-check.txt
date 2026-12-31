@@ -1,0 +1,20 @@
+# T13c device logcat check (2026-12-26 09:27:09)
+# Device: emulator-5554
+# Full buffer lines: 1598
+# 'FATAL EXCEPTION' or 'ANR in' matches: 0
+# Error-level (E) lines in buffer: 7
+
+## App error/warning lines
+(none)
+
+## FATAL/ANR matches
+(none)
+
+## All error-level lines
+12-26 09:24:59.080 E/WifiScoringParams(  750): Invalid frequency(-1), using 5G as default rssi array
+12-26 09:26:03.956 E/FeatureFlagsImplExport(32318): android.os.flagging.AconfigStorageReadException: ERROR_PACKAGE_NOT_FOUND: package android.xr cannot be found on the device
+12-26 09:26:05.165 E/PickerDbFacade( 1855): Could not get first date taken millis for media id: 52
+12-26 09:26:09.681 E/FeatureFlagsImplExport(32356): android.os.flagging.AconfigStorageReadException: ERROR_PACKAGE_NOT_FOUND: package android.xr cannot be found on the device
+12-26 09:26:10.890 E/PickerDbFacade( 1855): Could not get first date taken millis for media id: 52
+12-26 09:26:15.382 E/FeatureFlagsImplExport(32390): android.os.flagging.AconfigStorageReadException: ERROR_PACKAGE_NOT_FOUND: package android.xr cannot be found on the device
+12-26 09:26:16.600 E/PickerDbFacade( 1855): Could not get first date taken millis for media id: 52

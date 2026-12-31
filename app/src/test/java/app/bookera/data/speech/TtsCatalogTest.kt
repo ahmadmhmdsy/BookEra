@@ -74,6 +74,10 @@ class TtsCatalogTest {
         assertEquals(Intent.ACTION_VIEW, link.action)
         assertEquals("https://f-droid.org/packages/com.reecedunn.espeak/", link.dataString)
         assertTrue((link.flags and Intent.FLAG_ACTIVITY_NEW_TASK) != 0)
+        assertEquals(
+            "https://Example.org/A",
+            TtsSettingsLauncher.createExternalLinkIntent("HTTPS://Example.org/A").dataString
+        )
     }
 
     @Test

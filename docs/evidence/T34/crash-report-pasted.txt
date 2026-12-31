@@ -1,0 +1,6 @@
+Pasted into the library search field after 'Copy crash report' (2026-12-23, Small_Phone, after: adb shell am crash app.bookera):
+BookEra crash report
+App: 0.5.0 (2)
+Device: Google sdk_gphone64_x86_64 
+
+Link check: tap on the book's link -> 'Open link outside BookEra?' with https://example.com/ -> Open -> Chrome in front (its first-run screen; the page itself was not loaded).

@@ -4,16 +4,19 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
+import app.bookera.testsupport.CloseAppDataRule
+import app.bookera.testsupport.ComposeUiDispatcherRule
+import app.bookera.testsupport.TestRuleOrder
+import app.bookera.testsupport.closeWhenIdle
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
-import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -24,6 +27,15 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class MainActivityPendingIntentTest {
+
+    @get:Rule(order = TestRuleOrder.UI_DISPATCHER)
+    val uiDispatcherRule = ComposeUiDispatcherRule()
+
+    @get:Rule(order = TestRuleOrder.CLOSE_APP_DATA)
+    val closeAppDataRule = CloseAppDataRule {
+        // The Activity runs against the real application container.
+        closeWhenIdle((context.applicationContext as BookEraApplication).container)
+    }
 
     private lateinit var context: Context
     private val uri = Uri.parse("content://bookera.test/slow.txt")
@@ -39,17 +51,6 @@ class MainActivityPendingIntentTest {
         Shadows.shadowOf(context.contentResolver).registerInputStreamSupplier(uri) {
             GatedInputStream(ByteArrayInputStream(bytes), entered, release)
         }
-    }
-
-    @After
-    fun tearDown() {
-        // The Activity test runs against the real application container. Let
-        // pending work finish and close its database so later Robolectric
-        // tests in the same JVM do not contend with it.
-        Shadows.shadowOf(Looper.getMainLooper()).idle()
-        Thread.sleep(200)
-        runCatching { (context.applicationContext as BookEraApplication).container.database.close() }
-        Shadows.shadowOf(Looper.getMainLooper()).idle()
     }
 
     @Test

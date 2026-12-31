@@ -1,0 +1,27 @@
+name: Bug report / بلاغ عن مشكلة
+description: Something doesn't work as it should. Arabic or English.
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened? / ماذا حدث؟
+      description: What you did, what you expected, and what you saw.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: BookEra version / إصدار التطبيق
+      description: "Settings → About"
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Device and Android version / الجهاز وإصدار أندرويد
+  - type: input
+    attributes:
+      label: Book format / صيغة الكتاب
+      placeholder: EPUB, PDF, FB2, DOCX, TXT, CBZ
+  - type: textarea
+    attributes:
+      label: Crash report / تقرير التوقف
+      description: If the app stopped, copy the crash report from Settings → About. Read it before posting; issues are public.

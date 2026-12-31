@@ -1,0 +1,9 @@
+T23c environment restoration and closing state (2026-12-27, emulator-5554)
+topResumedActivity: topResumedActivity=ActivityRecord{181000464 u0 app.bookera/.MainActivity t65}
+system font_scale: null
+hide_error_dialogs after delete: null
+app.bookera media sessions: none
+SpeechMediaSessionService in activity services: none
+
+Reader settings datastore after restore (strings visible; font_size_sp is a binary float):
+"  storage_access_tier  * all_files    reader_continuous_scroll        reader_color_mode  * day    reader_font  * literata "  reader_arabic_alignment  * start    font_size_sp      A

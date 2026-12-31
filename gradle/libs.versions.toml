@@ -28,6 +28,7 @@ paging = "3.3.6"
 kotlinxSerializationJson = "1.8.0"
 pdfiumandroid = "2.0.3"
 readium = "3.4.0"
+media3 = "1.11.0"
 desugarJdkLibs = "2.1.5"
 
 
@@ -71,6 +72,8 @@ pdfiumandroid = { group = "io.legere", name = "pdfiumandroid", version.ref = "pd
 readium-shared = { group = "org.readium.kotlin-toolkit", name = "readium-shared", version.ref = "readium" }
 readium-streamer = { group = "org.readium.kotlin-toolkit", name = "readium-streamer", version.ref = "readium" }
 readium-navigator = { group = "org.readium.kotlin-toolkit", name = "readium-navigator", version.ref = "readium" }
+androidx-media3-common = { group = "androidx.media3", name = "media3-common", version.ref = "media3" }
+androidx-media3-session = { group = "androidx.media3", name = "media3-session", version.ref = "media3" }
 desugar-jdk-libs = { group = "com.android.tools", name = "desugar_jdk_libs", version.ref = "desugarJdkLibs" }
 
 

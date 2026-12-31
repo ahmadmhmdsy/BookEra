@@ -15,20 +15,24 @@ import app.bookera.data.local.entity.AnnotationEntity
 import app.bookera.data.local.entity.BookCollectionCrossRef
 import app.bookera.data.local.entity.BookEntity
 import app.bookera.data.local.entity.CollectionEntity
+import app.bookera.data.local.entity.PageViewEntity
 import app.bookera.data.local.entity.ReadingProgressEntity
 import app.bookera.data.local.entity.WatchedFolderEntity
 import app.bookera.domain.model.AnnotationColorKey
 import app.bookera.domain.model.AnnotationKind
 import app.bookera.domain.model.LibrarySortOption
 import app.bookera.domain.model.ReadingStatus
+import app.bookera.testsupport.CloseAppDataRule
+import app.bookera.testsupport.TestRuleOrder
+import app.bookera.testsupport.closeWhenIdle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -37,6 +41,9 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class BookEraDaoTest {
+
+    @get:Rule(order = TestRuleOrder.CLOSE_APP_DATA)
+    val closeAppDataRule = CloseAppDataRule { closeWhenIdle(listOf(database)) }
 
     private lateinit var database: BookEraDatabase
     private lateinit var bookDao: BookDao
@@ -56,11 +63,6 @@ class BookEraDaoTest {
         annotationDao = database.annotationDao()
         collectionDao = database.collectionDao()
         watchedFolderDao = database.watchedFolderDao()
-    }
-
-    @After
-    fun tearDown() {
-        database.close()
     }
 
     @Test
@@ -117,6 +119,17 @@ class BookEraDaoTest {
             )
         )
 
+        val pageView = PageViewEntity(
+            fileHash = hash,
+            marginLeft = 0.1f,
+            marginTop = 0.05f,
+            marginRight = 0.12f,
+            marginBottom = 0f,
+            splitSpreads = true,
+            updatedAt = 1_700_000_200L
+        )
+        database.pageViewDao().upsert(pageView)
+
         val collectionId = collectionDao.insert(
             CollectionEntity(name = "History", createdAt = 1_700_000_000L)
         )
@@ -139,6 +152,9 @@ class BookEraDaoTest {
 
         val savedCollectionIds = collectionDao.getCollectionIdsForBook(hash)
         assertEquals(listOf(collectionId), savedCollectionIds)
+
+        // Crop and split belong to the file, so they also survive the book leaving the library.
+        assertEquals(pageView, database.pageViewDao().getByFileHash(hash))
 
         // Re-adding the book later automatically reattaches to its surviving progress
         bookDao.insert(
@@ -410,7 +426,10 @@ class BookEraDaoTest {
             .addMigrations(
                 BookEraDatabase.MIGRATION_1_2,
                 BookEraDatabase.MIGRATION_2_3,
-                BookEraDatabase.MIGRATION_3_4
+                BookEraDatabase.MIGRATION_3_4,
+                BookEraDatabase.MIGRATION_4_5,
+                BookEraDatabase.MIGRATION_5_6,
+                BookEraDatabase.MIGRATION_6_7
             )
             .allowMainThreadQueries()
             .build()
@@ -433,6 +452,10 @@ class BookEraDaoTest {
             )
         )
         assertEquals(false, migratedDb.annotationDao().getById(annId)?.isOrphaned)
+
+        val pageView = PageViewEntity("v1-hash", 0.1f, 0.05f, 0.1f, 0f, splitSpreads = true, updatedAt = 200L)
+        migratedDb.pageViewDao().upsert(pageView)
+        assertEquals(pageView, migratedDb.pageViewDao().getByFileHash("v1-hash"))
 
         migratedDb.close()
         dbFile.delete()

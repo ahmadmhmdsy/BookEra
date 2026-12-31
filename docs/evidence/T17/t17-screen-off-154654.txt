@@ -1,0 +1,39 @@
+T17 [device] screen-off continuation (power key)
+started: 2026-12-26T15:46:54.2459347+03:00
+device: emulator-5554 Small_Phone Android 16
+
+--- pre-off (screen on) ---
+  mWakefulness=Awake
+  mWakefulnessChanging=false
+      state=PlaybackState {state=PLAYING(3), position=6079, buffered position=6079, speed=1.0, updated=387802, actions=691, custom actions=[], active item id=4, error=null}
+      metadata: size=4, description=english, Chapter 10: On Quiet Reading and Margins, null
+
+--- after power key: power + media_session ---
+  mWakefulness=Asleep
+  mWakefulnessChanging=false
+      state=PlaybackState {state=PLAYING(3), position=940, buffered position=940, speed=1.0, updated=390811, actions=691, custom actions=[], active item id=5, error=null}
+      metadata: size=4, description=english, Chapter 10: On Quiet Reading and Margins, null
+
+--- screen off t+14s (15:47:11) ---
+      state=PlaybackState {state=PLAYING(3), position=186, buffered position=186, speed=1.0, updated=402841, actions=691, custom actions=[], active item id=7, error=null}
+      metadata: size=4, description=english, Chapter 10: On Quiet Reading and Margins, null
+  * ServiceRecord{a15d6ea u0 app.bookera/.data.speech.SpeechMediaSessionService c:app.bookera}
+    intent={cmp=app.bookera/.data.speech.SpeechMediaSessionService}
+  mWakefulness=Asleep
+  PARTIAL_WAKE_LOCK                 'BookEra:readAloud' ACQ=-2m51s724ms LONG (uid=10227 isFrozen=false pid=3143)
+mWakefulness=0
+
+--- screen off t+28s (15:47:26) ---
+      state=PlaybackState {state=PLAYING(3), position=2624, buffered position=2624, speed=1.0, updated=417876, actions=691, custom actions=[], active item id=8, error=null}
+      metadata: size=4, description=english, Chapter 10: On Quiet Reading and Margins, null
+  mWakefulness=Asleep
+  PARTIAL_WAKE_LOCK                 'BookEra:readAloud' ACQ=-3m5s945ms LONG (uid=10227 isFrozen=false pid=3143)
+mWakefulness=0
+Audio Focus stack entries (last is top of stack):
+  source:android.os.BinderProxy@21890a9 -- pack: app.bookera -- client: android.media.AudioManager@f80ab90app.bookera.data.speech.AndroidAudioFocusController$$ExternalSyntheticLambda0@597bd3e -- gain: GAIN -- flags:  -- loss: none -- notified: true -- limbofalse -- uid: 10227 -- attr: AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH flags=0x800(FLAG_MUTE_HAPTIC)  tags= bundle=null -- sdk:36
+
+
+--- wake key + screen on (15:47:26) ---
+  mWakefulness=Awake
+  mWakefulnessChanging=false
+    topResumedActivity=ActivityRecord{89642153 u0 app.bookera/.MainActivity t52}

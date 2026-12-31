@@ -1,0 +1,33 @@
+T17 [device] Android 16 media-card swipe (shade open, read-aloud PAUSED, keyguard disabled)
+captured: 2026-12-26T16:09:30.1646674+03:00
+device: emulator-5554 Small_Phone Android 16
+
+--- shade before swipe (16:09, media card visible) ---
+      state=PlaybackState {state=PAUSED(2), position=0, buffered position=0, speed=0.0, updated=1582968, actions=693, custom actions=[], active item id=4, error=null}
+    NotificationRecord(0x0245655e: pkg=app.bookera user=UserHandle{0} id=4301 tag=null importance=2 key=0|app.bookera|4301|null|10227: Notification(channel=bookera_read_aloud shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0x00000000 category=transport groupKey=media3_group_key actions=3 vis=PUBLIC))
+Screenshot: t17-card-before-swipe-160930.png
+
+--- immediately after swiping the media card left (16:09:32) ---
+      state=PlaybackState {state=PAUSED(2), position=0, buffered position=0, speed=0.0, updated=1582968, actions=693, custom actions=[], active item id=4, error=null}
+      metadata: size=4, description=english, Chapter 18: On Quiet Reading and Margins, null
+  * ServiceRecord{43d7b15 u0 app.bookera/.data.speech.SpeechMediaSessionService c:app.bookera}
+    intent={cmp=app.bookera/.data.speech.SpeechMediaSessionService}
+    infoAllowStartForeground=[callingPackage: app.bookera; callingUid: 10227; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=app.bookera/.data.speech.SpeechMediaSessionService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+    NotificationRecord(0x0245655e: pkg=app.bookera user=UserHandle{0} id=4301 tag=null importance=2 key=0|app.bookera|4301|null|10227: Notification(channel=bookera_read_aloud shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0x00000000 category=transport groupKey=media3_group_key actions=3 vis=PUBLIC))
+  12-26 15:57:48.323 - 10227 (app.bookera) - ACQ BookEra:readAloud (partial)
+  12-26 16:01:48.404 - 10227 (app.bookera) - REL BookEra:readAloud
+Audio Focus stack entries (last is top of stack):
+Screenshot: t17-card-swiped-160930.png (card gone from the shade; the other notifications remain).
+
+--- after collapsing and reopening the shade (16:09:35) ---
+      state=PlaybackState {state=PAUSED(2), position=0, buffered position=0, speed=0.0, updated=1582968, actions=693, custom actions=[], active item id=4, error=null}
+Screenshot: t17-shade-reopened-160930.png (the card stays hidden while paused; while playing it reappears on a media state change, e.g. the next chapter).
+
+--- finding ---
+On Android 16 the media card is a SystemUI media control, not a dismissible notification: swiping it hides the card only.
+The NotificationRecord (id 4301), the foreground SpeechMediaSessionService and the media session all remain; playback
+continues when playing. The paused media card's UI tree (t17-media-card-ui-1606.xml) has no Dismiss action or button.
+Media3 posts the notification with a deleteIntent (visible in dumpsys notification --noredact); a real notification
+dismissal sends KEYCODE_MEDIA_STOP, which takes the same session-stop -> controller.stop() path as the verified Stop
+button (t17-stop-155140.txt). SystemUI offers no emulator path to invoke that delete intent, so this is recorded as a
+platform limitation rather than an app defect; engine/notification teardown is verified through Stop.

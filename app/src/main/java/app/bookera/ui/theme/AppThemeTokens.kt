@@ -15,6 +15,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -79,6 +80,10 @@ data class AppThemeTokens(
     val isDark: Boolean,
     val topBarContainer: Color,
     val onTopBarContainer: Color,
+    /** Secondary text on [topBarContainer]; precomposited so it can be contrast-tested directly. */
+    val onTopBarContainerMuted: Color,
+    /** Accent for active states and progress drawn on [topBarContainer] (>= 3:1 non-text contrast). */
+    val topBarAccent: Color,
     val background: Color,
     val onBackground: Color,
     val surface: Color,
@@ -125,14 +130,14 @@ fun ReaderColorMode.toTokens(): ReaderColorTokens = when (this) {
     ReaderColorMode.SEPIA -> ReaderColorTokens(
         background = Color(0xFFF4ECD8),
         text = Color(0xFF5B4636),
-        mutedText = Color(0xFF7D6857),
+        mutedText = Color(0xFF75604F),
         accent = Color(0xFF8C531E),
         selection = Color(0x408C531E)
     )
     ReaderColorMode.TWILIGHT -> ReaderColorTokens(
         background = Color(0xFF2B2A33),
         text = Color(0xFFB8B2A7),
-        mutedText = Color(0xFF8E8880),
+        mutedText = Color(0xFF9A948C),
         accent = Color(0xFF9FA8DA),
         selection = Color(0x409FA8DA)
     )
@@ -152,6 +157,8 @@ val ClassicTealWarmPaperTokens = AppThemeTokens(
     isDark = false,
     topBarContainer = Color(0xFF00695C),
     onTopBarContainer = Color(0xFFFFFFFF),
+    onTopBarContainerMuted = Color(0xFFD9E9E7),
+    topBarAccent = Color(0xFFFFD180),
     background = Color(0xFFFAF8F3),
     onBackground = Color(0xFF1C2220),
     surface = Color(0xFFF3EFE6),
@@ -162,7 +169,7 @@ val ClassicTealWarmPaperTokens = AppThemeTokens(
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFC4EAE2),
     onPrimaryContainer = Color(0xFF002923),
-    secondaryAccent = Color(0xFFC48628),
+    secondaryAccent = Color(0xFF905500),
     outline = Color(0xFFC8C0B0),
     drawerContainer = Color(0xFFFAF8F3),
     drawerSelectedContainer = Color(0xFFD6EEE8),
@@ -174,6 +181,8 @@ val SlateDarkTokens = AppThemeTokens(
     isDark = true,
     topBarContainer = Color(0xFF18232C),
     onTopBarContainer = Color(0xFFECF0F5),
+    onTopBarContainerMuted = Color(0xFFCCD1D7),
+    topBarAccent = Color(0xFFE0B25A),
     background = Color(0xFF10171E),
     onBackground = Color(0xFFE5ECF2),
     surface = Color(0xFF18222B),
@@ -198,6 +207,8 @@ private fun ColorScheme.toAppThemeTokens(isDark: Boolean): AppThemeTokens = AppT
     isDark = isDark,
     topBarContainer = primary,
     onTopBarContainer = onPrimary,
+    onTopBarContainerMuted = onPrimary.copy(alpha = 0.85f).compositeOver(primary),
+    topBarAccent = onPrimary,
     background = background,
     onBackground = onBackground,
     surface = surface,

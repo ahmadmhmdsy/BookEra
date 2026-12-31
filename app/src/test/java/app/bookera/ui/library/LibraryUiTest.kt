@@ -4,13 +4,14 @@ import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.bookera.core.contracts.BookFormat
@@ -29,6 +30,22 @@ import app.bookera.data.scan.MetadataExtractionCoordinator
 import app.bookera.domain.model.ReadingStatus
 import app.bookera.domain.model.StorageAccessTier
 import app.bookera.domain.usecase.ObserveLibraryUseCase
+import app.bookera.testsupport.CloseAppDataRule
+import app.bookera.testsupport.ComposeUiDispatcherRule
+import app.bookera.testsupport.accessibleLabel
+import app.bookera.testsupport.clickableNodes
+import app.bookera.testsupport.containsNode
+import app.bookera.testsupport.effectiveTraversalIndex
+import app.bookera.testsupport.orderedTraversalGroupFor
+import app.bookera.testsupport.testTagOrNull
+import app.bookera.testsupport.traversalIndexOrNull
+import app.bookera.testsupport.walkSemantics
+import app.bookera.testsupport.InMemoryPreferencesDataStore
+import app.bookera.testsupport.TestRuleOrder
+import app.bookera.testsupport.awaitOffMainThread
+import app.bookera.testsupport.clearAndAwait
+import app.bookera.testsupport.idleMainLooper
+import app.bookera.testsupport.ownedBy
 import app.bookera.testsupport.textLayoutResult
 import app.bookera.ui.theme.BookEraTheme
 import app.bookera.ui.theme.ClassicTealWarmPaperTokens
@@ -36,17 +53,17 @@ import app.bookera.ui.theme.SlateDarkTokens
 import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -57,6 +74,23 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [36])
 class LibraryUiTest {
 
+    @get:Rule(order = TestRuleOrder.UI_DISPATCHER)
+    val uiDispatcherRule = ComposeUiDispatcherRule()
+
+    @get:Rule(order = TestRuleOrder.TEMP_FILES)
+    val tempFolder = TemporaryFolder()
+
+    @get:Rule(order = TestRuleOrder.CLOSE_APP_DATA)
+    val closeAppDataRule = CloseAppDataRule {
+        try {
+            viewModelStore.clearAndAwait(::idleMainLooper)
+            awaitOffMainThread("Library scan") { scanCoordinator.awaitBackgroundWork() }
+            awaitRoomIdle(::idleMainLooper)
+        } finally {
+            database.close()
+        }
+    }
+
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -66,9 +100,9 @@ class LibraryUiTest {
     private lateinit var annotationRepository: AnnotationRepository
     private lateinit var settingsRepository: SettingsRepository
     private lateinit var viewModel: LibraryViewModel
-    private lateinit var dataStoreDir: File
+    private lateinit var scanCoordinator: LibraryScanCoordinator
+    private val viewModelStore = ViewModelStore()
     private val testDispatcher = UnconfinedTestDispatcher()
-    private val bgScope = TestScope(testDispatcher)
 
     @Before
     fun setUp() {
@@ -80,15 +114,11 @@ class LibraryUiTest {
             bookDao = database.bookDao(),
             readingProgressDao = database.readingProgressDao(),
             collectionDao = database.collectionDao(),
-            watchedFolderDao = database.watchedFolderDao()
+            watchedFolderDao = database.watchedFolderDao(),
+            pageViewDao = database.pageViewDao()
         )
         annotationRepository = AnnotationRepository(database.annotationDao())
-        dataStoreDir = File(context.cacheDir, "test_prefs_${System.nanoTime()}").apply { mkdirs() }
-        val dataStore = PreferenceDataStoreFactory.create(
-            scope = bgScope,
-            produceFile = { File(dataStoreDir, "settings.preferences_pb") }
-        )
-        settingsRepository = SettingsRepository(dataStore)
+        settingsRepository = SettingsRepository(InMemoryPreferencesDataStore())
         val registry: EngineRegistry = DefaultEngineRegistry(emptyList())
         val logger = RingBufferLogger(50)
         val coverCache = CoverCacheManager(context)
@@ -99,7 +129,7 @@ class LibraryUiTest {
             coverCacheManager = coverCache,
             logger = logger
         )
-        val scanCoordinator = LibraryScanCoordinator(
+        scanCoordinator = LibraryScanCoordinator(
             appContext = context,
             bookDao = database.bookDao(),
             watchedFolderDao = database.watchedFolderDao(),
@@ -117,13 +147,7 @@ class LibraryUiTest {
             annotationRepository = annotationRepository,
             settingsRepository = settingsRepository,
             scanCoordinator = scanCoordinator
-        )
-    }
-
-    @After
-    fun tearDown() {
-        database.close()
-        dataStoreDir.deleteRecursively()
+        ).ownedBy(viewModelStore)
     }
 
     @Test
@@ -142,7 +166,7 @@ class LibraryUiTest {
     fun `library displays unavailable badge, duplicate chip, view toggle, and invokes open callback`() = runTest {
         settingsRepository.setStorageAccessTier(StorageAccessTier.ALL_FILES)
 
-        val dupFile = File(dataStoreDir, "dup.epub").apply { writeText("hello") }
+        val dupFile = File(tempFolder.root, "dup.epub").apply { writeText("hello") }
         val b1Id = database.bookDao().insert(
             BookEntity(
                 uri = dupFile.toURI().toString(),
@@ -208,7 +232,7 @@ class LibraryUiTest {
 
     @Test
     fun `trash hides book from library without deleting underlying file and restores cleanly`() = runTest {
-        val realFile = File(dataStoreDir, "real_book.txt").apply { writeText("keep me") }
+        val realFile = File(tempFolder.root, "real_book.txt").apply { writeText("keep me") }
         val bookId = database.bookDao().insert(
             BookEntity(
                 uri = realFile.toURI().toString(),
@@ -274,10 +298,11 @@ class LibraryUiTest {
         LibrarySection.entries.forEach { section ->
             viewModel.selectSection(section)
             val tag = "section_empty_state_${section.name.lowercase()}"
+            // Right after a switch the previous list can still show for a moment, already under the new
+            // section, before its own books load. So wait until the message can be scrolled to and seen.
             composeRule.waitUntil(timeoutMillis = 5_000) {
-                composeRule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+                runCatching { composeRule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed() }.isSuccess
             }
-            composeRule.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
         }
     }
 
@@ -366,7 +391,198 @@ class LibraryUiTest {
         composeRule.onNodeWithTag("library_refresh_button").assertIsDisplayed()
     }
 
+
     @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h800dp", fontScale = 2.0f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `library top bar title and search hint stay unclipped at 200 percent font scale`() = runTest {
+        settingsRepository.setStorageAccessTier(StorageAccessTier.ALL_FILES)
+        val bookId = database.bookDao().insert(
+            BookEntity(
+                uri = "file:///large-font/book.epub",
+                treeUri = null,
+                fileHash = "hash-large-font",
+                displayName = "Large Font.epub",
+                title = "Large Font Book",
+                author = "Author L",
+                format = BookFormat.EPUB,
+                fileSizeBytes = 1024L,
+                isAvailable = true
+            )
+        )
+        composeRule.setContent {
+            BookEraTheme {
+                LibraryScreen(
+                    viewModel = viewModel,
+                    isExpandedNavigation = false,
+                    onOpenDrawer = {},
+                    onOpenAllFilesExplanation = {},
+                    onOpenBook = { _, _ -> }
+                )
+            }
+        }
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodes(hasTestTag("book_item_$bookId")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("library_top_bar_title")
+            .assertIsDisplayed()
+            .assertTextEquals("All books")
+        val titleLayout = composeRule.onNodeWithTag("library_top_bar_title").textLayoutResult()
+        assertFalse("library title should not clip at 200% font scale", titleLayout.hasVisualOverflow)
+        assertTrue("library title should use at most two lines at 200%", titleLayout.lineCount <= 2)
+
+        composeRule.onNodeWithTag("library_search_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("library_search_input").assertIsDisplayed()
+
+        val hint = composeRule.onNodeWithText("Search books…", useUnmergedTree = true)
+        hint.assertIsDisplayed()
+        val hintLayout = hint.textLayoutResult()
+        assertFalse("compact search hint should not be ellipsized at 200%", hintLayout.isLineEllipsized(0))
+        // at 2x the placeholder is measured narrower than its max width, so hasVisualOverflow is
+        // true only because multiParagraph.width reflects the constraint. What matters is that the
+        // one line is not ellipsized or height-clipped.
+        assertTrue("compact search hint should stay on one line at 200%", hintLayout.lineCount == 1)
+        assertFalse(
+            "compact search hint should not be truncated at 200% (ellipsized=${hintLayout.isLineEllipsized(0)}, " +
+                "didOverflowHeight=${hintLayout.didOverflowHeight}, size=${hintLayout.size})",
+            hintLayout.isLineEllipsized(0) || hintLayout.didOverflowHeight
+        )
+
+        val barBounds = composeRule.onNodeWithTag("library_top_bar").fetchSemanticsNode().boundsInRoot
+        val inputBounds = composeRule.onNodeWithTag("library_search_input").fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "search field should stay inside the top bar at 200% (bar=$barBounds, input=$inputBounds)",
+            inputBounds.top >= barBounds.top - 1f && inputBounds.bottom <= barBounds.bottom + 1f
+        )
+
+        composeRule.onNodeWithTag("library_search_close").performClick()
+        composeRule.waitForIdle()
+        viewModel.selectSection(LibrarySection.QUOTES_AND_NOTES)
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            runCatching {
+                composeRule.onNodeWithTag("library_top_bar_title").assertTextEquals("Quotes & notes")
+                val layout = composeRule.onNodeWithTag("library_top_bar_title").textLayoutResult()
+                !layout.hasVisualOverflow && layout.lineCount <= 2
+            }.getOrDefault(false)
+        }
+        composeRule.onNodeWithTag("library_top_bar_title").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h800dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `every clickable library control exposes a TalkBack label`() = runTest {
+        settingsRepository.setStorageAccessTier(StorageAccessTier.ALL_FILES)
+        val bookId = database.bookDao().insert(
+            BookEntity(
+                uri = "file:///labels/book.epub",
+                treeUri = null,
+                fileHash = "hash-labels",
+                displayName = "Labels.epub",
+                title = "Labels Book",
+                author = "Author L",
+                format = BookFormat.EPUB,
+                fileSizeBytes = 1024L,
+                isAvailable = true
+            )
+        )
+        composeRule.setContent {
+            BookEraTheme {
+                LibraryScreen(
+                    viewModel = viewModel,
+                    isExpandedNavigation = false,
+                    onOpenDrawer = {},
+                    onOpenAllFilesExplanation = {},
+                    onOpenBook = { _, _ -> }
+                )
+            }
+        }
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodes(hasTestTag("book_item_$bookId")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
+        assertClickableLibraryControlsHaveLabels("all books")
+
+        composeRule.onNodeWithTag("library_search_button").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("library_search_input").assertIsDisplayed()
+        assertClickableLibraryControlsHaveLabels("search active")
+    }
+
+    private fun assertClickableLibraryControlsHaveLabels(state: String) {
+        composeRule.waitForIdle()
+        val root = composeRule.onRoot(useUnmergedTree = false).fetchSemanticsNode()
+        val unlabeled = root.clickableNodes().filter { it.accessibleLabel().isBlank() }
+        assertTrue(
+            "Clickable library controls without text or contentDescription in state '$state': " +
+                unlabeled.joinToString { "tag=${it.testTagOrNull()} bounds=${it.boundsInRoot}" },
+            unlabeled.isEmpty()
+        )
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h800dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `library TalkBack order puts the top bar first, content second and the FAB last`() = runTest {
+        settingsRepository.setStorageAccessTier(StorageAccessTier.ALL_FILES)
+        viewModel.selectSection(LibrarySection.COLLECTIONS)
+        composeRule.setContent {
+            BookEraTheme {
+                LibraryScreen(
+                    viewModel = viewModel,
+                    isExpandedNavigation = false,
+                    onOpenDrawer = {},
+                    onOpenAllFilesExplanation = {},
+                    onOpenBook = { _, _ -> }
+                )
+            }
+        }
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodes(hasTestTag("create_collection_fab")).fetchSemanticsNodes().isNotEmpty() &&
+                composeRule.onAllNodes(hasTestTag("section_empty_state_collections")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
+
+        // TalkBack reads the platform accessibility tree, which Compose sorts by traversalIndex.
+        // SemanticsNode.children stays in layout order, so assert the group indices that drive the
+        // accessible order instead of relying on depth-first SemanticsNode order.
+        val root = composeRule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
+        val topBarGroup = root.orderedTraversalGroupFor("open_drawer_button")
+        val contentGroup = root.orderedTraversalGroupFor("section_empty_state_collections")
+        assertEquals("top bar should be the first TalkBack group", 0f, topBarGroup.traversalIndexOrNull())
+        assertEquals("library content should follow the top bar", 1f, contentGroup.traversalIndexOrNull())
+        val fab = root.walkSemantics().single { it.testTagOrNull() == "create_collection_fab" }
+        assertEquals("the create FAB should come last", 2f, fab.traversalIndexOrNull())
+
+        // Every clickable control must sit in one of those ordered positions, otherwise it stays at
+        // the default index 0 and interrupts the intended top bar → content → FAB reading order.
+        val clickables = root.clickableNodes()
+        assertTrue("library should expose clickable controls", clickables.isNotEmpty())
+        clickables.forEach { node ->
+            val expected = when {
+                topBarGroup.containsNode(node) -> 0f
+                contentGroup.containsNode(node) -> 1f
+                node.id == fab.id -> 2f
+                else -> null
+            }
+            assertNotNull(
+                "clickable '${node.testTagOrNull()}' is outside the ordered library groups",
+                expected
+            )
+            assertEquals(
+                "clickable '${node.testTagOrNull()}' should inherit its container's traversal index",
+                expected,
+                node.effectiveTraversalIndex()
+            )
+        }
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h800dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun `quotes and notes section groups by book, filters by kind and color, and opens book at locator`() = runTest {
         settingsRepository.setStorageAccessTier(StorageAccessTier.ALL_FILES)
 
@@ -437,10 +653,11 @@ class LibraryUiTest {
         // Clear BLUE filter and filter by HIGHLIGHT kind -> only Alpha Book highlight remains
         composeRule.onNodeWithTag("filter_color_blue").performScrollTo().performClick()
         composeRule.onNodeWithTag("filter_kind_highlight").performScrollTo().performClick()
+        // The two filter changes can arrive one after the other, with both cards shown in between.
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodes(hasTestTag("annotation_card_$a1Id")).fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodes(hasTestTag("annotation_card_$a1Id")).fetchSemanticsNodes().isNotEmpty() &&
+                composeRule.onAllNodes(hasTestTag("annotation_card_$a2Id")).fetchSemanticsNodes().isEmpty()
         }
-        assertTrue(composeRule.onAllNodes(hasTestTag("annotation_card_$a2Id")).fetchSemanticsNodes().isEmpty())
 
         // Tapping the annotation opens the book at that locator
         composeRule.onNodeWithTag("annotation_card_$a1Id").performClick()

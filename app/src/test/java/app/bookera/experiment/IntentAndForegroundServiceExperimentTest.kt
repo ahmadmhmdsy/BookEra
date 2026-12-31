@@ -18,9 +18,11 @@ import app.bookera.data.scan.FileHasher
 import app.bookera.data.speech.DebugMediaPlaybackService
 import app.bookera.debug.startDebugPlaybackService
 import app.bookera.MainActivity
+import app.bookera.testsupport.CloseAppDataRule
+import app.bookera.testsupport.TestRuleOrder
+import app.bookera.testsupport.closeWhenIdle
 import java.io.File
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -38,8 +40,11 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class IntentAndForegroundServiceExperimentTest {
 
-    @get:Rule
+    @get:Rule(order = TestRuleOrder.TEMP_FILES)
     val tempFolder = TemporaryFolder()
+
+    @get:Rule(order = TestRuleOrder.CLOSE_APP_DATA)
+    val closeAppDataRule = CloseAppDataRule { closeWhenIdle(listOf(database)) }
 
     private lateinit var context: Context
     private lateinit var database: BookEraDatabase
@@ -50,11 +55,6 @@ class IntentAndForegroundServiceExperimentTest {
         database = Room.inMemoryDatabaseBuilder(context, BookEraDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-    }
-
-    @After
-    fun tearDown() {
-        database.close()
     }
 
     @Test

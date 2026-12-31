@@ -57,6 +57,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,6 +86,7 @@ fun ReaderSpeechMiniPlayer(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalAppThemeTokens.current
+    val largeFont = LocalDensity.current.fontScale >= 1.5f
     var showAudioTuning by remember { mutableStateOf(false) }
     var showSleepMenu by remember { mutableStateOf(false) }
 
@@ -274,12 +276,9 @@ fun ReaderSpeechMiniPlayer(
                 }
             }
 
-            // Primary transport row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+            // Primary transport row. At 200% font scale the speed label makes both groups
+            // wider than a phone; stack them instead of squeezing or clipping controls.
+            val transportControls: @Composable () -> Unit = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -330,7 +329,8 @@ fun ReaderSpeechMiniPlayer(
                         )
                     }
                 }
-
+            }
+            val auxiliaryControls: @Composable () -> Unit = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp)
@@ -454,6 +454,25 @@ fun ReaderSpeechMiniPlayer(
                             tint = tokens.onSurfaceVariant
                         )
                     }
+                }
+            }
+            if (largeFont) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    transportControls()
+                    auxiliaryControls()
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    transportControls()
+                    auxiliaryControls()
                 }
             }
         }

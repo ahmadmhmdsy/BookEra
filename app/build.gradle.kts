@@ -13,8 +13,8 @@ android {
     applicationId = "app.bookera"
     minSdk = 26
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = 3
+    versionName = "1.0.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -22,12 +22,25 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      // Release signing is added in task T20 (keystore kept outside the repo).
+      // Signing happens outside Gradle: the release workflow builds this unsigned APK and the
+      // isolated publish job signs it with the owner's key (see docs/releasing.md).
     }
     debug {
       // Local builds sign debug APKs with the standard Android debug key (~/.android/debug.keystore).
+    }
+    // T20b: a local measuring build for the 10,000-book benchmark. Same shrinking and resources
+    // as `release`, but signed with the debug key and with its own application id, so a large
+    // generated library never touches the real app's data. Never publish an APK built from this
+    // variant.
+    create("benchmark") {
+      initWith(getByName("release"))
+      applicationIdSuffix = ".benchmark"
+      versionNameSuffix = "-benchmark"
+      signingConfig = signingConfigs.getByName("debug")
+      matchingFallbacks += listOf("release")
     }
   }
   compileOptions {
@@ -43,6 +56,8 @@ android {
     unitTests {
       isIncludeAndroidResources = true
       all {
+        // Print the whole error in the build log: without it a failure on GitHub shows only a line number.
+        it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
         val androidAllPath = "org/robolectric/android-all-instrumented/16-robolectric-13921718-i7"
         val m2Repo = File(System.getProperty("user.home"), ".m2/repository")
         val m2RobolectricDir = File(m2Repo, androidAllPath)
@@ -103,6 +118,8 @@ dependencies {
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.lifecycle.viewmodel.compose)
+  implementation(libs.androidx.media3.common)
+  implementation(libs.androidx.media3.session)
   implementation(libs.androidx.navigation.compose)
   implementation(libs.androidx.paging.runtime)
   implementation(libs.androidx.paging.compose)

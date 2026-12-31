@@ -1,0 +1,56 @@
+Status: ok
+>> Copy: 129 358  | Copy 
+>> Reader actions: 664 112  | Reader actions 
+>> Search in book: 556 512  | Search in book 
+[vowelled typed, switch off, not submitted]
+420 362  | Match typed tashkeel 
+360 442  | Tashkeel is ignored. Turn on “Match typed tashkeel” to require the mar 
+324 980  | الفصل 1: في آداب القراءة والتأمل 
+664 980  | 0% 
+80 1164  | Next 
+360 1164  | Page 1 of 2 in chapter 
+640 1164  | Previous 
+[submitted, switch off]
+420 362  | Match typed tashkeel 
+360 442  | Tashkeel is ignored. Turn on “Match typed tashkeel” to require the mar 
+74 538  | 1 / 100 
+[switch on]
+420 362  | Match typed tashkeel 
+61 458  | 1 / 91 
+[switch off again]
+420 362  | Match typed tashkeel 
+360 442  | Tashkeel is ignored. Turn on “Match typed tashkeel” to require the mar 
+74 538  | 1 / 100 
+Status: ok
+>> Copy: 129 358  | Copy 
+>> Reader actions: 664 112  | Reader actions 
+>> Search in book: 556 512  | Search in book 
+[plain typed, off, not submitted]
+420 362  | Match typed tashkeel 
+324 980  | الفصل 1: في آداب القراءة والتأمل 
+664 980  | 0% 
+80 1164  | Next 
+360 1164  | Page 1 of 2 in chapter 
+640 1164  | Previous 
+[plain, on, not submitted]
+420 362  | Match typed tashkeel 
+168 426  | Type tashkeel to narrow 
+324 980  | الفصل 1: في آداب القراءة والتأمل 
+664 980  | 0% 
+80 1164  | Next 
+360 1164  | Page 1 of 2 in chapter 
+640 1164  | Previous 
+[plain, on, submitted]
+420 362  | Match typed tashkeel 
+168 426  | Type tashkeel to narrow 
+74 506  | 1 / 100 
+Status: ok
+>> Reader actions: 664 112  | Reader actions 
+>> Search in book: 556 512  | Search in book 
+english, empty: switch 0
+english, english query: switch 0
+Status: ok
+>> Reader actions: 664 112  | Reader actions 
+>> Search in book: 556 512  | Search in book 
+english, Arabic query: switch 1
+138 426  | No matches found 

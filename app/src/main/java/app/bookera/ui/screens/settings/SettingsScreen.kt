@@ -34,6 +34,7 @@ import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FileOpen
@@ -114,6 +115,7 @@ fun SettingsScreen(
     onNavigateBack: () -> Unit,
     onOpenAllFilesExplanation: () -> Unit = {},
     onOpenDiagnostics: () -> Unit = {},
+    onOpenAbout: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalAppThemeTokens.current
@@ -770,6 +772,23 @@ fun SettingsScreen(
                                 arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*")
                             )
                         }
+                    )
+                }
+
+                SettingsSectionCard(
+                    icon = Icons.Outlined.Info,
+                    title = stringResource(R.string.about_title),
+                    description = stringResource(R.string.about_tagline)
+                ) {
+                    DeveloperActionRow(
+                        icon = Icons.Outlined.Info,
+                        title = stringResource(R.string.about_title),
+                        subtitle = stringResource(R.string.settings_about_sub),
+                        enabled = true,
+                        showProgress = false,
+                        showChevron = true,
+                        testTag = "settings_about_button",
+                        onClick = onOpenAbout
                     )
                 }
 

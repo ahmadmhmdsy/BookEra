@@ -1,6 +1,8 @@
 package app.bookera.di
 
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.room.Room
 import app.bookera.core.contracts.EngineRegistry
 import app.bookera.core.contracts.SpeechController
@@ -12,10 +14,12 @@ import app.bookera.data.local.BookEraDatabase
 import app.bookera.data.repository.AnnotationRepository
 import app.bookera.data.repository.DefaultEngineRegistry
 import app.bookera.data.repository.LibraryRepository
+import app.bookera.data.repository.ReaderRouteRepository
 import app.bookera.data.repository.SettingsRepository
 import app.bookera.data.scan.LibraryScanCoordinator
 import app.bookera.data.scan.MetadataExtractionCoordinator
 import app.bookera.data.speech.DefaultSpeechController
+import app.bookera.data.speech.SpeechMediaSessionHost
 import app.bookera.domain.usecase.ObserveLibraryUseCase
 import app.bookera.engines.comic.CbzDocumentEngine
 import app.bookera.engines.docx.DocxDocumentEngine
@@ -24,7 +28,10 @@ import app.bookera.engines.fb2.Fb2DocumentEngine
 import app.bookera.engines.pdf.PdfDocumentEngine
 import app.bookera.engines.text.TxtDocumentEngine
 
-class AppContainer(context: Context) {
+class AppContainer(
+    context: Context,
+    settingsDataStore: DataStore<Preferences>? = null
+) {
     private val appContext = context.applicationContext
 
     val logger: RingBufferLogger by lazy {
@@ -42,7 +49,7 @@ class AppContainer(context: Context) {
     }
 
     val settingsRepository: SettingsRepository by lazy {
-        SettingsRepository(appContext)
+        settingsDataStore?.let(::SettingsRepository) ?: SettingsRepository(appContext)
     }
 
     val customFontImporter: app.bookera.data.fonts.CustomFontImporter by lazy {
@@ -67,7 +74,10 @@ class AppContainer(context: Context) {
             .addMigrations(
                 BookEraDatabase.MIGRATION_1_2,
                 BookEraDatabase.MIGRATION_2_3,
-                BookEraDatabase.MIGRATION_3_4
+                BookEraDatabase.MIGRATION_3_4,
+                BookEraDatabase.MIGRATION_4_5,
+                BookEraDatabase.MIGRATION_5_6,
+                BookEraDatabase.MIGRATION_6_7
             )
             .build()
     }
@@ -77,13 +87,20 @@ class AppContainer(context: Context) {
             bookDao = database.bookDao(),
             readingProgressDao = database.readingProgressDao(),
             collectionDao = database.collectionDao(),
-            watchedFolderDao = database.watchedFolderDao()
+            watchedFolderDao = database.watchedFolderDao(),
+            pageViewDao = database.pageViewDao()
         )
     }
 
     val annotationRepository: AnnotationRepository by lazy {
         AnnotationRepository(
             annotationDao = database.annotationDao()
+        )
+    }
+
+    val readerRouteRepository: ReaderRouteRepository by lazy {
+        ReaderRouteRepository(
+            readerRouteDao = database.readerRouteDao()
         )
     }
 
@@ -133,6 +150,9 @@ class AppContainer(context: Context) {
     }
 
     val speechController: SpeechController by lazy {
-        DefaultSpeechController(appContext)
+        DefaultSpeechController(
+            context = appContext,
+            sessionHost = SpeechMediaSessionHost(appContext)
+        )
     }
 }

@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -86,9 +87,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -127,6 +132,23 @@ fun LibraryScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val pagedBooks: LazyPagingItems<LibraryBook> = viewModel.pagedBooks.collectAsLazyPagingItems()
     val pagedAnnotations: LazyPagingItems<BookAnnotation> = viewModel.pagedAnnotations.collectAsLazyPagingItems()
+
+    // Top-bar text grows with the system font scale. Keep the bar taller instead of clipping:
+    // a two-line section title at large scales, and a single-line search field that fits its
+    // internal padding (24sp line + 32dp padding, plus breathing room).
+    val density = LocalDensity.current
+    val fontScale = density.fontScale
+    val largeFont = fontScale >= 1.5f
+    val titleLineHeight = with(density) { MaterialTheme.typography.titleLarge.lineHeight.toDp() }
+    val searchLineHeight = with(density) { MaterialTheme.typography.bodyLarge.lineHeight.toDp() }
+    val libraryTopBarHeight = when {
+        uiState.isSearchActive -> (searchLineHeight + 40.dp)
+            .coerceAtLeast(TopAppBarDefaults.TopAppBarExpandedHeight)
+        largeFont -> (titleLineHeight * 2 + 16.dp)
+            .coerceAtLeast(TopAppBarDefaults.TopAppBarExpandedHeight)
+        else -> TopAppBarDefaults.TopAppBarExpandedHeight
+    }
+    val searchHintRes = if (largeFont) R.string.library_search_hint_compact else R.string.library_search_hint
 
     var sortMenuExpanded by remember { mutableStateOf(false) }
     var overflowMenuExpanded by remember { mutableStateOf(false) }
@@ -291,7 +313,9 @@ fun LibraryScreen(
                     onClick = { showCreateCollectionDialog = true },
                     containerColor = tokens.primary,
                     contentColor = tokens.onPrimary,
-                    modifier = Modifier.testTag("create_collection_fab")
+                    modifier = Modifier
+                        .semantics { traversalIndex = 2f }
+                        .testTag("create_collection_fab")
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Add,
@@ -301,11 +325,17 @@ fun LibraryScreen(
             }
         },
         topBar = {
-            Column {
+            Column(
+                modifier = Modifier.semantics {
+                    isTraversalGroup = true
+                    traversalIndex = 0f
+                }
+            ) {
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                     val compactActions = maxWidth < 480.dp
                     TopAppBar(
                         modifier = Modifier.testTag("library_top_bar"),
+                        expandedHeight = libraryTopBarHeight,
                         title = {
                             if (uiState.isSearchActive) {
                                 TextField(
@@ -313,8 +343,8 @@ fun LibraryScreen(
                                     onValueChange = viewModel::setSearchQuery,
                                     placeholder = {
                                         Text(
-                                            text = stringResource(R.string.library_search_hint),
-                                            color = tokens.onTopBarContainer.copy(alpha = 0.7f),
+                                            text = stringResource(searchHintRes),
+                                            color = tokens.onTopBarContainerMuted,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -342,7 +372,7 @@ fun LibraryScreen(
                                     text = resolveScreenTitle(uiState.activeSection, uiState.drillDown),
                                     style = MaterialTheme.typography.titleLarge,
                                     color = tokens.onTopBarContainer,
-                                    maxLines = 1,
+                                    maxLines = if (largeFont) 2 else 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -623,7 +653,9 @@ fun LibraryScreen(
                             progress = {
                                 (scan.processedCount.toFloat() / scan.totalCount.toFloat()).coerceIn(0f, 1f)
                             },
-                            color = tokens.secondaryAccent,
+                            // topBarAccent is tuned for the dark top bar; secondaryAccent is
+                            // reserved for light surfaces where its contrast is AA-safe.
+                            color = tokens.topBarAccent,
                             trackColor = tokens.topBarContainer.copy(alpha = 0.35f),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -632,7 +664,9 @@ fun LibraryScreen(
                         )
                     } else {
                         LinearProgressIndicator(
-                            color = tokens.secondaryAccent,
+                            // topBarAccent is tuned for the dark top bar; secondaryAccent is
+                            // reserved for light surfaces where its contrast is AA-safe.
+                            color = tokens.topBarAccent,
                             trackColor = tokens.topBarContainer.copy(alpha = 0.35f),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -649,6 +683,10 @@ fun LibraryScreen(
                 .fillMaxSize()
                 .background(tokens.background)
                 .padding(innerPadding)
+                .semantics {
+                    isTraversalGroup = true
+                    traversalIndex = 1f
+                }
         ) {
             when {
                 uiState.isShowingBookList -> {
@@ -939,6 +977,7 @@ private fun DuplicatesFilterBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)

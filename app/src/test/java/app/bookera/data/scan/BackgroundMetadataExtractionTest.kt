@@ -28,6 +28,9 @@ import app.bookera.engines.epub.EpubDocumentEngine
 import app.bookera.engines.fb2.Fb2DocumentEngine
 import app.bookera.engines.pdf.PdfDocumentEngine
 import app.bookera.engines.text.TxtDocumentEngine
+import app.bookera.testsupport.CloseAppDataRule
+import app.bookera.testsupport.TestRuleOrder
+import app.bookera.testsupport.closeWhenIdle
 import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
@@ -52,8 +55,11 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class BackgroundMetadataExtractionTest {
 
-    @get:Rule
+    @get:Rule(order = TestRuleOrder.TEMP_FILES)
     val tempFolder = TemporaryFolder()
+
+    @get:Rule(order = TestRuleOrder.CLOSE_APP_DATA)
+    val closeAppDataRule = CloseAppDataRule { closeWhenIdle(listOf(database)) }
 
     private lateinit var context: Context
     private lateinit var database: BookEraDatabase
@@ -69,7 +75,6 @@ class BackgroundMetadataExtractionTest {
 
     @After
     fun tearDown() {
-        database.close()
         File(context.cacheDir, "covers").deleteRecursively()
     }
 

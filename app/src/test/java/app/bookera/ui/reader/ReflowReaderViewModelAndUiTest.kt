@@ -1,15 +1,19 @@
 package app.bookera.ui.reader
 
+import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.graphics.Typeface
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.bookera.core.contracts.BookFormat
@@ -18,14 +22,32 @@ import app.bookera.data.repository.AnnotationRepository
 import app.bookera.data.repository.DefaultEngineRegistry
 import app.bookera.data.repository.LibraryRepository
 import app.bookera.data.repository.SettingsRepository
+import app.bookera.domain.model.AnnotationKind
 import app.bookera.domain.model.LibraryBook
 import app.bookera.domain.model.PageTurnDirection
 import app.bookera.engines.text.TxtDocumentEngine
+import app.bookera.reader.reflow.BookSpanTarget
 import app.bookera.reader.reflow.ReflowPaginator
+import app.bookera.testsupport.CloseAppDataRule
+import app.bookera.testsupport.ComposeUiDispatcherRule
+import app.bookera.testsupport.InMemoryPreferencesDataStore
+import app.bookera.testsupport.TestRuleOrder
+import app.bookera.testsupport.accessibleLabel
+import app.bookera.testsupport.clickableNodes
+import app.bookera.testsupport.closeWhenIdle
+import app.bookera.testsupport.containsNode
+import app.bookera.testsupport.effectiveTraversalIndex
+import app.bookera.testsupport.isClickable
+import app.bookera.testsupport.orderedTraversalGroupFor
+import app.bookera.testsupport.testTagOrNull
 import app.bookera.testsupport.textLayoutResult
+import app.bookera.testsupport.traversalIndexOrNull
+import app.bookera.testsupport.walkSemantics
 import app.bookera.ui.screens.reader.ReaderContentState
 import app.bookera.ui.screens.reader.ReaderScreen
 import app.bookera.ui.screens.reader.ReaderViewModel
+import app.bookera.ui.screens.reader.accessibleText
+import app.bookera.ui.screens.reader.visibleLinkAddress
 import app.bookera.ui.screens.reader.TapZone
 import app.bookera.ui.theme.BookEraTheme
 import java.io.File
@@ -35,13 +57,12 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -49,6 +70,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -57,8 +79,16 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [36])
 class ReflowReaderViewModelAndUiTest {
 
-    @get:Rule
+    @get:Rule(order = TestRuleOrder.UI_DISPATCHER)
+    val uiDispatcherRule = ComposeUiDispatcherRule()
+
+    @get:Rule(order = TestRuleOrder.TEMP_FILES)
     val tempFolder = TemporaryFolder()
+
+    @get:Rule(order = TestRuleOrder.CLOSE_APP_DATA)
+    val closeAppDataRule = CloseAppDataRule {
+        closeWhenIdle(viewModelStore, testDispatcher, libraryRepository, database)
+    }
 
     @get:Rule
     val composeRule = createComposeRule()
@@ -82,22 +112,11 @@ class ReflowReaderViewModelAndUiTest {
             bookDao = database.bookDao(),
             readingProgressDao = database.readingProgressDao(),
             collectionDao = database.collectionDao(),
-            watchedFolderDao = database.watchedFolderDao()
+            watchedFolderDao = database.watchedFolderDao(),
+            pageViewDao = database.pageViewDao()
         )
         annotationRepository = AnnotationRepository(database.annotationDao())
-        val prefsFile = File(tempFolder.newFolder(), "reader_test.preferences_pb")
-        settingsRepository = SettingsRepository(
-            PreferenceDataStoreFactory.create(produceFile = { prefsFile })
-        )
-    }
-
-    @After
-    fun tearDown() {
-        viewModelStore.clear()
-        testDispatcher.scheduler.advanceUntilIdle()
-        Thread.sleep(100)
-        database.close()
-        Dispatchers.resetMain()
+        settingsRepository = SettingsRepository(InMemoryPreferencesDataStore())
     }
 
     private suspend fun seedTxtBook(name: String, content: String, language: String? = null): LibraryBook {
@@ -150,7 +169,8 @@ class ReflowReaderViewModelAndUiTest {
         key: String,
         fileHash: String,
         registry: DefaultEngineRegistry,
-        debounceSaveDelayMs: Long = 1_000L
+        debounceSaveDelayMs: Long = 1_000L,
+        onLayoutStart: () -> Unit = {}
     ): ReaderViewModel {
         val factory = object : androidx.lifecycle.ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -162,7 +182,11 @@ class ReflowReaderViewModelAndUiTest {
                     engineRegistry = registry,
                     settingsRepository = settingsRepository,
                     annotationRepository = annotationRepository,
-                    typefaceProvider = { Typeface.SERIF },
+                    // The view model asks for the typeface right before it lays a chapter out.
+                    typefaceProvider = {
+                        onLayoutStart()
+                        Typeface.SERIF
+                    },
                     paginator = ReflowPaginator(),
                     debounceSaveDelayMs = debounceSaveDelayMs
                 ) as T
@@ -248,11 +272,8 @@ class ReflowReaderViewModelAndUiTest {
         val afterLeftTap = awaitReady(reopenedVm) { it.currentPageInUnit == initialRtlPage }
         assertEquals(initialRtlPage, afterLeftTap.currentPageInUnit)
 
-        // Flush pending debounced save and clear ViewModels cleanly before database closes
+        // Flush the pending debounced save
         advanceTimeBy(1_100)
-        viewModelStore.clear()
-        advanceUntilIdle()
-        Thread.sleep(100)
     }
 
     @Test
@@ -360,9 +381,6 @@ class ReflowReaderViewModelAndUiTest {
         assertEquals(1, afterScrollMount.currentPageInUnit)
         assertEquals(savedOffset, afterScrollMount.currentCharOffset)
 
-        viewModelStore.clear()
-        advanceUntilIdle()
-        Thread.sleep(100)
     }
 
     @Test
@@ -461,9 +479,6 @@ class ReflowReaderViewModelAndUiTest {
         awaitReady(vm) { it.currentUnitIndex == startReady.currentUnitIndex && it.currentCharOffset == startReady.currentCharOffset }
         assertFalse(vm.uiState.value.canNavigateBackInHistory)
 
-        viewModelStore.clear()
-        advanceUntilIdle()
-        Thread.sleep(100)
     }
 
     @Test
@@ -576,5 +591,490 @@ class ReflowReaderViewModelAndUiTest {
         composeRule.onNodeWithTag("selection_action_note").assertIsDisplayed()
         val noteLayout = composeRule.onNodeWithText("Note", useUnmergedTree = true).textLayoutResult()
         assertFalse("Note action label should not be ellipsized at 360dp", noteLayout.isLineEllipsized(0))
+    }
+
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h800dp", fontScale = 2.0f)
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `compact reader top bar and chapter title stay unclipped at 200 percent font scale`() = runTest(testDispatcher) {
+        val body = (1..30).joinToString("\n\n") { idx ->
+            "Paragraph $idx: Calm serif typography on warm paper surfaces makes extended reading comfortable at any text size."
+        }
+        val book = seedTxtBook("Reader Title Wraps Over Lines.txt", "Chapter 1: Longer Title\n\n$body", language = "en")
+        val registry = DefaultEngineRegistry(listOf(TxtDocumentEngine(context)))
+        val vm = createVm("vm_large_font", book.fileHash, registry)
+        vm.updateViewport(720, 960, 2f, 2f)
+        awaitReady(vm) { it.totalPagesInUnit >= 2 }
+
+        composeRule.setContent {
+            BookEraTheme {
+                ReaderScreen(viewModel = vm, onNavigateBack = {})
+            }
+        }
+        composeRule.waitUntil(5_000L) { vm.uiState.value.contentState is ReaderContentState.Ready }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("reader_top_bar").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_back_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("reader_top_bar_title")
+            .assertIsDisplayed()
+            .assertTextEquals("Reader Title Wraps Over Lines")
+        val titleLayout = composeRule.onNodeWithTag("reader_top_bar_title").textLayoutResult()
+        assertFalse("reader title should not clip at 200% font scale", titleLayout.hasVisualOverflow)
+        assertTrue("2x reader title should wrap to at most three lines", titleLayout.lineCount in 2..3)
+        assertTrue("2x reader title should wrap beyond one line", titleLayout.lineCount > 1)
+        val barBounds = composeRule.onNodeWithTag("reader_top_bar").fetchSemanticsNode().boundsInRoot
+        val titleBounds = composeRule.onNodeWithTag("reader_top_bar_title").fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "reader title should stay inside the top bar at 200% (bar=$barBounds, title=$titleBounds)",
+            titleBounds.top >= barBounds.top - 1f && titleBounds.bottom <= barBounds.bottom + 1f
+        )
+        composeRule.onNodeWithTag("reader_top_bar_subtitle").assertDoesNotExist()
+
+        composeRule.onNodeWithTag("reader_chapter_title").assertIsDisplayed()
+        val chapterLayout = composeRule.onNodeWithTag("reader_chapter_title").textLayoutResult()
+        assertFalse("chapter title should not clip at 200% font scale", chapterLayout.hasVisualOverflow)
+        assertTrue("chapter title should use at most two lines at 200%", chapterLayout.lineCount <= 2)
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h800dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `reflow page exposes readable text and page actions to TalkBack`() = runTest(testDispatcher) {
+        val body = (1..30).joinToString("\n\n") { idx ->
+            "Paragraph $idx: Careful reading requires steady margins and reliable locators that survive font changes across sessions."
+        }
+        val book = seedTxtBook("talkback_pages.txt", "Chapter 1: Opening\n\n$body", language = "en")
+        val registry = DefaultEngineRegistry(listOf(TxtDocumentEngine(context)))
+        val vm = createVm("vm_talkback_pages", book.fileHash, registry)
+        vm.updateViewport(720, 960, 2f, 2f)
+        awaitReady(vm) { it.totalPagesInUnit >= 3 }
+
+        composeRule.setContent {
+            BookEraTheme {
+                ReaderScreen(viewModel = vm, onNavigateBack = {})
+            }
+        }
+        composeRule.waitUntil(5_000L) { vm.uiState.value.contentState is ReaderContentState.Ready }
+        composeRule.waitForIdle()
+
+        fun pageDescription(): String =
+            composeRule.onNodeWithTag("reader_reflow_paged_canvas")
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.ContentDescription]
+                .joinToString(" ")
+
+        // Wait until the canvas description matches the page the paginator currently shows
+        // (the first layout may re-paginate once the screen reports its real size).
+        composeRule.waitUntil(5_000L) {
+            runCatching {
+                val ready = vm.uiState.value.contentState as? ReaderContentState.Ready ?: return@waitUntil false
+                val page = ready.paginatedUnit?.pages?.getOrNull(ready.currentPageInUnit) ?: return@waitUntil false
+                val expected = "Page 1 of ${ready.paginatedUnit.pageCount}. ${page.accessibleText()}"
+                pageDescription() == expected && expected.contains("Chapter 1")
+            }.getOrDefault(false)
+        }
+        val firstDescription = pageDescription()
+        assertTrue("page description should include the page's text: $firstDescription", firstDescription.contains("Chapter 1"))
+        assertTrue("page description should start with the page number", firstDescription.startsWith("Page 1 of "))
+
+        val pageNode = composeRule.onNodeWithTag("reader_reflow_paged_canvas").fetchSemanticsNode()
+        val actions = pageNode.config[SemanticsActions.CustomActions]
+        assertTrue("page should expose a Next page custom action", actions.any { it.label == "Next page" })
+        assertTrue("page should expose a Previous page custom action", actions.any { it.label == "Previous page" })
+        assertFalse(
+            "Previous page action should report failure on the first page",
+            actions.first { it.label == "Previous page" }.action()
+        )
+
+        assertTrue("Next page action should report success", actions.first { it.label == "Next page" }.action())
+        composeRule.waitForIdle()
+        testDispatcher.scheduler.runCurrent()
+        composeRule.waitUntil(5_000L) {
+            (vm.uiState.value.contentState as? ReaderContentState.Ready)?.currentPageInUnit == 1
+        }
+        composeRule.waitForIdle()
+        composeRule.waitUntil(5_000L) { pageDescription().startsWith("Page 2 of ") }
+        val secondNode = composeRule.onNodeWithTag("reader_reflow_paged_canvas").fetchSemanticsNode()
+        assertTrue(
+            "Previous page action should succeed on the second page",
+            secondNode.config[SemanticsActions.CustomActions].first { it.label == "Previous page" }.action()
+        )
+        composeRule.waitForIdle()
+        testDispatcher.scheduler.runCurrent()
+        composeRule.waitUntil(5_000L) {
+            (vm.uiState.value.contentState as? ReaderContentState.Ready)?.currentPageInUnit == 0
+        }
+        composeRule.waitForIdle()
+        composeRule.waitUntil(5_000L) { pageDescription().startsWith("Page 1 of ") }
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h800dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `continuous scroll pages expose their text and selection action to TalkBack`() = runTest(testDispatcher) {
+        val body = (1..10).joinToString("\n\n") { idx ->
+            "Paragraph ${idx}: Continuous scrolling keeps every page reachable and readable with TalkBack."
+        }
+        val book = seedTxtBook("talkback_continuous.txt", "Chapter 1: Opening\n\n$body", language = "en")
+        settingsRepository.setContinuousScroll(true)
+        val registry = DefaultEngineRegistry(listOf(TxtDocumentEngine(context)))
+        val vm = createVm("vm_talkback_continuous", book.fileHash, registry)
+        vm.updateViewport(720, 960, 2f, 2f)
+        awaitReady(vm)
+
+        composeRule.setContent {
+            BookEraTheme {
+                ReaderScreen(viewModel = vm, onNavigateBack = {})
+            }
+        }
+        composeRule.waitUntil(5_000L) { vm.uiState.value.contentState is ReaderContentState.Ready }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_reflow_continuous_scroll").assertIsDisplayed()
+
+        val root = composeRule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
+        val pageNode = root.walkSemantics().first { node ->
+            node.config.contains(SemanticsProperties.ContentDescription) &&
+                node.config[SemanticsProperties.ContentDescription].any { it.startsWith("Page 1 of ") }
+        }
+        val description = pageNode.config[SemanticsProperties.ContentDescription].joinToString(" ")
+        assertTrue("continuous page description should start with the page number: $description", description.startsWith("Page 1 of "))
+        assertTrue("continuous page description should include chapter text: $description", description.contains("Chapter 1"))
+        assertTrue("continuous page description should include page text: $description", description.contains("Paragraph 1:"))
+
+        val onLongClick = pageNode.config[SemanticsActions.OnLongClick].action
+        assertNotNull("continuous page should expose a long-click selection action", onLongClick)
+        assertTrue("continuous page long-click should select text", onLongClick!!.invoke())
+        composeRule.waitForIdle()
+        testDispatcher.scheduler.runCurrent()
+        composeRule.waitUntil(5_000L) { vm.uiState.value.selectedText.isNotBlank() }
+        assertTrue(
+            "continuous long-click should select a word, was '${vm.uiState.value.selectedText}'",
+            vm.uiState.value.selectedText.isNotBlank()
+        )
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h800dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `TalkBack long press on a reflow page selects text and saves a highlight`() = runTest(testDispatcher) {
+        val text = "Chapter 1: Accessibility\n\nDeep focus illuminates quiet passages in classic literature across ages."
+        val book = seedTxtBook("talkback_select.txt", text, language = "en")
+        val registry = DefaultEngineRegistry(listOf(TxtDocumentEngine(context)))
+        val vm = createVm("vm_talkback_select", book.fileHash, registry)
+        vm.updateViewport(720, 960, 2f, 2f)
+        awaitReady(vm)
+
+        composeRule.setContent {
+            BookEraTheme {
+                ReaderScreen(viewModel = vm, onNavigateBack = {})
+            }
+        }
+        composeRule.waitUntil(5_000L) { vm.uiState.value.contentState is ReaderContentState.Ready }
+        composeRule.waitForIdle()
+
+        val onLongClick = composeRule.onNodeWithTag("reader_reflow_paged_canvas")
+            .fetchSemanticsNode()
+            .config[SemanticsActions.OnLongClick]
+            .action
+        assertNotNull("page should expose a long-click selection action", onLongClick)
+        assertTrue(onLongClick!!.invoke())
+        composeRule.waitForIdle()
+        testDispatcher.scheduler.runCurrent()
+        composeRule.waitUntil(5_000L) { vm.uiState.value.selectedText.isNotBlank() }
+        val selected = vm.uiState.value.selectedText
+        assertTrue("long click should select the word nearest the page center, was '$selected'", selected.isNotBlank())
+
+        composeRule.waitUntil(5_000L) {
+            composeRule.onAllNodes(hasTestTag("reader_selection_toolbar")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
+
+        // The selection toolbar enters the TalkBack order after the page and before bottom chrome.
+        val toolbarRoot = composeRule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
+        val selectionGroup = toolbarRoot.orderedTraversalGroupFor("selection_highlight_yellow")
+        assertEquals("selection toolbar should follow the page", 3f, selectionGroup.traversalIndexOrNull())
+        val toolbarClickables = selectionGroup.walkSemantics().filter { it.isClickable() }
+        assertTrue("selection toolbar should expose clickable actions", toolbarClickables.isNotEmpty())
+        toolbarClickables.forEach { node ->
+            assertTrue(
+                "toolbar action '${node.testTagOrNull()}' should belong to the selection group",
+                selectionGroup.containsNode(node)
+            )
+            assertEquals(
+                "toolbar action '${node.testTagOrNull()}' should inherit the selection traversal index",
+                3f,
+                node.effectiveTraversalIndex()
+            )
+        }
+        composeRule.onNodeWithTag("selection_highlight_yellow").assertIsDisplayed().performClick()
+        composeRule.waitForIdle()
+        testDispatcher.scheduler.runCurrent()
+        val saved = awaitCondition { vm.uiState.value.quotesAndNotes.firstOrNull() }
+        assertEquals(AnnotationKind.HIGHLIGHT, saved.kind)
+        assertEquals("highlight should cover the TalkBack-selected word", selected, saved.quotedText)
+        assertTrue(vm.uiState.value.currentUnitHighlights.isNotEmpty())
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w360dp-h800dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `reader chrome exposes TalkBack labels and orders top bar before page and bottom bar`() = runTest(testDispatcher) {
+        val body = (1..12).joinToString("\n\n") { idx ->
+            "Paragraph $idx: Calm serif typography on warm paper surfaces makes extended reading comfortable."
+        }
+        val book = seedTxtBook("talkback_chrome.txt", "Chapter 1: Opening\n\n$body", language = "en")
+        val registry = DefaultEngineRegistry(listOf(TxtDocumentEngine(context)))
+        val vm = createVm("vm_talkback_chrome", book.fileHash, registry)
+        vm.updateViewport(720, 960, 2f, 2f)
+        awaitReady(vm)
+
+        composeRule.setContent {
+            BookEraTheme {
+                ReaderScreen(viewModel = vm, onNavigateBack = {})
+            }
+        }
+        composeRule.waitUntil(5_000L) { vm.uiState.value.contentState is ReaderContentState.Ready }
+        composeRule.waitForIdle()
+
+        val root = composeRule.onRoot(useUnmergedTree = false).fetchSemanticsNode()
+        val unlabeled = root.clickableNodes().filter { it.accessibleLabel().isBlank() }
+        assertTrue(
+            "Clickable reader controls without text or contentDescription: " +
+                unlabeled.joinToString { "tag=${it.testTagOrNull()} bounds=${it.boundsInRoot}" },
+            unlabeled.isEmpty()
+        )
+
+        // Compose sorts accessibility nodes by traversalIndex carried by ordered traversal groups;
+        // SemanticsNode.children itself stays in layout order.
+        val unmergedRoot = composeRule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
+        val topBarGroup = unmergedRoot.orderedTraversalGroupFor("reader_back_button")
+        val pageGroup = unmergedRoot.orderedTraversalGroupFor("reader_reflow_paged_canvas")
+        val bottomGroup = unmergedRoot.orderedTraversalGroupFor("reader_chapter_title")
+        assertEquals("top bar should be the first TalkBack group", 0f, topBarGroup.traversalIndexOrNull())
+        assertEquals("reader page should follow the top bar", 2f, pageGroup.traversalIndexOrNull())
+        assertEquals("bottom chrome should follow the page", 4f, bottomGroup.traversalIndexOrNull())
+
+        val clickables = unmergedRoot.clickableNodes()
+        assertTrue("reader should expose clickable controls", clickables.isNotEmpty())
+        clickables.forEach { node ->
+            val expected = when {
+                topBarGroup.containsNode(node) -> 0f
+                pageGroup.containsNode(node) -> 2f
+                bottomGroup.containsNode(node) -> 4f
+                else -> null
+            }
+            assertNotNull(
+                "clickable '${node.testTagOrNull()}' is outside the ordered reader groups",
+                expected
+            )
+            assertEquals(
+                "clickable '${node.testTagOrNull()}' should inherit its container's traversal index",
+                expected,
+                node.effectiveTraversalIndex()
+            )
+        }
+    }
+
+    private fun longChapter(number: Int): String = "Chapter $number: Part $number\n\n" +
+        (1..30).joinToString("\n\n") { "Paragraph $it: steady margins and reliable locators survive every session of careful reading." }
+
+    /** Creates a view model that runs [action] once, while the next chapter layout is in progress. */
+    private inner class LayoutProbe(key: String, book: LibraryBook) {
+        var action: (ReaderViewModel.() -> Unit)? = null
+        val vm: ReaderViewModel = createVm(
+            key = key,
+            fileHash = book.fileHash,
+            registry = DefaultEngineRegistry(listOf(TxtDocumentEngine(context))),
+            onLayoutStart = { runAction() }
+        )
+
+        private fun runAction() {
+            val current = action ?: return
+            action = null
+            current(vm)
+        }
+    }
+
+    @Test
+    fun `next while the first chapter is still being laid out stays in the first chapter`() = runTest(testDispatcher) {
+        val book = seedTxtBook("early_next.txt", longChapter(1) + "\n\n" + longChapter(2), language = "en")
+        val probe = LayoutProbe("early_next", book)
+        probe.vm.updateViewport(720, 960, 2f, 2f)
+        probe.action = { nextPage() }
+
+        awaitReady(probe.vm)
+        assertEquals("the early page turn must have happened", null, probe.action)
+        advanceTimeBy(2_000)
+        val ready = awaitReady(probe.vm)
+        assertEquals(0, ready.currentUnitIndex)
+        probe.vm.onPause()
+        advanceUntilIdle()
+        libraryRepository.awaitPendingProgressSaves()
+        val saved = libraryRepository.getReadingProgress(book.fileHash)
+        assertEquals("the saved position must still be the start of the book", 0.0, saved?.locator?.totalProgression ?: 0.0, 0.0)
+
+        probe.vm.nextPage()
+        val turned = awaitReady(probe.vm)
+        assertEquals(0, turned.currentUnitIndex)
+        assertEquals(1, turned.currentPageInUnit)
+    }
+
+    @Test
+    fun `next before pages are counted for the real screen stays in the first chapter`() = runTest(testDispatcher) {
+        val book = seedTxtBook("provisional.txt", longChapter(1) + "\n\n" + longChapter(2), language = "en")
+        val vm = LayoutProbe("provisional", book).vm
+        vm.updateViewport(4_000, 12_000, 2f, 2f)
+        assertEquals(1, awaitReady(vm).totalPagesInUnit)
+
+        vm.updateViewport(720, 960, 2f, 2f)
+        vm.nextPage()
+
+        val ready = awaitReady(vm) { it.totalPagesInUnit > 1 }
+        assertEquals(0, ready.currentUnitIndex)
+    }
+
+    @Test
+    fun `page turns while another chapter loads do not skip a chapter`() = runTest(testDispatcher) {
+        val book = seedTxtBook(
+            "double_turn.txt",
+            listOf(1, 2, 3).joinToString("\n\n") { longChapter(it) },
+            language = "en"
+        )
+        val probe = LayoutProbe("double_turn", book)
+        val vm = probe.vm
+        vm.updateViewport(720, 960, 2f, 2f)
+        val first = awaitReady(vm)
+        vm.goToPageInUnit(first.totalPagesInUnit - 1)
+
+        probe.action = { nextPage() }
+        vm.nextPage()
+        awaitCondition { if (probe.action == null) Unit else null }
+        assertEquals(1, awaitReady(vm).currentUnitIndex)
+
+        vm.selectUnit(2)
+        awaitReady(vm) { it.currentUnitIndex == 2 }
+        probe.action = { previousPage() }
+        vm.previousPage()
+        awaitCondition { if (probe.action == null) Unit else null }
+        val back = awaitReady(vm)
+        assertEquals(1, back.currentUnitIndex)
+        assertEquals(back.totalPagesInUnit - 1, back.currentPageInUnit)
+    }
+
+    @Test
+    fun `screen size change while a chapter is laid out keeps the loaded chapter details`() = runTest(testDispatcher) {
+        val arabicBody = (1..30).joinToString("\n\n") { "الفقرة $it: القراءة المتأنية تحتاج إلى هوامش ثابتة ومواضع محفوظة بين الجلسات." }
+        val book = seedTxtBook("resize.txt", "الفصل 1: البداية\n\n$arabicBody\n\nالفصل 2: النهاية\n\n$arabicBody")
+        val probe = LayoutProbe("resize", book)
+        val vm = probe.vm
+        vm.updateViewport(1_080, 1_800, 2f, 2f)
+        probe.action = { updateViewport(720, 960, 2f, 2f) }
+
+        val first = awaitReady(vm)
+        assertEquals(null, probe.action)
+        assertTrue("Arabic book must turn pages right to left", first.isRtlContent && first.isRtlPageTurn)
+
+        vm.selectUnit(1)
+        awaitReady(vm) { it.currentUnitIndex == 1 }
+        probe.action = { updateViewport(700, 900, 2f, 2f) }
+        vm.previousPage()
+        awaitCondition { if (probe.action == null) Unit else null }
+        val back = awaitReady(vm)
+        assertEquals(0, back.currentUnitIndex)
+        assertEquals("previous must land on the last page", back.totalPagesInUnit - 1, back.currentPageInUnit)
+        assertTrue(back.totalPagesInUnit > 1)
+
+        vm.selectUnit(0)
+        assertEquals("pages must be counted for the new size", awaitReady(vm).totalPagesInUnit, back.totalPagesInUnit)
+    }
+
+    private suspend fun showLinkReader(key: String): ReaderViewModel {
+        val book = seedTxtBook("$key.txt", "A book with a link.")
+        val vm = createVm(key, book.fileHash, DefaultEngineRegistry(listOf(TxtDocumentEngine(context))))
+        vm.updateViewport(720, 960, 2f, 2f)
+        awaitReady(vm)
+        composeRule.setContent {
+            BookEraTheme { ReaderScreen(viewModel = vm, onNavigateBack = {}) }
+        }
+        composeRule.waitForIdle()
+        return vm
+    }
+
+    @Test
+    fun `a web link opens another app only after the reader confirms`() = runTest(testDispatcher) {
+        val application = shadowOf(context as Application)
+        val vm = showLinkReader("vm_link_confirm")
+        val link = "https://example.org/page?a=1"
+
+        vm.onInteractiveSpanTap(BookSpanTarget(linkTarget = link))
+        advanceUntilIdle()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_external_link_address").assertTextEquals(link)
+        assertNull(application.nextStartedActivity)
+
+        composeRule.onNodeWithTag("reader_external_link_cancel").performClick()
+        advanceUntilIdle()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_external_link_dialog").assertDoesNotExist()
+        assertNull(application.nextStartedActivity)
+
+        vm.onInteractiveSpanTap(BookSpanTarget(linkTarget = link))
+        advanceUntilIdle()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_external_link_open").performClick()
+        advanceUntilIdle()
+        composeRule.waitForIdle()
+        val started = application.nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, started.action)
+        assertEquals(link, started.dataString)
+        composeRule.onNodeWithTag("reader_external_link_dialog").assertDoesNotExist()
+    }
+
+    @Test
+    fun `web, mail and phone links ask first and other schemes are ignored`() = runTest(testDispatcher) {
+        val vm = showLinkReader("vm_link_schemes")
+        listOf("http://a.example", "HTTPS://a.example", "mailto:a@b.example", "tel:+123").forEach {
+            vm.onInteractiveSpanTap(BookSpanTarget(linkTarget = " $it "))
+            assertEquals(it, vm.uiState.value.pendingExternalLink)
+            vm.dismissExternalLink()
+        }
+        listOf("javascript:alert(1)", "file:///sdcard/a.txt", "intent://x#Intent;end", "missing.xhtml").forEach {
+            vm.onInteractiveSpanTap(BookSpanTarget(linkTarget = it))
+            assertNull(it, vm.uiState.value.pendingExternalLink)
+        }
+    }
+
+    @Test
+    fun `a web link marked as a footnote still asks to open`() = runTest(testDispatcher) {
+        val vm = showLinkReader("vm_link_sup")
+        val link = "https://example.org/x"
+
+        vm.onInteractiveSpanTap(BookSpanTarget(linkTarget = link, footnoteRefId = link))
+
+        assertEquals(link, vm.uiState.value.pendingExternalLink)
+        assertNull(vm.uiState.value.activeFootnote)
+    }
+
+    @Test
+    fun `the confirmation shows characters that could disguise an address`() {
+        assertEquals("https://a.example/\\u202Egpj", visibleLinkAddress("https://a.example/\u202Egpj"))
+        assertEquals("https://a.example/كتاب", visibleLinkAddress("https://a.example/كتاب"))
+    }
+
+    @Test
+    fun `a message appears when no app can open the link`() = runTest(testDispatcher) {
+        shadowOf(context as Application).checkActivities(true)
+        val vm = showLinkReader("vm_link_no_app")
+
+        vm.onInteractiveSpanTap(BookSpanTarget(linkTarget = "tel:+123"))
+        advanceUntilIdle()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("reader_external_link_open").performClick()
+        advanceUntilIdle()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Couldn't open a browser or app for this link.").assertIsDisplayed()
     }
 }

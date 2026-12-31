@@ -23,8 +23,9 @@ object TtsSettingsLauncher {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
 
+    /** Android matches link schemes case-sensitively, so "HTTPS:" is made lowercase first. */
     fun createExternalLinkIntent(url: String): Intent =
-        Intent(Intent.ACTION_VIEW, url.toUri()).apply {
+        Intent(Intent.ACTION_VIEW, url.toUri().normalizeScheme()).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
 

@@ -1,21 +1,25 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# BookEra R8 keep rules. Library AARs carry their own consumer rules (Pdfium keeps its JNI
+# surface, Media3 and AndroidX keep their reflection entry points). The rules below make the app's
+# own native and JavaScript bridges explicit.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# JNI looks up native methods by name. The default Android rules cover this, but keep it next to
+# the app's native libraries so it cannot silently disappear when the default file changes.
+-keepclasseswithmembernames,includedescriptorclasses class * {
+    native <methods>;
+}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# PdfiumAndroid's Java API is called from its native layer and from app code. Its AAR ships these
+# rules; they are repeated here to document the native-library boundary and survive a dependency
+# change.
+-keep class io.legere.pdfiumandroid.** { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Readium's EPUB navigator calls these @JavascriptInterface methods from its WebView. R8 must keep
+# the annotations and the methods even though only JavaScript calls them.
+-keepattributes JavascriptInterface
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
+# Keep file and line information so the in-app crash report stays usable after shrinking. The R8
+# mapping file in app/build/outputs/mapping/release/ retraces obfuscated class and method names.
+-keepattributes SourceFile,LineNumberTable

@@ -14,6 +14,8 @@ data class SpokenSentence(
 object SpeechSentenceSegmenter {
 
     private val closingWrapperChars = charArrayOf('"', '\'', '”', '’', '»', ')', ']', '}')
+    // Languages also written in other letters (ku, pa, ms) count only when their tag says Arabic script.
+    private val arabicScriptLanguages = setOf("ar", "fa", "ur", "ps", "ckb", "sd", "ug", "ks")
     private val sentenceDelimiterChars = charArrayOf('.', '!', '?', '؟', '؛', '،', '…')
 
     fun normalizeExplicitLocale(languageTag: String?): Locale? {
@@ -28,27 +30,27 @@ object SpeechSentenceSegmenter {
     }
 
     fun detectParagraphLocale(text: String): Locale {
-        var arabicCount = 0
-        var latinCount = 0
+        val (arabic, other) = countLetters(text)
+        return if (arabic > 0 && arabic >= other) Locale.forLanguageTag("ar") else Locale.ENGLISH
+    }
+
+    /** Arabic letters and digits, and the letters of every other script. */
+    private fun countLetters(text: String): Pair<Int, Int> {
+        var arabic = 0
+        var other = 0
         for (ch in text) {
             val code = ch.code
+            val isArabic = code in 0x0600..0x06FF ||
+                code in 0x0750..0x077F ||
+                code in 0x08A0..0x08FF ||
+                code in 0xFB50..0xFDFF ||
+                code in 0xFE70..0xFEFF
             when {
-                code in 0x0600..0x06FF ||
-                    code in 0x0750..0x077F ||
-                    code in 0x08A0..0x08FF ||
-                    code in 0xFB50..0xFDFF ||
-                    code in 0xFE70..0xFEFF -> arabicCount++
-
-                ch in 'A'..'Z' ||
-                    ch in 'a'..'z' ||
-                    code in 0x00C0..0x024F -> latinCount++
+                isArabic && ch.isLetterOrDigit() -> arabic++
+                !isArabic && ch.isLetter() -> other++
             }
         }
-        return when {
-            arabicCount > 0 && arabicCount >= latinCount -> Locale.forLanguageTag("ar")
-            latinCount > 0 -> Locale.ENGLISH
-            else -> Locale.ENGLISH
-        }
+        return arabic to other
     }
 
     fun resolveLocale(
@@ -57,7 +59,12 @@ object SpeechSentenceSegmenter {
         unitLanguage: String?
     ): Locale {
         val explicit = normalizeExplicitLocale(unitLanguage) ?: normalizeExplicitLocale(bookLanguage)
-        return explicit ?: detectParagraphLocale(paragraphText)
+            ?: return detectParagraphLocale(paragraphText)
+        // A voice for another script skips Arabic text without a sound, so a mostly Arabic paragraph
+        // wins over the book's tag. A quoted Arabic word doesn't.
+        val readsArabic = explicit.language in arabicScriptLanguages || explicit.script == "Arab"
+        val (arabic, other) = countLetters(paragraphText)
+        return if (readsArabic || arabic <= other) explicit else Locale.forLanguageTag("ar")
     }
 
     fun segmentUnit(
@@ -68,7 +75,6 @@ object SpeechSentenceSegmenter {
         maxChunkLength: Int = 3500
     ): List<SpokenSentence> {
         if (unitText.isBlank()) return emptyList()
-        val explicitLocale = normalizeExplicitLocale(unitLanguage) ?: normalizeExplicitLocale(bookLanguage)
         val safeMaxChunk = maxChunkLength.coerceAtLeast(100)
         val result = mutableListOf<SpokenSentence>()
 
@@ -88,7 +94,7 @@ object SpeechSentenceSegmenter {
             val paraRaw = unitText.substring(paraStart, paraEnd)
             if (paraRaw.isBlank()) continue
 
-            val paraLocale = explicitLocale ?: detectParagraphLocale(paraRaw)
+            val paraLocale = resolveLocale(paraRaw, bookLanguage, unitLanguage)
             splitParagraphIntoSentences(
                 fullText = unitText,
                 paraStart = paraStart,

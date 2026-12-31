@@ -20,6 +20,7 @@ import app.bookera.data.local.entity.AnnotationEntity
 import app.bookera.data.local.entity.BookCollectionCrossRef
 import app.bookera.data.local.entity.BookEntity
 import app.bookera.data.local.entity.CollectionEntity
+import app.bookera.data.local.entity.PageViewEntity
 import app.bookera.data.local.entity.ReadingProgressEntity
 import app.bookera.data.repository.DefaultEngineRegistry
 import app.bookera.data.repository.SettingsRepository
@@ -30,11 +31,15 @@ import app.bookera.domain.model.AnnotationKind
 import app.bookera.domain.model.AppLanguage
 import app.bookera.domain.model.ImportedFont
 import app.bookera.domain.model.LibrarySortOption
+import app.bookera.domain.model.PageRect
 import app.bookera.domain.model.LibraryViewMode
 import app.bookera.domain.model.ReaderColorMode
 import app.bookera.domain.model.ReadingStatus
 import app.bookera.domain.model.ShellThemePreset
 import app.bookera.domain.model.StorageAccessTier
+import app.bookera.testsupport.CloseAppDataRule
+import app.bookera.testsupport.TestRuleOrder
+import app.bookera.testsupport.closeWhenIdle
 import java.io.File
 import java.io.IOException
 import java.util.zip.ZipEntry
@@ -48,7 +53,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -67,8 +71,11 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36])
 class BackupManagerTest {
 
-    @get:Rule
+    @get:Rule(order = TestRuleOrder.TEMP_FILES)
     val tempFolder = TemporaryFolder()
+
+    @get:Rule(order = TestRuleOrder.CLOSE_APP_DATA)
+    val closeAppDataRule = CloseAppDataRule { closeWhenIdle(dbs) }
 
     private lateinit var context: Context
     private val dbs = mutableListOf<BookEraDatabase>()
@@ -77,11 +84,6 @@ class BackupManagerTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
-    }
-
-    @After
-    fun tearDown() {
-        dbs.forEach { runCatching { it.close() } }
     }
 
     private fun newDb(): BookEraDatabase =
@@ -176,9 +178,12 @@ class BackupManagerTest {
                 colorKey = AnnotationColorKey.GREEN,
                 bookTitleSnapshot = "Desert Tales",
                 createdAt = 5100L,
-                updatedAt = 5100L
+                updatedAt = 5100L,
+                rects = listOf(PageRect(0.1f, 0.2f, 0.6f, 0.25f))
             )
         )
+        val pageView = PageViewEntity(hash1, 0.1f, 0.05f, 0.12f, 0f, splitSpreads = true, updatedAt = 5200L)
+        sourceDb.pageViewDao().upsert(pageView)
         val colId = sourceDb.collectionDao().insert(
             CollectionEntity(name = "Favorites Shelf", createdAt = 2000L)
         )
@@ -250,9 +255,12 @@ class BackupManagerTest {
         assertEquals(0.55, restoredProg.totalProgression, 0.0001)
         assertEquals(420, restoredProg.locatorJson.charOffset)
 
+        assertEquals(listOf(pageView), targetDb.pageViewDao().getAll())
+
         val restoredAnns = targetDb.annotationDao().getAll()
         assertEquals(1, restoredAnns.size)
         assertEquals("Great passage", restoredAnns.first().noteText)
+        assertEquals(listOf(PageRect(0.1f, 0.2f, 0.6f, 0.25f)), restoredAnns.first().rects)
 
         val restoredCols = targetDb.collectionDao().getAllCollections()
         assertEquals(1, restoredCols.size)
@@ -346,7 +354,8 @@ class BackupManagerTest {
                 colorKey = AnnotationColorKey.YELLOW,
                 bookTitleSnapshot = "Book 1",
                 createdAt = 1000L,
-                updatedAt = 2000L
+                updatedAt = 2000L,
+                rects = listOf(PageRect(0.1f, 0.2f, 0.6f, 0.25f))
             )
         )
         // Existing collection with case-insensitive name match
@@ -457,6 +466,8 @@ class BackupManagerTest {
         val mergedQuote = allAnns.first { it.fileHash == hashWinIncoming }
         assertEquals("Updated note from backup", mergedQuote.noteText)
         assertEquals(AnnotationColorKey.BLUE, mergedQuote.colorKey)
+        // An older backup knows no places on the page; the ones stored here stay.
+        assertEquals(listOf(PageRect(0.1f, 0.2f, 0.6f, 0.25f)), mergedQuote.rects)
 
         // Collections weren't duplicated
         assertEquals(1, db.collectionDao().getAllCollections().size)
@@ -557,7 +568,7 @@ class BackupManagerTest {
     }
 
     @Test
-    fun `database migration 3 to 4 backfills updatedAt on a real v3 schema`() = runBlocking {
+    fun `migrating a real v3 schema backfills updatedAt and keeps annotations`() = runBlocking {
         val dbFile = File(tempFolder.newFolder(), "mig34.db")
         val callback = object : SupportSQLiteOpenHelper.Callback(3) {
             override fun onCreate(db: SupportSQLiteDatabase) {
@@ -642,12 +653,24 @@ class BackupManagerTest {
                         200, 300, 'NONE', 0, 1, 0, 2000, NULL)
                 """.trimIndent()
             )
+            v3.execSQL(
+                """
+                INSERT INTO `annotations` (`fileHash`, `kind`, `locatorJson`, `colorKey`, `bookTitleSnapshot`,
+                                          `isOrphaned`, `createdAt`, `updatedAt`)
+                VALUES ('hash_a', 'NOTE', '{"fileHash":"hash_a","charOffset":7}', 'GREEN', 'Book A', 0, 10, 20)
+                """.trimIndent()
+            )
         } finally {
             helper.close()
         }
 
         val migratedDb = Room.databaseBuilder(context, BookEraDatabase::class.java, dbFile.absolutePath)
-            .addMigrations(BookEraDatabase.MIGRATION_3_4)
+            .addMigrations(
+                BookEraDatabase.MIGRATION_3_4,
+                BookEraDatabase.MIGRATION_4_5,
+                BookEraDatabase.MIGRATION_5_6,
+                BookEraDatabase.MIGRATION_6_7
+            )
             .allowMainThreadQueries()
             .build()
         try {
@@ -662,6 +685,10 @@ class BackupManagerTest {
 
             val migratedWithoutLastOpened = books.single { it.fileHash == "hash_b" }
             assertEquals(2000L, migratedWithoutLastOpened.updatedAt)
+
+            val annotation = migratedDb.annotationDao().getAll().single()
+            assertEquals(7, annotation.locatorJson.charOffset)
+            assertEquals(null, annotation.rects)
         } finally {
             migratedDb.close()
         }

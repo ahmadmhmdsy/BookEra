@@ -5,6 +5,7 @@ import app.bookera.core.contracts.BookFormat
 import app.bookera.core.contracts.Locator
 import app.bookera.domain.model.AnnotationColorKey
 import app.bookera.domain.model.AnnotationKind
+import app.bookera.domain.model.PageRect
 import app.bookera.domain.model.ReadingStatus
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -22,6 +23,14 @@ class BookEraTypeConverters {
     @TypeConverter
     fun jsonToLocator(raw: String?): Locator? =
         raw?.let { json.decodeFromString<Locator>(it) }
+
+    @TypeConverter
+    fun pageRectsToJson(rects: List<PageRect>?): String? =
+        rects?.let { json.encodeToString(it) }
+
+    @TypeConverter
+    fun jsonToPageRects(raw: String?): List<PageRect>? =
+        raw?.let { json.decodeFromString<List<PageRect>>(it) }
 
     @TypeConverter
     fun bookFormatToString(format: BookFormat?): String? = format?.name

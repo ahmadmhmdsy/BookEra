@@ -1,0 +1,58 @@
+T17 [device] notification pause/resume (shade open, media notification controls)
+started: 2026-12-26T15:48:36.1258095+03:00
+device: emulator-5554 Small_Phone Android 16
+
+--- before pause (notification playing) (15:48:36) ---
+      state=PlaybackState {state=PLAYING(3), position=4038, buffered position=4038, speed=1.0, updated=487074, actions=691, custom actions=[], active item id=7, error=null}
+      metadata: size=4, description=english, Chapter 11: On Quiet Reading and Margins, null
+  * ServiceRecord{a15d6ea u0 app.bookera/.data.speech.SpeechMediaSessionService c:app.bookera}
+    intent={cmp=app.bookera/.data.speech.SpeechMediaSessionService}
+    infoAllowStartForeground=[callingPackage: app.bookera; callingUid: 10227; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=app.bookera/.data.speech.SpeechMediaSessionService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+    isForeground=true foregroundId=4301 types=0x00000002 foregroundNoti=Notification(channel=bookera_read_aloud shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0x00000000 category=transport groupKey=media3_group_key actions=3 vis=PUBLIC)
+  mWakefulness=Awake
+  PARTIAL_WAKE_LOCK                 'BookEra:readAloud' ACQ=-4m16s250ms LONG (uid=10227 isFrozen=false pid=3143)
+mWakefulness=1
+    NotificationRecord(0x055b6e56: pkg=app.bookera user=UserHandle{0} id=4301 tag=null importance=2 key=0|app.bookera|4301|null|10227: Notification(channel=bookera_read_aloud shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0x00000000 category=transport groupKey=media3_group_key actions=3 vis=PUBLIC))
+      icon=Icon(typ=RESOURCE pkg=app.bookera id=0x7f070061)
+Audio Focus stack entries (last is top of stack):
+  source:android.os.BinderProxy@21890a9 -- pack: app.bookera -- client: android.media.AudioManager@f80ab90app.bookera.data.speech.AndroidAudioFocusController$$ExternalSyntheticLambda0@a62617f -- gain: GAIN -- flags:  -- loss: none -- notified: true -- limbofalse -- uid: 10227 -- attr: AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH flags=0x800(FLAG_MUTE_HAPTIC)  tags= bundle=null -- sdk:36
+
+12-26 15:46:12:580 requestAudioFocus() from uid/pid 10227/3143 AA=USAGE_MEDIA/CONTENT_TYPE_SPEECH clientId=android.media.AudioManager@f80ab90app.bookera.data.speech.AndroidAudioFocusController$$ExternalSyntheticLambda0@597bd3e callingPack=app.bookera req=1 flags=0x0 sdk=36
+12-26 15:47:32:788 abandonAudioFocus() from uid/pid 10227/3143 clientId=android.media.AudioManager@f80ab90app.bookera.data.speech.AndroidAudioFocusController$$ExternalSyntheticLambda0@597bd3e callingPack=app.bookera
+12-26 15:47:32:790 requestAudioFocus() from uid/pid 10227/3143 AA=USAGE_MEDIA/CONTENT_TYPE_SPEECH clientId=android.media.AudioManager@f80ab90app.bookera.data.speech.AndroidAudioFocusController$$ExternalSyntheticLambda0@a62617f callingPack=app.bookera req=1 flags=0x0 sdk=36
+--- after tapping notification PAUSE (15:48:40) ---
+      state=PlaybackState {state=PAUSED(2), position=0, buffered position=0, speed=0.0, updated=491689, actions=693, custom actions=[], active item id=7, error=null}
+      metadata: size=4, description=english, Chapter 11: On Quiet Reading and Margins, null
+  * ServiceRecord{a15d6ea u0 app.bookera/.data.speech.SpeechMediaSessionService c:app.bookera}
+    intent={cmp=app.bookera/.data.speech.SpeechMediaSessionService}
+    infoAllowStartForeground=[callingPackage: app.bookera; callingUid: 10227; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=app.bookera/.data.speech.SpeechMediaSessionService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+    isForeground=true foregroundId=4301 types=0x00000002 foregroundNoti=Notification(channel=bookera_read_aloud shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0x00000000 category=transport groupKey=media3_group_key actions=3 vis=PUBLIC)
+  mWakefulness=Awake
+mWakefulness=1
+  12-26 15:48:37.347 - 10227 (app.bookera) - REL BookEra:readAloud
+    NotificationRecord(0x0e8bab51: pkg=app.bookera user=UserHandle{0} id=4301 tag=null importance=2 key=0|app.bookera|4301|null|10227: Notification(channel=bookera_read_aloud shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0x00000000 category=transport groupKey=media3_group_key actions=3 vis=PUBLIC))
+      icon=Icon(typ=RESOURCE pkg=app.bookera id=0x7f070061)
+Audio Focus stack entries (last is top of stack):
+
+
+12-26 15:47:32:788 abandonAudioFocus() from uid/pid 10227/3143 clientId=android.media.AudioManager@f80ab90app.bookera.data.speech.AndroidAudioFocusController$$ExternalSyntheticLambda0@597bd3e callingPack=app.bookera
+12-26 15:47:32:790 requestAudioFocus() from uid/pid 10227/3143 AA=USAGE_MEDIA/CONTENT_TYPE_SPEECH clientId=android.media.AudioManager@f80ab90app.bookera.data.speech.AndroidAudioFocusController$$ExternalSyntheticLambda0@a62617f callingPack=app.bookera req=1 flags=0x0 sdk=36
+12-26 15:48:37:315 abandonAudioFocus() from uid/pid 10227/3143 clientId=android.media.AudioManager@f80ab90app.bookera.data.speech.AndroidAudioFocusController$$ExternalSyntheticLambda0@a62617f callingPack=app.bookera
+--- after tapping notification PLAY (15:48:45) ---
+      state=PlaybackState {state=PLAYING(3), position=2992, buffered position=2992, speed=1.0, updated=499467, actions=691, custom actions=[], active item id=7, error=null}
+      metadata: size=4, description=english, Chapter 11: On Quiet Reading and Margins, null
+  * ServiceRecord{a15d6ea u0 app.bookera/.data.speech.SpeechMediaSessionService c:app.bookera}
+    intent={cmp=app.bookera/.data.speech.SpeechMediaSessionService}
+    infoAllowStartForeground=[callingPackage: app.bookera; callingUid: 10227; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=app.bookera/.data.speech.SpeechMediaSessionService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+    isForeground=true foregroundId=4301 types=0x00000002 foregroundNoti=Notification(channel=bookera_read_aloud shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0x00000000 category=transport groupKey=media3_group_key actions=3 vis=PUBLIC)
+  mWakefulness=Awake
+  PARTIAL_WAKE_LOCK                 'BookEra:readAloud' ACQ=-3s642ms (uid=10227 isFrozen=false pid=3143)
+mWakefulness=1
+    NotificationRecord(0x032d7dbb: pkg=app.bookera user=UserHandle{0} id=4301 tag=null importance=2 key=0|app.bookera|4301|null|10227: Notification(channel=bookera_read_aloud shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONLY_ALERT_ONCE|NO_CLEAR|FOREGROUND_SERVICE color=0x00000000 category=transport groupKey=media3_group_key actions=3 vis=PUBLIC))
+      icon=Icon(typ=RESOURCE pkg=app.bookera id=0x7f070061)
+Audio Focus stack entries (last is top of stack):
+  source:android.os.BinderProxy@21890a9 -- pack: app.bookera -- client: android.media.AudioManager@f80ab90app.bookera.data.speech.AndroidAudioFocusController$$ExternalSyntheticLambda0@85fb97c -- gain: GAIN -- flags:  -- loss: none -- notified: true -- limbofalse -- uid: 10227 -- attr: AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH flags=0x800(FLAG_MUTE_HAPTIC)  tags= bundle=null -- sdk:36
+
+12-26 15:47:32:790 requestAudioFocus() from uid/pid 10227/3143 AA=USAGE_MEDIA/CONTENT_TYPE_SPEECH clientId=android.media.AudioManager@f80ab90app.bookera.data.speech.AndroidAudioFocusController$$ExternalSyntheticLambda0@a62617f callingPack=app.bookera req=1 flags=0x0 sdk=36
+12-26 15:48:37:315 abandonAudioFocus() from uid/pid 10227/3143 clientId=android.media.AudioManager@f80ab90app.bookera.data.speech.AndroidAudioFocusController$$ExternalSyntheticLambda0@a62617f callingPack=app.bookera
+12-26 15:48:41:878 requestAudioFocus() from uid/pid 10227/3143 AA=USAGE_MEDIA/CONTENT_TYPE_SPEECH clientId=android.media.AudioManager@f80ab90app.bookera.data.speech.AndroidAudioFocusController$$ExternalSyntheticLambda0@85fb97c callingPack=app.bookera req=1 flags=0x0 sdk=36

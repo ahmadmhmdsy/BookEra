@@ -1,0 +1,9 @@
+BookEra 1.0 release candidate: a test version. Please report anything that goes wrong.
+
+- Complex and fixed-layout EPUB books, with highlights, notes and search.
+- Read-aloud with the screen off.
+- PDF passwords, margin crop and two-page split.
+- TalkBack labels, larger text and stronger contrast.
+- Fixed: a PDF password typed after a wrong one, and a lost reading position.
+
+Known limit: no read-aloud in complex EPUB books yet.

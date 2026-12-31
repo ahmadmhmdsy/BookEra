@@ -10,6 +10,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -96,6 +97,23 @@ class ZipSourceHelperTest {
         )
 
         assertTrue(ZipSourceHelper.isValidZipArchive(context, source))
+    }
+
+    @Test
+    fun `an open remote zip is read from a local file until it is closed`() {
+        val uri = Uri.parse("content://bookera.test/open.epub")
+        val zipBytes = buildZipWithText(linkedMapOf("a.txt" to "first", "b.txt" to "second"))
+        Shadows.shadowOf(context.contentResolver).registerInputStreamSupplier(uri) { ByteArrayInputStream(zipBytes) }
+        val source = BookSource(uri.toString(), "hash_open_zip", BookFormat.EPUB, "open.epub")
+
+        val archive = OpenArchive.open(context, source)!!
+        val copy = BookSourceOpener.resolveLocalFile(archive.source)
+        assertTrue("Reads must go to a seekable file, not ${archive.source.uri}", copy?.isFile == true)
+        assertEquals("second", ZipSourceHelper.readEntryBytes(context, archive.source, "b.txt")?.decodeToString())
+
+        archive.close()
+        assertFalse(copy!!.exists())
+        assertEquals("Reads go back to the original once the copy is gone", source, archive.source)
     }
 
     @Test

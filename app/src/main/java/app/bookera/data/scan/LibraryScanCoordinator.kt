@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
+import androidx.annotation.VisibleForTesting
 import app.bookera.core.contracts.BookFormat
 import app.bookera.core.contracts.EngineRegistry
 import app.bookera.data.cache.CoverCacheManager
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -122,6 +124,13 @@ class LibraryScanCoordinator(
     // Callers may be on the main thread (pull-to-refresh); the walk reads the disk.
     suspend fun triggerManualScanAndAwait(reason: String = "manual"): ReconciliationResult? {
         return withContext(ioDispatcher) { performScan(reason = reason) }
+    }
+
+    /** Waits for the scans and metadata extraction already started; tests close the database after it. */
+    @VisibleForTesting
+    suspend fun awaitBackgroundWork() {
+        scope.coroutineContext.job.children.forEach { it.join() }
+        metadataExtractor.awaitIdle()
     }
 
     suspend fun awaitMetadataExtraction() {

@@ -29,6 +29,7 @@
     <string name="library_refresh">Refresh library</string>
     <string name="library_search">Search library</string>
     <string name="library_search_hint">Search title, author, or file name…</string>
+    <string name="library_search_hint_compact">Search books…</string>
     <string name="library_search_clear">Clear search</string>
     <string name="library_sort">Sort books</string>
     <string name="library_more_actions">More actions</string>
@@ -200,6 +201,12 @@
     <string name="reader_next">Next</string>
     <string name="reader_page_counter">Page %1$d of %2$d</string>
     <string name="reader_page_in_chapter">Page %1$d of %2$d in chapter</string>
+    <string name="reader_a11y_page_with_text">Page %1$d of %2$d. %3$s</string>
+    <string name="reader_a11y_page_number">Page %1$d of %2$d</string>
+    <string name="reader_a11y_show_controls">Show or hide reading controls</string>
+    <string name="reader_a11y_select_text">Select text</string>
+    <string name="reader_a11y_next_page">Next page</string>
+    <string name="reader_a11y_previous_page">Previous page</string>
     <string name="reader_chapter_counter">Section %1$d of %2$d</string>
     <string name="reader_total_percent">%1$d%%</string>
     <string name="reader_page_render_fallback">Preview image unavailable for page %1$d of %2$d.</string>
@@ -234,6 +241,12 @@
     <string name="reader_continuous_scroll">Continuous vertical scroll</string>
     <string name="reader_paged_rtl_hint">Choose RTL for manga right-to-left page order.</string>
     <string name="reader_thumbnail_strip_desc">Page %1$d thumbnail</string>
+    <string name="reader_page_grid">All pages</string>
+    <string name="reader_password_title">This book is locked</string>
+    <string name="reader_password_body">Enter the book’s password to open it. BookEra does not save the password.</string>
+    <string name="reader_password_label">Password</string>
+    <string name="reader_password_wrong">Wrong password. Try again.</string>
+    <string name="reader_password_open">Open</string>
     <string name="reader_back_chip">Back</string>
     <string name="reader_footnote_title">Footnote %1$s</string>
     <string name="reader_footnote_go_to_note">Go to note</string>
@@ -297,6 +310,7 @@
     <string name="reader_bookmark_corner_toggle">Toggle page bookmark</string>
     <string name="reader_search_prev_match">Previous match</string>
     <string name="reader_search_next_match">Next match</string>
+    <string name="reader_search_show_results">Show all results</string>
     <string name="reader_search_match_counter">%1$d / %2$d</string>
     <string name="reader_read_aloud_playing">Reading aloud…</string>
     <string name="reader_read_aloud_paused">Read aloud paused</string>
@@ -438,7 +452,9 @@
     <string name="about_version_detail">Version %1$s (Build %2$d)</string>
     <string name="about_tagline">A calm, private, offline reader for books and documents.</string>
     <string name="about_pledge_title">Privacy &amp; Offline Pledge</string>
-    <string name="about_pledge_body">BookEra is completely free with no ads, no user accounts, no analytics, and no network access. Read-aloud uses only voices installed on your device. Your books stay in their original folders on your device.</string>
+    <string name="about_pledge_body">BookEra collects nothing. It has no ads, accounts, analytics or update check, and it does not ask Android for internet permission, so it cannot send anything anywhere. Read-aloud uses only voices installed on your device.\n\nYour books stay in their own folders. BookEra never keeps a hidden library of copies and never uploads them. When you open a book from another app, BookEra may keep a temporary private copy while the book is open.</string>
+    <string name="about_privacy_contact">Contact: %1$s</string>
+    <string name="about_privacy_contact_url" translatable="false">https://github.com/ahmadmhmdsy/BookEra/issues</string>
     <string name="about_license_title">Open Source License (GNU GPLv3)</string>
     <string name="about_license_notice">BookEra is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.\n\nThis program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.</string>
     <string name="about_license_unavailable">The full GNU GPLv3 license text could not be loaded from the app\'s assets.</string>
@@ -446,17 +462,27 @@
     <string name="about_gpl_dialog_title">GNU General Public License v3</string>
     <string name="about_gpl_loading">Loading license text…</string>
     <string name="about_gpl_close">Close</string>
+    <string name="about_license_loading">Loading license text…</string>
+    <string name="about_license_close">Close</string>
+    <string name="about_license_text_unavailable">This license text could not be loaded from the app\'s assets.</string>
+    <string name="about_license_texts_title">License Texts</string>
+    <string name="about_license_texts_description">Full texts of the third-party licenses:</string>
+    <string name="about_all_libraries_button">View all libraries</string>
+    <string name="about_all_libraries_dialog_title">All open-source libraries</string>
+    <string name="about_fonts_title">Bundled Fonts</string>
     <string name="about_libraries_title">Open-Source Libraries</string>
     <string name="about_libraries_description">BookEra is built offline using these open-source libraries:</string>
     <string name="about_license_apache2">Apache License 2.0</string>
     <string name="about_license_bsd3">BSD 3-Clause License</string>
     <string name="about_license_gpl2_classpath">GNU GPLv2 with Classpath Exception</string>
+    <string name="about_license_mit">MIT License</string>
+    <string name="about_license_ofl1_1">SIL Open Font License 1.1</string>
 
     <!-- Settings > Developer (Debug only) -->
     <string name="settings_developer_section">Developer</string>
     <string name="settings_developer_description">Debug-only tools for generating local sample fixtures and inspecting storage, TTS, and logs.</string>
     <string name="developer_seed_library">Seed test library</string>
-    <string name="developer_seed_library_sub">Write 9 generated test files to Download/BookEra-test/</string>
+    <string name="developer_seed_library_sub">Write 10 generated test files to Download/BookEra-test/</string>
     <string name="developer_seed_success">Seeded %1$d test files to %2$s</string>
     <string name="developer_seed_error">Failed to seed test library: %1$s</string>
     <string name="developer_move_file">Move a test file</string>
@@ -502,4 +528,29 @@
     <string name="diagnostics_tts_voices_count">Voices (%1$d)</string>
     <string name="diagnostics_section_logs">Log Buffer (Last %1$d Lines)</string>
     <string name="diagnostics_none">None</string>
+    <string name="crash_report_title">Crash report</string>
+    <string name="crash_report_body">BookEra closed unexpectedly. The report has the error, app version, device model and Android version. It has no file names or book text, and it stays on this device unless you share it.</string>
+    <string name="crash_report_none">No crash has been recorded.</string>
+    <string name="crash_report_copy">Copy crash report</string>
+    <string name="crash_report_copied">Crash report copied</string>
+    <string name="reader_external_link_title">Open link outside BookEra?</string>
+    <string name="reader_external_link_body">This link opens in another app:</string>
+    <string name="reader_external_link_open">Open</string>
+    <string name="reader_external_link_cancel">Cancel</string>
+    <string name="settings_about_sub">Version, crash report and licenses</string>
+    <string name="reader_page_view">Page view</string>
+    <string name="reader_page_view_desc">Cut the empty edges of scanned pages.</string>
+    <string name="reader_page_view_auto_crop">Auto crop</string>
+    <string name="reader_page_view_reset_crop">Reset crop</string>
+    <string name="reader_page_view_crop_start">Start margin (%1$d%%)</string>
+    <string name="reader_page_view_crop_end">End margin (%1$d%%)</string>
+    <string name="reader_page_view_crop_top">Top margin (%1$d%%)</string>
+    <string name="reader_page_view_crop_bottom">Bottom margin (%1$d%%)</string>
+    <string name="reader_page_view_split">Split two-page scans</string>
+    <string name="reader_page_view_split_desc">Show pages wider than tall one half at a time.</string>
+    <string name="read_aloud_notification_channel">Read aloud</string>
+    <string name="media3_controls_play_description">Play</string>
+    <string name="media3_controls_pause_description">Pause</string>
+    <string name="media3_controls_seek_to_previous_description">Previous sentence</string>
+    <string name="media3_controls_seek_to_next_description">Next sentence</string>
 </resources>

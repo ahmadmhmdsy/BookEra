@@ -274,7 +274,9 @@ data class BookAnnotation(
     val bookTitleSnapshot: String,
     val isOrphaned: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = System.currentTimeMillis(),
+    /** Where the text stands on its page. Only for books with fixed pages. */
+    val rects: List<PageRect> = emptyList()
 )
 
 data class BookCollection(

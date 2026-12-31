@@ -64,6 +64,8 @@ import app.bookera.domain.model.ReaderColorMode
 import app.bookera.domain.model.ReaderFont
 import app.bookera.domain.model.ReaderFontWeight
 import app.bookera.domain.model.ReaderOrientation
+import app.bookera.domain.reader.PageMargins
+import app.bookera.domain.reader.PageView
 import app.bookera.ui.theme.LocalAppThemeTokens
 import app.bookera.ui.theme.toFontFamily
 import app.bookera.ui.theme.toTokens
@@ -104,7 +106,14 @@ fun ReaderSettingsBottomSheet(
     onOrientationChange: (ReaderOrientation) -> Unit,
     onKeepScreenOnChange: (Boolean) -> Unit,
     onVolumeKeysTurnPagesChange: (Boolean) -> Unit,
-    onOpenVoicesAndEngines: () -> Unit = {}
+    onOpenVoicesAndEngines: () -> Unit = {},
+    pageView: PageView = PageView(),
+    isRtlPageTurn: Boolean = false,
+    onPagedMarginsChange: (PageMargins) -> Unit = {},
+    onPagedMarginsChangeFinished: () -> Unit = {},
+    onSplitSpreadsChange: (Boolean) -> Unit = {},
+    onDetectPagedMargins: () -> Unit = {},
+    onResetPageView: () -> Unit = {}
 ) {
     val tokens = LocalAppThemeTokens.current
 
@@ -141,7 +150,14 @@ fun ReaderSettingsBottomSheet(
             onOrientationChange = onOrientationChange,
             onKeepScreenOnChange = onKeepScreenOnChange,
             onVolumeKeysTurnPagesChange = onVolumeKeysTurnPagesChange,
-            onOpenVoicesAndEngines = onOpenVoicesAndEngines
+            onOpenVoicesAndEngines = onOpenVoicesAndEngines,
+            pageView = pageView,
+            isRtlPageTurn = isRtlPageTurn,
+            onPagedMarginsChange = onPagedMarginsChange,
+            onPagedMarginsChangeFinished = onPagedMarginsChangeFinished,
+            onSplitSpreadsChange = onSplitSpreadsChange,
+            onDetectPagedMargins = onDetectPagedMargins,
+            onResetPageView = onResetPageView
         )
     }
 }
@@ -178,6 +194,13 @@ internal fun ReaderSettingsSheetContent(
     onKeepScreenOnChange: (Boolean) -> Unit,
     onVolumeKeysTurnPagesChange: (Boolean) -> Unit,
     onOpenVoicesAndEngines: () -> Unit = {},
+    pageView: PageView = PageView(),
+    isRtlPageTurn: Boolean = false,
+    onPagedMarginsChange: (PageMargins) -> Unit = {},
+    onPagedMarginsChangeFinished: () -> Unit = {},
+    onSplitSpreadsChange: (Boolean) -> Unit = {},
+    onDetectPagedMargins: () -> Unit = {},
+    onResetPageView: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalAppThemeTokens.current
@@ -664,6 +687,19 @@ internal fun ReaderSettingsSheetContent(
             switchTag = "reader_continuous_scroll_switch"
         )
 
+        if (layoutKind == LayoutKind.PAGED) {
+            HorizontalDivider(color = tokens.outline.copy(alpha = 0.25f))
+            ReaderPageViewSettings(
+                pageView = pageView,
+                isRtlPageTurn = isRtlPageTurn,
+                onMarginsChange = onPagedMarginsChange,
+                onMarginsChangeFinished = onPagedMarginsChangeFinished,
+                onSplitSpreadsChange = onSplitSpreadsChange,
+                onDetectMargins = onDetectPagedMargins,
+                onResetPageView = onResetPageView
+            )
+        }
+
         HorizontalDivider(color = tokens.outline.copy(alpha = 0.4f))
         SectionLabel(stringResource(R.string.settings_read_aloud_section))
         Text(
@@ -790,7 +826,7 @@ private fun FontPreviewCard(
 }
 
 @Composable
-private fun SectionLabel(text: String) {
+internal fun SectionLabel(text: String) {
     val tokens = LocalAppThemeTokens.current
     Text(
         text = text,
@@ -800,7 +836,7 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun SwitchRow(
+internal fun SwitchRow(
     title: String,
     subtitle: String?,
     checked: Boolean,

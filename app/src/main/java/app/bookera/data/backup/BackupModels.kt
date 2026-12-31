@@ -4,6 +4,7 @@ import app.bookera.core.contracts.BookFormat
 import app.bookera.core.contracts.Locator
 import app.bookera.domain.model.AnnotationColorKey
 import app.bookera.domain.model.AnnotationKind
+import app.bookera.domain.model.PageRect
 import app.bookera.domain.model.AppLanguage
 import app.bookera.domain.model.AppSettings
 import app.bookera.domain.model.LibrarySortOption
@@ -36,7 +37,9 @@ data class BookEraBackupArchive(
     val books: List<BackupBookRecord> = emptyList(),
     val readingProgress: List<BackupProgressRecord> = emptyList(),
     val annotations: List<BackupAnnotationRecord> = emptyList(),
-    val collections: List<BackupCollectionRecord> = emptyList()
+    val collections: List<BackupCollectionRecord> = emptyList(),
+    val pageViews: List<BackupPageViewRecord> = emptyList(),
+    val readerRoutes: List<BackupReaderRouteRecord> = emptyList()
 )
 
 @Serializable
@@ -62,6 +65,24 @@ data class BackupProgressRecord(
 )
 
 @Serializable
+data class BackupPageViewRecord(
+    val fileHash: String,
+    val marginLeft: Float = 0f,
+    val marginTop: Float = 0f,
+    val marginRight: Float = 0f,
+    val marginBottom: Float = 0f,
+    val splitSpreads: Boolean = false,
+    val updatedAt: Long = 0L
+)
+
+@Serializable
+data class BackupReaderRouteRecord(
+    val fileHash: String,
+    val engine: String,
+    val updatedAt: Long = 0L
+)
+
+@Serializable
 data class BackupAnnotationRecord(
     val fileHash: String,
     val kind: AnnotationKind,
@@ -73,7 +94,8 @@ data class BackupAnnotationRecord(
     val bookTitleSnapshot: String = "",
     val isOrphaned: Boolean = false,
     val createdAt: Long = 0L,
-    val updatedAt: Long = 0L
+    val updatedAt: Long = 0L,
+    val rects: List<PageRect>? = null
 )
 
 @Serializable
