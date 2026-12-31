@@ -1,0 +1,10 @@
+BookEra 1.0 — first stable release.
+
+- Readium engine for complex or fixed-layout EPUB, with highlights, notes, bookmarks and search.
+- Background read-aloud with the screen off and media notification.
+- TalkBack labels, larger text and stronger contrast in all reading modes.
+- Privacy statement, full licences and a new launcher icon.
+- Smaller release build; backups kept across updates.
+- Arabic fixes: mirrored Readium controls, clearer status bar.
+
+No ads, no accounts, no internet permission.

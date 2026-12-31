@@ -2,7 +2,8 @@
 
 Pushing a version tag does everything: `.github/workflows/release.yml` tests the app, builds the
 shrunk release APK, checks its permission list, signs it, and publishes it on GitHub Releases with
-a SHA-256 file and the notes from `CHANGELOG.md`. Versions below 1.0 are marked as pre-releases.
+a SHA-256 file and the notes from `CHANGELOG.md`. Versions below 1.0,
+and tags with a suffix such as `v1.0.0-rc1`, are marked as pre-releases.
 The same build, tests and permission checks run as a dry run on pull requests that change the
 workflow, and on demand with `gh workflow run release.yml`; a dry run neither signs nor publishes.
 
@@ -77,6 +78,9 @@ GitHub never shows a secret again, so it is not a backup.
 2. Add a `## <version>` section at the top of `CHANGELOG.md`, in English and Arabic.
 3. Merge to `main` with green checks. For 1.0, finish the release gate in
    `docs/plans/2026-12-22-release-plan.md` first.
+   A test version can come before it: tag `v1.0.0-rc1` while `versionName` is `1.0.0`. The final
+   `v1.0.0` then needs a higher `versionCode` (rc1 is 3, so 4 or more), so that it installs over the
+   test version, and a `CHANGELOG.md` section that no longer calls it a test version.
 4. Tag that commit and push the tag:
 
    ```powershell
