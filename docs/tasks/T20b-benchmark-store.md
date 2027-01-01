@@ -57,10 +57,11 @@ readiness, and prepare the F-Droid store texts and screenshots in English and Ar
 ## Tests and checks
 - [x] [auto] `.\scripts\verify.ps1 -Task T20` PASS — `docs/evidence/T20/verify-20261230-142116.txt` (contracts-check OK, assembleDebug OK, 314 tests 0 failures 0 errors 1 allowlisted skip, lint 0 errors 102 warnings); release/debug outputs unchanged by the benchmark build type (release APK 23,640,474 bytes, benchmark APK only in `app/build/outputs/apk/benchmark/`).
 - [x] [device] 10,000 generated books scanned in the isolated benchmark app; scan, start, scroll, search and memory numbers recorded in `docs/evidence/T20/t20b-benchmark.md`; real library/data unchanged (7 books, 0 %, same order before and after; `firstInstallTime`/`lastUpdateTime` unchanged). Done 2026-12-30 on `Small_Phone` / `emulator-5554`.
-- [ ] [device] 16 KB emulator image run — **gap recorded, NOT run**: `docs/evidence/T20/t20b-16kb-pagesize-check.md` (64-bit .so 16 KB aligned, `zipalign -c -P 16` passes, 32-bit pdfium libs 4 KB aligned; installed images only 4 KB, `PAGE_SIZE` = 4096). Needs the user to provide/install a 16 KB `ps16k` system image; T20b stays open.
+- [x] [device] 16 KB emulator image run — **PASS 2027-01-01** on a new dedicated `BookEra_16k` AVD (`system-images;android-36;google_apis_playstore_ps16k;x86_64` rev 7, `getconf PAGE_SIZE` = 16384): QA-signed 1.0.0 release copy installed; library scan, EPUB EN, EPUB AR (RTL), PDF (PDFium), TXT, FB2 and read-aloud start all worked; crash buffer empty; `zipalign -c -P 16` passes on the 1.0.0 QA copy, 64-bit .so 16 KB aligned (32-bit pdfium 4 KB). Physical 16 KB device and Play pre-launch report remain `[human]` — `docs/evidence/T20/t20b-16kb-pagesize-check.md`, `t20b-16kb-*.png`, `t20b-16kb-smoke-info.txt`. Extra API 30 smoke on Tinydroid (third-party compatibility layer; cannot test 16 KB): `docs/evidence/T20/t20b-tinydroid-api30-smoke.md`.
 - [x] [device] QA release install over the previous install keeps progress, highlights, settings and book order — PASS 2026-12-27, `docs/evidence/T20/t20b-upgrade-check.md` (before/after dumps and screenshots; `firstInstallTime` unchanged). Not repeated 2026-12-30 because the shared emulator was wiped/reused by another session before this resume; the T20b state was rebuilt fresh on `Small_Phone`.
 - [x] [auto] Fastlane files exist for en-US and ar with required limits/locales and screenshots; no secrets or signing material included — `docs/evidence/T20/t20b-fastlane-check.md` (7 en-US + 6 ar phone screenshots, texts within Play limits).
-- [ ] [human] Benchmark numbers reviewed; store texts, Arabic name and screenshots approved; 16 KB image supplied if available.
+- [ ] [human] Benchmark numbers reviewed; store texts, Arabic name and screenshots approved; physical 16 KB device run, Play pre-launch report and audible read-aloud output on a 16 KB device checked by the owner.
+- [x] [auto] 16 KB static checks: `zipalign -c -P 16 -v 4` passes on the 1.0.0 QA release copy; ELF `PT_LOAD p_align` = 16384 for all 64-bit libs (`arm64-v8a`, `x86_64`), 4096 for 32-bit `libpdfium*.so` — `docs/evidence/T20/t20b-16kb-pagesize-check.md`.
 
 ## Result (2026-12-30, claude-code)
 - Benchmark, 16 KB gap record, fastlane texts and all remaining screenshots are done; evidence in
@@ -75,6 +76,17 @@ readiness, and prepare the F-Droid store texts and screenshots in English and Ar
   aligned); the benchmark build hides Diagnostics (debug-only), so the scan time is external
   wall-clock; `pg43007-arabic` (TXT) appears as a filename title in the en-US library screenshot.
 
+- **16 KB emulator run closed 2027-01-01:** the user asked to install a 16 KB image and run the
+  smoke (and to also try Tinydroid for an extra API 30 smoke). `ps16k` image
+  `system-images;android-36;google_apis_playstore_ps16k;x86_64` was installed; new AVD
+  `BookEra_16k` booted headless on port 5584, verified `PAGE_SIZE` 16384, ran the 1.0.0 release
+  QA copy (debug-signed, built from `5ed403e`; no release key touched) through all five fixtures
+  plus read-aloud start — PASS, no crash/native errors; AVD stopped afterwards; `Small_Phone`/
+  `Nawa_Phone` untouched. Tinydroid v0.11.5 (PolyForm Noncommercial; API 30 compat layer, no
+  kernel) passed the same five-format smoke with the debug build; it cannot test 16 KB.
+  T20b still open only for the `[human]` approvals above (physical 16 KB device, Play pre-launch
+  report, audible read-aloud, benchmark/store text review); T20c not started.
+
 ## Do not touch
 - `core/contracts/`
 - Any signing key, keystore, `local.properties`, `.env` or credential file
@@ -88,7 +100,8 @@ readiness, and prepare the F-Droid store texts and screenshots in English and Ar
 - 10,000 generated files should live only in the benchmark folder and be deleted before the real
   app is next launched or scanned; if the real app auto-scans them, remove them from its library
   with a rescan after deletion and confirm its counts return to the pre-benchmark state.
-- No 16 KB system image is installed at the time of writing (only `android-36.1/google_apis_playstore/x86_64`,
-  page size 4096); do not download images or start a second emulator without the user.
+- A 16 KB `ps16k` image is now installed (`system-images;android-36;google_apis_playstore_ps16k;x86_64`,
+  AVD `BookEra_16k`) after the user's OK on 2027-01-01; do not download more images or start/stop
+  emulators without the user. The default AVDs (`Small_Phone`, `Nawa_Phone`) are 4 KB images.
 - Keep store text modest and factual: no unverified claims, no "ReadEra" keyword bait, no network
   promises beyond the manifest-backed "no internet permission" statement.

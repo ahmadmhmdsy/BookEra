@@ -1,0 +1,50 @@
+T20b extra smoke on Tinydroid (API 30) — raw device values (2027-01-01, claude-code)
+
+Tool: https://github.com/zhinea/tinydroid/releases/tag/v0.11.5 (tinydroid-v0.11.5.zip, sha256
+0910ddda1ae66799388774db561e46dbca3a2990ea157acf505d5259c171b941, matches release SHA256SUMS)
+License: PolyForm Noncommercial 1.0.0 (free for personal use / individual developers working alone).
+Local copy in .dsh/tools/tinydroid-v0.11.5/ (untracked, not committed).
+Started with: tinydroid-v0.11.5.exe --no-stats --adb 5555
+Connected with: adb connect localhost:5555 (adb reports the device serial as emulator-5554 as well)
+
+What Tinydroid is: an Android 11 (API 30) compatibility layer that runs apps in a process on the
+host (no kernel/VM, host is Windows with 4 KB pages). It is NOT an emulator and CANNOT check 16 KB
+page size: API 30 has no 16 KB page support and there is no 16 KB kernel involved. It was used only
+as an extra API 30 smoke of the app. It is not part of the project scripts/CI and says nothing about
+release signing or store readiness.
+
+adb -s localhost:5555 shell getprop ro.build.version.release
+11
+adb -s localhost:5555 shell getprop ro.build.version.sdk
+30
+adb -s localhost:5555 shell getprop ro.product.model
+Tinydroid
+adb -s localhost:5555 shell getprop ro.product.cpu.abilist
+arm64-v8a
+adb -s localhost:5555 shell getprop ro.build.fingerprint
+tinydroid/tinydroid/tinydroid:11/TINYDROID/1:user/release-keys
+adb -s localhost:5555 shell wm size / density
+480x854 / 213
+adb -s localhost:5555 shell getconf PAGE_SIZE
+(no getconf applet on Tinydroid; not applicable — no kernel)
+Host: Windows 11, 4 KB host pages; Tinydroid only translates library calls.
+
+Installed APK: app/build/outputs/apk/debug/app-debug.apk (debug build of 5ed403e; debuggable because
+Tinydroid's adb input/uiautomator only works for debuggable apps)
+adb -s localhost:5555 shell dumpsys package app.bookera
+versionCode=3 targetSdk=36
+versionName=1.0.0
+
+Fixtures pushed to /sdcard/Download/BookEraSmoke/ (same 5 files as the 16 KB smoke).
+Granted with: adb shell appops set app.bookera MANAGE_EXTERNAL_STORAGE allow, plus the first-launch
+"Enable All-Files Access" tap.
+
+Smoke results (screenshots docs/evidence/T20/t20b-tinydroid-*.png, dumps in .dsh/tmp-t20b/tiny/):
+- Library: 5 fixtures listed with authors/sizes (BookEra Fixtures, Unknown author) — t20b-tinydroid-library.png
+- EPUB EN (Readium/WebView): cover, then "Chapter 1: Foundations", 25% — t20b-tinydroid-epub-en.png
+- EPUB AR (RTL): "الفصل الأول: في آداب القراءة", 0% — t20b-tinydroid-epub-ar.png
+- PDF (PDFium): "Page 1 of 5", 5 page thumbnails; logcat "D jniPdfium: Init FPDF library" — t20b-tinydroid-pdf.png
+- TXT: text rendered, "Page 1 of 1 in chapter" — t20b-tinydroid-txt.png
+- FB2: "Bilingual FictionBook Sample / Chapter 1: English Section" — t20b-tinydroid-fb2.png
+- Crash buffer: adb logcat -d -b crash -> empty after all opens (no crashes).
+- Colors/UI matched the emulator screenshots visually; no functional difference found in this smoke.

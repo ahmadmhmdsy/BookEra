@@ -25,8 +25,13 @@ method and the 16 KB page-size gap are in `docs/evidence/T20/t20b-benchmark.md` 
 `docs/evidence/T20/t20b-16kb-pagesize-check.md`. Store texts and phone screenshots for
 F-Droid/fastlane live in `fastlane/metadata/android/en-US/` and `fastlane/metadata/android/ar/`
 (checked in `docs/evidence/T20/t20b-fastlane-check.md`). The 64-bit native libraries are 16 KB
-aligned and the APK passes `zipalign -c -P 16`, but a run on a 16 KB page-size image or device is
-still needed before release — the installed emulator images use 4 KB pages.
+aligned and the APK passes `zipalign -c -P 16`. The runtime smoke also passed on a 16 KB
+page-size Android 16 emulator image (`system-images;android-36;google_apis_playstore_ps16k;x86_64`,
+AVD `BookEra_16k`, `getconf PAGE_SIZE` = 16384): 1.0.0 release QA copy scanned and opened EPUB
+(EN/AR), PDF (PDFium), TXT and FB2 with no crash or linker error. A physical 16 KB device and the
+Play Console pre-launch report are still worth checking by the owner before release; the 32-bit
+`libpdfium*.so` stay 4 KB aligned (not loaded on 16 KB 64-bit devices). Details in
+`docs/evidence/T20/t20b-16kb-pagesize-check.md`.
 
 ### Retracing a crash report
 
